@@ -1,0 +1,15 @@
+{
+  "type": "module",
+  "scripts": {
+    "vendor": "node tools/copy-pdf-vendor.mjs",
+    "lint": "node --check server.mjs && node --check public/app.js && node --check public/pwa-bootstrap.js && node --check public/auth-ui.js && node --check public/auth-client.js && node --check public/account-storage.js && node --check public/letter-layout.js && node --check public/pdf-export.js && node --check public/docx-export.js && node --check public/service-worker.js && node --check tools/copy-pdf-vendor.mjs",
+    "test": "node --test tests/regression.test.mjs",
+    "build": "npm run vendor && npm run lint && npm test",
+    "serve": "node server.mjs",
+    "deploy": "npm run build && firebase deploy --only hosting --project din-brief-studio"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "pdf-lib": "1.17.1"
+  }
+}

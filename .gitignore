@@ -1,0 +1,14 @@
+node_modules/
+.git.invalid-empty/
+.codex/
+.agents/
+tmp/
+test-export*
+**/__pycache__/
+*.pyc
+.firebase/
+firebase-debug*.log
+npm-debug.log*
+.env
+.env.*
+!.env.example

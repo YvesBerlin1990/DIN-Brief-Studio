@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f5f2" />
+    <title>DIN-Brief Studio</title>
+    <link rel="icon" href="favicon.svg?v=2026-07-24-15" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="app-icon-192.png?v=2026-07-24-15" />
+    <link rel="manifest" href="manifest.webmanifest?v=2026-07-24-15" />
+    <link rel="stylesheet" href="styles.css?v=2026-07-24-15" />
+    <link rel="stylesheet" href="ui-2026.css?v=2026-07-24-15" />
+    <script defer src="pwa-bootstrap.js?v=2026-07-24-15"></script>
+    <script defer src="auth-ui.js?v=2026-07-24-15"></script>
+    <script type="module" src="app.js?v=2026-07-24-15"></script>
+  </head>
+  <body class="auth-pending">
+    <section class="auth-screen" aria-label="Anmeldung">
+      <div class="auth-layout">
+        <aside class="auth-intro" aria-labelledby="authIntroTitle">
+          <div class="brand-mark auth-brand" aria-label="DIN-Brief Studio">
+            <svg class="brand-logo" viewBox="0 0 280 72" role="img" aria-hidden="true">
+              <path
+                class="brand-stroke"
+                d="M10 45c24-35 56-37 72-16 12 16-5 38-26 27-16-10-5-39 25-39 34 0 42 41 13 50"
+              />
+              <path class="brand-swoop" d="M118 50c35-27 83-27 137-5" />
+              <text class="brand-text" x="118" y="36">DIN-Brief</text>
+              <text class="brand-subtext" x="121" y="59">Studio</text>
+            </svg>
+          </div>
+          <p class="auth-intro-kicker">DIN-Briefe einfach erledigen</p>
+          <h2 id="authIntroTitle">Briefe schreiben.<br />Einfach erledigen.</h2>
+          <p class="auth-intro-copy">
+            Mit Assistent, direkter DIN-Vorschau und persönlichem Arbeitsbereich – vom ersten Gedanken bis zum fertigen Dokument.
+          </p>
+          <ul class="auth-benefits">
+            <li><span aria-hidden="true">✓</span> Brief-Assistent</li>
+            <li><span aria-hidden="true">✓</span> DIN-Vorschau</li>
+            <li><span aria-hidden="true">✓</span> PDF und DOCX</li>
+          </ul>
+        </aside>
+
+        <div class="auth-card">
+          <p class="auth-card-kicker">Dein persönlicher Briefarbeitsplatz</p>
+          <h1 id="authTitle" class="auth-title">Willkommen zurück</h1>
+          <p id="authCardCopy" class="auth-card-copy">
+            Melde dich an und arbeite direkt an deinem letzten Brief weiter oder beginne einen neuen Entwurf.
+          </p>
+          <div class="auth-mode-tabs" aria-label="Anmeldemodus">
+            <button id="showLogin" class="auth-mode active" type="button" aria-pressed="true">Anmelden</button>
+            <button id="showRegister" class="auth-mode" type="button" aria-pressed="false">Konto erstellen</button>
+          </div>
+          <form id="authForm" class="auth-form">
+            <label>
+              E-Mail-Adresse
+              <input id="authEmail" type="email" autocomplete="email" placeholder="name@beispiel.de" required />
+            </label>
+            <label>
+              Passwort
+              <input id="authPassword" type="password" autocomplete="current-password" placeholder="Dein Passwort" required />
+            </label>
+            <label id="authPasswordConfirmWrap" class="auth-confirm-field">
+              Passwort bestätigen
+              <input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="Passwort wiederholen" />
+            </label>
+            <div class="auth-actions">
+              <button id="authSubmitButton" class="action-btn" type="submit" data-icon="log-in" aria-busy="true" disabled>
+                Anmelden
+              </button>
+            </div>
+            <p id="authMessage" class="auth-message" role="status"></p>
+          </form>
+          <p id="authTrust" class="auth-trust">
+            Deine Entwürfe werden lokal gespeichert und deinem angemeldeten Konto zugeordnet.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <main class="workspace" data-active-step="addresses">
+      <header class="studio-topbar">
+        <div class="brand-mark app-brand" aria-label="DIN-Brief Studio">
+          <svg class="brand-logo" viewBox="0 0 280 72" role="img" aria-hidden="true">
+            <path
+              class="brand-stroke"
+              d="M10 45c24-35 56-37 72-16 12 16-5 38-26 27-16-10-5-39 25-39 34 0 42 41 13 50"
+            />
+            <path class="brand-swoop" d="M118 50c35-27 83-27 137-5" />
+            <text class="brand-text" x="118" y="36">DIN-Brief</text>
+            <text class="brand-subtext" x="121" y="59">Studio</text>
+          </svg>
+          <span class="brand-claim">Klar schreiben.<br />Sicher versenden.</span>
+        </div>
+
+        <nav class="workflow-nav" aria-label="Briefwerkzeuge">
+          <button class="workflow-step active" type="button" data-step="addresses" aria-controls="stepAddresses" aria-pressed="true">
+            <span class="tool-dot" aria-hidden="true">1</span>
+            <span class="tool-label">Adressen</span>
+          </button>
+          <button class="workflow-step" type="button" data-step="letter" aria-controls="stepLetter" aria-pressed="false">
+            <span class="tool-dot" aria-hidden="true">2</span>
+            <span class="tool-label">Schreiben</span>
+          </button>
+          <button class="workflow-step" type="button" data-step="export" aria-controls="stepExport" aria-pressed="false">
+            <span class="tool-dot" aria-hidden="true">3</span>
+            <span class="tool-label">Fertigstellen</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions" aria-label="Datei und Status">
+          <span id="connectionStatus" class="connection-status" role="status" hidden>Offline</span>
+          <span id="status" class="status-pill" role="status">Automatisch gespeichert</span>
+          <button id="startAssistant" class="icon-btn header-assistant-action" type="button" data-icon="sparkles">Brief-Assistent</button>
+          <button class="icon-btn header-file-action" type="button" data-open-dialog="fileDialog" data-icon="folder">Projekt</button>
+        </div>
+      </header>
+
+      <section class="studio-stage" aria-label="Briefeditor">
+        <form id="letterForm" class="step-inspector">
+          <section id="stepAddresses" class="workflow-panel is-active" data-workflow-panel="addresses">
+            <div class="step-head">
+              <p class="eyebrow">Adressen</p>
+              <h1>Wohin geht der Brief?</h1>
+              <p class="step-intro">Schreibe die Anschriften so, wie sie später im Fensterumschlag stehen sollen.</p>
+            </div>
+
+            <div class="editor-fields address-fields">
+              <label class="field-block field-recipient">
+                <span class="field-label field-label-strong">Empfängeradresse</span>
+                <textarea
+                  id="recipient"
+                  rows="6"
+                  spellcheck="false"
+                  aria-describedby="recipientHint"
+                  placeholder="Firma oder Name&#10;Abteilung oder Ansprechpartner&#10;Straße und Hausnummer&#10;PLZ und Ort"
+                ></textarea>
+                <span id="recipientHint" class="field-hint">Name/Firma, Straße und PLZ/Ort jeweils in eigener Zeile eintragen.</span>
+              </label>
+              <label class="field-block">
+                <span class="field-label">Absenderzeile im Fenster</span>
+                <input
+                  id="senderWindowLine"
+                  type="text"
+                  placeholder="Max Mustermann · Musterstraße 12 · 12345 Musterstadt"
+                />
+              </label>
+              <div class="field-pair">
+                <label class="field-block">
+                  <span class="field-label">Absender Straße</span>
+                  <input id="senderStreet" type="text" autocomplete="street-address" placeholder="Musterstraße 12" />
+                </label>
+                <label class="field-block">
+                  <span class="field-label">Absender PLZ und Ort</span>
+                  <input id="senderCity" type="text" autocomplete="postal-code" placeholder="12345 Musterstadt" />
+                </label>
+              </div>
+              <label class="field-block">
+                <span class="field-label">Kontakt des Absenders</span>
+                <input id="senderContact" type="text" placeholder="max@example.de · 01234 567890 · KD-12345" />
+              </label>
+            </div>
+
+            <div class="inspector-actions">
+              <button class="ghost-btn" type="button" data-open-dialog="addressDialog" data-icon="users">
+                Adressbuch verwalten
+              </button>
+            </div>
+          </section>
+
+          <section id="stepLetter" class="workflow-panel" data-workflow-panel="letter" hidden>
+            <div class="step-head">
+              <p class="eyebrow">Brieftext</p>
+              <h1>Was möchtest du sagen?</h1>
+              <p class="step-intro">Du kannst die wichtigsten Textstellen auch direkt auf dem Brief anklicken.</p>
+            </div>
+
+            <div class="editor-fields letter-fields">
+              <label class="field-block">
+                Betreff
+                <input id="subject" type="text" placeholder="Kurzer, konkreter Betreff" />
+              </label>
+              <div class="field-pair">
+                <label class="field-block">
+                  Anrede
+                  <input id="salutation" type="text" placeholder="z. B. Sehr geehrte Damen und Herren," />
+                </label>
+                <label class="field-block">
+                  Grußformel
+                  <input id="closing" type="text" placeholder="z. B. Mit freundlichen Grüßen" />
+                </label>
+              </div>
+              <label class="field-block body-editor">
+                Brieftext
+                <textarea
+                  id="bodyText"
+                  rows="10"
+                  placeholder="Beschreibe dein Anliegen mit den wichtigsten Fakten und dem gewünschten Ergebnis."
+                ></textarea>
+              </label>
+              <label class="field-block">
+                Signatur
+                <textarea id="senderName" rows="2" autocomplete="name" placeholder="Vor- und Nachname"></textarea>
+              </label>
+            </div>
+
+            <details class="spacing-editor">
+              <summary class="spacing-summary">
+                <span>Feinabstände</span>
+                <small>Optional</small>
+              </summary>
+              <div class="spacing-editor-body">
+                <div class="spacing-editor-head">
+                  <span>Textabstände anpassen</span>
+                <div class="spacing-editor-actions">
+                    <button id="distributeSpacing" class="small-btn" type="button" data-icon="sliders">Automatisch</button>
+                    <button id="resetSpacing" class="small-btn" type="button" data-icon="rotate-ccw">DIN-Standard</button>
+                  </div>
+                </div>
+                <div class="spacing-adjustments">
+                <div class="spacing-adjustment">
+                  <span>Datum → Betreff</span>
+                  <div class="spacing-adjuster">
+                    <button class="spacing-step-btn" type="button" data-spacing-key="dateSubject" data-spacing-delta="-1" aria-label="Datum zu Betreff verringern">−</button>
+                    <output data-spacing-output="dateSubject">0 mm</output>
+                    <button class="spacing-step-btn" type="button" data-spacing-key="dateSubject" data-spacing-delta="1" aria-label="Datum zu Betreff vergrößern">+</button>
+                  </div>
+                </div>
+                <div class="spacing-adjustment">
+                  <span>Betreff → Anrede</span>
+                  <div class="spacing-adjuster">
+                    <button class="spacing-step-btn" type="button" data-spacing-key="subjectSalutation" data-spacing-delta="-1" aria-label="Betreff zu Anrede verringern">−</button>
+                    <output data-spacing-output="subjectSalutation">0 mm</output>
+                    <button class="spacing-step-btn" type="button" data-spacing-key="subjectSalutation" data-spacing-delta="1" aria-label="Betreff zu Anrede vergrößern">+</button>
+                  </div>
+                </div>
+                <div class="spacing-adjustment">
+                  <span>Anrede → Brieftext</span>
+                  <div class="spacing-adjuster">
+                    <button class="spacing-step-btn" type="button" data-spacing-key="salutationBody" data-spacing-delta="-1" aria-label="Anrede zu Brieftext verringern">−</button>
+                    <output data-spacing-output="salutationBody">0 mm</output>
+                    <button class="spacing-step-btn" type="button" data-spacing-key="salutationBody" data-spacing-delta="1" aria-label="Anrede zu Brieftext vergrößern">+</button>
+                  </div>
+                </div>
+                <div class="spacing-adjustment">
+                  <span>Brieftext → Grußformel</span>
+                  <div class="spacing-adjuster">
+                    <button class="spacing-step-btn" type="button" data-spacing-key="bodyClosing" data-spacing-delta="-1" aria-label="Brieftext zu Grußformel verringern">−</button>
+                    <output data-spacing-output="bodyClosing">0 mm</output>
+                    <button class="spacing-step-btn" type="button" data-spacing-key="bodyClosing" data-spacing-delta="1" aria-label="Brieftext zu Grußformel vergrößern">+</button>
+                  </div>
+                </div>
+                <div class="spacing-adjustment">
+                  <span>Grußformel → Unterschrift</span>
+                  <div class="spacing-adjuster">
+                    <button class="spacing-step-btn" type="button" data-spacing-key="closingSignature" data-spacing-delta="-1" aria-label="Grußformel zu Unterschrift verringern">−</button>
+                    <output data-spacing-output="closingSignature">0 mm</output>
+                    <button class="spacing-step-btn" type="button" data-spacing-key="closingSignature" data-spacing-delta="1" aria-label="Grußformel zu Unterschrift vergrößern">+</button>
+                  </div>
+                </div>
+                </div>
+              </div>
+            </details>
+
+            <div class="inspector-actions">
+              <button class="ghost-btn" type="button" data-open-dialog="writingDialog" data-icon="pencil">
+                Vorlage und Textideen
+              </button>
+              <button class="ghost-btn" type="button" data-open-dialog="detailsDialog" data-icon="sliders">
+                Briefdetails
+              </button>
+            </div>
+          </section>
+
+          <section id="stepExport" class="workflow-panel" data-workflow-panel="export" hidden>
+            <div class="step-head">
+              <p class="eyebrow">Fertigstellen</p>
+              <h1>Brief herunterladen</h1>
+              <p class="step-intro">Wir weisen nur auf Dinge hin, die vor dem Versand wirklich hilfreich sind.</p>
+            </div>
+
+            <div class="review-panel" aria-live="polite">
+              <div class="review-panel-head">
+                <div>
+                  <h2>Live-Prüfung</h2>
+                  <p id="reviewSummary">Briefprüfung wird aktualisiert</p>
+                </div>
+                <strong id="reviewScore" class="review-score warn">Briefprüfung: 0 von 10</strong>
+              </div>
+              <details id="reviewDetails" class="review-details">
+                <summary><span id="reviewDetailsLabel">Prüfdetails anzeigen</span></summary>
+                <ul id="reviewChecklist" class="review-checklist"></ul>
+              </details>
+            </div>
+
+            <div class="export-controls finish-card">
+              <div class="finish-section-head">
+                <span class="finish-section-kicker">Briefbogen</span>
+                <h2>Welche Form passt?</h2>
+              </div>
+              <select id="layoutMode" class="layout-select-fallback" aria-hidden="true" tabindex="-1">
+                <option value="formB">DIN 5008 Form B - Fensterumschlag</option>
+                <option value="formA">DIN 5008 Form A - Ohne Fenster</option>
+              </select>
+              <div class="layout-choices" role="radiogroup" aria-label="Briefnorm auswählen">
+                <button class="layout-choice selected" type="button" data-layout-choice="formB" role="radio" aria-checked="true">
+                  <span class="layout-choice-mark" aria-hidden="true">B</span>
+                  <span class="layout-choice-copy">
+                    <strong>Form B</strong>
+                    <span>Standard für Fensterumschläge, Adresse sichtbar.</span>
+                  </span>
+                </button>
+                <button class="layout-choice" type="button" data-layout-choice="formA" role="radio" aria-checked="false">
+                  <span class="layout-choice-mark" aria-hidden="true">A</span>
+                  <span class="layout-choice-copy">
+                    <strong>Form A</strong>
+                    <span>Mehr Schreibraum, nicht für Fensterumschläge optimiert.</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="export-actions finish-card">
+              <div class="finish-section-head">
+                <span class="finish-section-kicker">Ausgabe</span>
+                <h2>Versandfertig machen</h2>
+              </div>
+              <div class="export-primary">
+                <button id="savePdf" class="action-btn primary-action" type="button" data-icon="download">Brief als PDF herunterladen</button>
+              </div>
+              <div class="export-secondary" aria-label="Weitere Ausgaben">
+                <button id="saveWord" class="icon-btn" type="button" data-icon="file-text">DOCX</button>
+                <button id="printLetter" class="icon-btn" type="button" data-icon="printer">Drucken</button>
+                <button id="openPreview" class="icon-btn" type="button" data-icon="external-link">Briefvorschau öffnen</button>
+              </div>
+              <details class="share-options finish-share-options">
+                <summary>Weitere Versandoptionen</summary>
+                <p class="section-help">Text weitergeben, ohne den PDF-Download zu ersetzen.</p>
+                <div class="share-options-grid">
+                  <button id="copyText" class="wide-btn" type="button" title="Brieftext kopieren" aria-label="Brieftext kopieren" data-icon="copy">Text kopieren</button>
+                  <button id="shareEmail" class="wide-btn" type="button" data-icon="mail">Per E-Mail</button>
+                  <button id="shareWhatsapp" class="wide-btn" type="button" data-icon="message-circle">Per WhatsApp</button>
+                </div>
+              </details>
+            </div>
+          </section>
+        </form>
+
+        <div
+          id="stageResizer"
+          class="stage-resizer"
+          role="separator"
+          aria-label="Breite der Arbeitsleiste anpassen"
+          aria-orientation="vertical"
+          aria-valuemin="350"
+          aria-valuemax="600"
+          aria-valuenow="480"
+          tabindex="0"
+        ></div>
+
+        <section class="preview-area" aria-label="Druckvorschau">
+          <div class="preview-bar">
+            <div class="preview-title">
+              <strong>Dein Brief</strong>
+              <span>Zum Bearbeiten markierte Bereiche anklicken</span>
+            </div>
+            <div class="preview-toolbar">
+              <div class="preview-mark-controls" aria-label="Druckmarken">
+                <label class="preview-switch">
+                  <input id="showMarks" type="checkbox" checked />
+                  <span class="preview-switch-track" aria-hidden="true"></span>
+                  <span>Faltmarken</span>
+                </label>
+                <label class="preview-switch">
+                  <input id="showPunch" type="checkbox" checked />
+                  <span class="preview-switch-track" aria-hidden="true"></span>
+                  <span>Lochmarke</span>
+                </label>
+              </div>
+              <div class="preview-status-bar" aria-label="Briefbogen und Fensterumschlagstatus">
+                <span
+                  id="previewLayoutStatus"
+                  class="layout-signal form-b"
+                  role="status"
+                  aria-label="Briefbogen: Form B nach DIN 5008"
+                  title="DIN 5008 Form B – für Fensterumschläge vorgesehen"
+                >
+                  <span class="layout-signal-code" aria-hidden="true">B</span>
+                  <span class="layout-signal-text">Form B</span>
+                </span>
+                <span id="previewEnvelopeStatus" class="envelope-signal bad" role="status" aria-live="polite">Anschrift fehlt</span>
+              </div>
+            </div>
+          </div>
+          <article id="letterPage" class="letter-page form-b marks-on punch-on">
+            <div class="fold-mark fold-one" aria-hidden="true"></div>
+            <div class="fold-mark fold-two" aria-hidden="true"></div>
+            <div class="punch-mark punch" aria-hidden="true"></div>
+
+            <p id="previewSenderLine" class="sender-line"></p>
+            <section class="address-window" aria-label="Fensterumschlag Anschrift">
+              <span class="window-marker" aria-hidden="true">Sichtfenster</span>
+              <div id="previewRecipient" class="recipient inline-editable" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Empfängeradresse direkt bearbeiten" data-inline-field="recipient"></div>
+              <p id="recipientPlausibility" class="preview-hint" role="status" hidden></p>
+            </section>
+
+            <p id="previewDateLine" class="date-line"></p>
+            <div id="previewInfoBlock" class="info-block" aria-label="Informationsblock"></div>
+            <section id="letterContent" class="letter-content" aria-label="Briefinhalt">
+              <h2 id="previewSubject" class="subject inline-editable" contenteditable="true" role="textbox" aria-label="Betreff direkt bearbeiten" data-inline-field="subject"></h2>
+              <p id="previewSalutation" class="salutation inline-editable" contenteditable="true" role="textbox" aria-label="Anrede direkt bearbeiten" data-inline-field="salutation"></p>
+              <div id="previewBody" class="body-copy inline-editable" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Brieftext direkt bearbeiten" data-inline-field="bodyText"></div>
+              <p id="deadlinePlausibility" class="preview-hint content-hint" role="status" hidden></p>
+              <p id="registeredMailHint" class="preview-hint content-hint info" role="note" hidden></p>
+              <p id="previewClosing" class="closing inline-editable" contenteditable="true" role="textbox" aria-label="Grußformel direkt bearbeiten" data-inline-field="closing"></p>
+              <p id="previewSignature" class="signature inline-editable" contenteditable="true" role="textbox" aria-label="Signatur direkt bearbeiten" data-inline-field="senderName"></p>
+              <div id="previewAttachments" class="attachment-lines"></div>
+            </section>
+            <div id="previewPageGuides" class="page-guides" aria-hidden="true"></div>
+          </article>
+        </section>
+      </section>
+
+      <dialog id="startDialog" class="studio-dialog start-dialog" aria-labelledby="startDialogTitle" data-no-backdrop-close>
+        <div class="dialog-shell start-dialog-shell">
+          <header class="dialog-head">
+            <div>
+              <p class="dialog-kicker">Willkommen</p>
+              <h2 id="startDialogTitle">Wie möchtest du beginnen?</h2>
+            </div>
+          </header>
+          <p class="panel-intro">
+            Der Assistent fragt die Angaben Schritt für Schritt ab und übergibt den fertigen Entwurf anschließend an die gewohnte Bearbeitungsmaske.
+          </p>
+          <div class="start-options">
+            <button id="continueDraft" class="start-option" type="button">
+              <span class="start-option-icon" aria-hidden="true">↗</span>
+              <span><strong>Gespeicherten Brief weiterbearbeiten</strong><small>Den zuletzt automatisch gespeicherten Entwurf öffnen.</small></span>
+            </button>
+            <button id="chooseAssistant" class="start-option featured" type="button">
+              <span class="start-option-icon" aria-hidden="true">✦</span>
+              <span><strong>Neuen Brief mit Assistent</strong><small>Alle wichtigen Angaben in einem geführten Ablauf beantworten.</small></span>
+            </button>
+            <button id="chooseManual" class="start-option" type="button">
+              <span class="start-option-icon" aria-hidden="true">✎</span>
+              <span><strong>Neuen Brief selbst bearbeiten</strong><small>Direkt mit einer leeren Bearbeitungsmaske beginnen.</small></span>
+            </button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="assistantDialog" class="studio-dialog assistant-dialog" aria-labelledby="assistantDialogTitle" data-no-backdrop-close>
+        <form id="assistantForm" class="dialog-shell assistant-shell">
+          <header class="dialog-head assistant-head">
+            <div>
+              <p class="dialog-kicker">Brief-Assistent</p>
+              <h2 id="assistantDialogTitle">Brief vorbereiten</h2>
+            </div>
+            <button id="closeAssistant" class="icon-btn dialog-close" type="button" data-icon="x">Abbrechen</button>
+          </header>
+
+          <div class="assistant-progress" aria-label="Fortschritt">
+            <span id="assistantProgressText">Schritt 1 von 6</span>
+            <div class="assistant-progress-track" aria-hidden="true"><span id="assistantProgressBar"></span></div>
+          </div>
+          <p id="assistantMessage" class="assistant-message" role="alert"></p>
+
+          <section class="assistant-step is-active" data-assistant-step="1">
+            <p class="eyebrow">Anliegen</p>
+            <h3>Was für einen Brief möchtest du schreiben?</h3>
+            <div class="assistant-grid">
+              <label>
+                Anlass
+                <select id="assistantTemplate">
+                  <option value="frei">Eigener Brief</option>
+                  <option value="kuendigung">Vertrag kündigen</option>
+                  <option value="widerspruch">Bescheid widersprechen</option>
+                  <option value="mahnung">Zahlung erinnern</option>
+                  <option value="bewerbung">Auf Stelle bewerben</option>
+                  <option value="widerruf">Online-Kauf widerrufen</option>
+                  <option value="reklamation">Mangel reklamieren</option>
+                  <option value="frist-lieferung">Lieferfrist setzen</option>
+                  <option value="ruecktritt-kauf">Vom Kauf zurücktreten</option>
+                  <option value="unberechtigte-forderung">Forderung anzweifeln</option>
+                  <option value="sepa-lastschrift">Lastschrift widersprechen</option>
+                  <option value="dsgvo-auskunft">Datenauskunft erhalten</option>
+                  <option value="datenloeschung">Daten löschen lassen</option>
+                  <option value="sonderkuendigung-tk">Internetvertrag kündigen</option>
+                  <option value="beschwerde">Beschwerde schreiben</option>
+                  <option value="ratenzahlung">Ratenzahlung vorschlagen</option>
+                  <option value="versicherung-schaden">Versicherungsfall melden</option>
+                </select>
+              </label>
+              <label>
+                Briefbogen
+                <select id="assistantLayout">
+                  <option value="formB">Form B – Standard und Fensterumschlag</option>
+                  <option value="formA">Form A – mehr Platz für den Brieftext</option>
+                </select>
+              </label>
+            </div>
+            <p id="assistantTemplateHint" class="assistant-hint"></p>
+          </section>
+
+          <section class="assistant-step" data-assistant-step="2" hidden>
+            <p class="eyebrow">Absender</p>
+            <h3>Von wem kommt der Brief?</h3>
+            <div class="assistant-grid">
+              <label class="assistant-span">
+                Gespeichertes Profil verwenden
+                <select id="assistantSenderProfile"><option value="">Ohne gespeichertes Profil</option></select>
+              </label>
+              <label class="assistant-span">
+                Name oder Organisation
+                <textarea id="assistantSenderName" rows="2" required></textarea>
+              </label>
+              <label>
+                Straße und Hausnummer
+                <input id="assistantSenderStreet" type="text" autocomplete="street-address" required />
+              </label>
+              <label>
+                PLZ und Ort
+                <input id="assistantSenderCity" type="text" autocomplete="postal-code" required />
+              </label>
+              <label class="assistant-span">
+                Kontaktangabe, optional
+                <input id="assistantSenderContact" type="text" placeholder="E-Mail · Telefon · Kundennummer" />
+              </label>
+            </div>
+          </section>
+
+          <section class="assistant-step" data-assistant-step="3" hidden>
+            <p class="eyebrow">Empfänger</p>
+            <h3>An wen geht der Brief?</h3>
+            <div class="assistant-grid">
+              <label class="assistant-span">
+                Gespeicherten Empfänger verwenden
+                <select id="assistantRecipientEntry"><option value="">Ohne gespeicherten Empfänger</option></select>
+              </label>
+              <label class="assistant-span">
+                Vollständige Anschrift, eine Zeile je Bestandteil
+                <textarea id="assistantRecipient" rows="5" required placeholder="Name oder Firma&#10;Abteilung oder Ansprechperson&#10;Straße und Hausnummer&#10;PLZ Ort"></textarea>
+              </label>
+              <label>
+                Kunden- oder Mitgliedsnummer, optional
+                <input id="assistantCustomerId" type="text" />
+              </label>
+              <label>
+                Vertrags- oder Vorgangsnummer, optional
+                <input id="assistantContractId" type="text" />
+              </label>
+              <label>
+                Zeichen des Empfängers, optional
+                <input id="assistantTheirReference" type="text" />
+              </label>
+              <label>
+                Eigenes Zeichen, optional
+                <input id="assistantOurReference" type="text" />
+              </label>
+            </div>
+          </section>
+
+          <section class="assistant-step" data-assistant-step="4" hidden>
+            <p class="eyebrow">Inhalt</p>
+            <h3>Was soll im Brief stehen?</h3>
+            <div class="assistant-grid">
+              <label class="assistant-span">
+                Betreff
+                <input id="assistantSubject" type="text" required />
+              </label>
+              <label class="assistant-span">
+                Anrede
+                <input id="assistantSalutation" type="text" required />
+              </label>
+              <label class="assistant-span">
+                Sachverhalt – was ist passiert oder worauf beziehst du dich?
+                <textarea id="assistantSituation" rows="4" required></textarea>
+              </label>
+              <label class="assistant-span">
+                Ziel – was soll der Empfänger konkret tun?
+                <textarea id="assistantRequest" rows="3" required></textarea>
+              </label>
+              <label>
+                Gewünschte Frist, optional
+                <input id="assistantDeadline" type="date" />
+              </label>
+              <label>
+                Rückmeldung
+                <select id="assistantConfirmation">
+                  <option value="written">Schriftliche Bestätigung erbitten</option>
+                  <option value="none">Keine zusätzliche Bitte</option>
+                </select>
+              </label>
+              <label class="assistant-span">
+                Weitere Hinweise, optional
+                <textarea id="assistantNotes" rows="3"></textarea>
+              </label>
+            </div>
+          </section>
+
+          <section class="assistant-step" data-assistant-step="5" hidden>
+            <p class="eyebrow">Abschluss</p>
+            <h3>Wie soll der Brief abgeschlossen werden?</h3>
+            <div class="assistant-grid">
+              <label>
+                Ort
+                <input id="assistantPlace" type="text" />
+              </label>
+              <label>
+                Briefdatum
+                <input id="assistantDate" type="date" required />
+              </label>
+              <label>
+                Grußformel
+                <input id="assistantClosing" type="text" required />
+              </label>
+              <label>
+                Name unter der Unterschrift
+                <input id="assistantSignature" type="text" required />
+              </label>
+              <label class="assistant-span">
+                Anlagen, eine je Zeile, optional
+                <textarea id="assistantAttachments" rows="3"></textarea>
+              </label>
+              <label class="assistant-check"><input id="assistantMarks" type="checkbox" checked /> Faltmarken anzeigen</label>
+              <label class="assistant-check"><input id="assistantPunch" type="checkbox" checked /> Lochmarke anzeigen</label>
+            </div>
+          </section>
+
+          <section class="assistant-step" data-assistant-step="6" hidden>
+            <p class="eyebrow">Prüfen</p>
+            <h3>Ist alles richtig erfasst?</h3>
+            <p class="assistant-hint">Nach der Übernahme kannst du jedes Feld in der aktuellen Maske weiterbearbeiten.</p>
+            <div id="assistantSummary" class="assistant-summary"></div>
+          </section>
+
+          <footer class="dialog-foot assistant-foot">
+            <button id="assistantBack" class="ghost-btn" type="button">Zurück</button>
+            <span class="assistant-foot-spacer"></span>
+            <button id="assistantNext" class="action-btn" type="button">Weiter</button>
+            <button id="assistantApply" class="action-btn primary-action" type="submit" hidden>Brief übernehmen</button>
+          </footer>
+        </form>
+      </dialog>
+
+      <dialog id="confirmDialog" class="studio-dialog confirm-dialog" aria-labelledby="confirmDialogTitle" data-no-backdrop-close>
+        <div class="dialog-shell confirm-shell">
+          <header class="dialog-head"><h2 id="confirmDialogTitle">Bitte bestätigen</h2></header>
+          <p id="confirmDialogMessage"></p>
+          <footer class="dialog-foot">
+            <button id="confirmCancel" class="ghost-btn" type="button">Abbrechen</button>
+            <button id="confirmAccept" class="action-btn danger-action" type="button">Bestätigen</button>
+          </footer>
+        </div>
+      </dialog>
+
+      <dialog id="fileDialog" class="studio-dialog file-dialog" aria-labelledby="fileDialogTitle">
+        <div class="dialog-shell file-dialog-shell">
+          <header class="dialog-head file-dialog-head">
+            <div>
+              <p class="dialog-kicker">Projekt</p>
+              <h2 id="fileDialogTitle">Datei und Konto</h2>
+            </div>
+            <button class="icon-btn dialog-close" type="button" data-close-dialog data-icon="x">Schließen</button>
+          </header>
+          <div class="file-dialog-content">
+            <p class="panel-intro">Sichere deinen aktuellen Entwurf oder setze die Arbeit mit einer gespeicherten Briefdatei fort.</p>
+            <section class="file-dialog-section" aria-labelledby="fileActionsTitle">
+              <h3 id="fileActionsTitle">Briefdatei</h3>
+              <div class="file-actions">
+                <button id="saveProject" class="wide-btn file-action" type="button" data-icon="save">
+                  <span class="file-action-copy">
+                    <strong>Briefdatei speichern</strong>
+                    <small>Entwurf als bearbeitbare Datei sichern</small>
+                  </span>
+                </button>
+                <label class="file-load-btn file-action" data-icon="upload">
+                  <span class="file-action-copy">
+                    <strong>Briefdatei laden</strong>
+                    <small>Gespeicherten Entwurf weiterbearbeiten</small>
+                  </span>
+                  <input id="loadProject" type="file" accept="application/json,.json,.dinbrief" />
+                </label>
+              </div>
+            </section>
+            <section class="file-reset-zone" aria-labelledby="fileResetTitle">
+              <div>
+                <strong id="fileResetTitle">Neuen Brief beginnen</strong>
+                <small>Der aktuelle Brief wird nach einer Sicherheitsabfrage geleert.</small>
+              </div>
+              <button id="resetLetter" class="ghost-btn danger-lite file-reset-btn" type="button" data-icon="rotate-ccw">
+                Brief leeren
+              </button>
+            </section>
+          </div>
+          <footer class="dialog-foot file-dialog-foot">
+            <div class="file-account">
+              <span>Angemeldet als</span>
+              <strong id="accountEmail" class="account-email"></strong>
+            </div>
+            <button id="logoutButton" class="ghost-btn file-logout-btn" type="button" data-icon="log-out">Abmelden</button>
+          </footer>
+        </div>
+      </dialog>
+
+      <dialog id="addressDialog" class="studio-dialog" aria-labelledby="addressDialogTitle">
+        <div class="dialog-shell">
+          <header class="dialog-head">
+            <h2 id="addressDialogTitle">Profile und Adressbuch</h2>
+            <button class="icon-btn dialog-close" type="button" data-close-dialog data-icon="x">Schließen</button>
+          </header>
+          <div class="dialog-two-col">
+            <section class="dialog-section">
+              <h3>Absenderprofile</h3>
+              <label>
+                Profil
+                <select id="senderProfile"></select>
+              </label>
+              <label>
+                Profilname
+                <input id="senderProfileName" type="text" placeholder="z. B. Privat" />
+              </label>
+              <div class="button-row">
+                <button id="saveSenderProfile" class="small-btn" type="button" data-icon="save">Speichern</button>
+                <button id="deleteSenderProfile" class="small-btn subtle-danger" type="button" data-icon="trash">Löschen</button>
+              </div>
+            </section>
+            <section class="dialog-section">
+              <h3>Adressbuch</h3>
+              <label>
+                Empfänger
+                <select id="recipientEntry"></select>
+              </label>
+              <label>
+                Name
+                <input id="recipientEntryName" type="text" placeholder="z. B. Versicherung" />
+              </label>
+              <div class="button-row">
+                <button id="saveRecipientEntry" class="small-btn" type="button" data-icon="save">Speichern</button>
+                <button id="deleteRecipientEntry" class="small-btn subtle-danger" type="button" data-icon="trash">Löschen</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="writingDialog" class="studio-dialog" aria-labelledby="writingDialogTitle">
+        <div class="dialog-shell">
+          <header class="dialog-head">
+            <h2 id="writingDialogTitle">Textwerkzeuge</h2>
+            <button class="icon-btn dialog-close" type="button" data-close-dialog data-icon="x">Schließen</button>
+          </header>
+          <div class="dialog-two-col">
+            <section class="dialog-section">
+              <h3>Was passt zu deiner Situation?</h3>
+              <p class="section-help">Wähle nach deinem Anliegen. Dein vorhandener Text wird erst nach der Auswahl ersetzt.</p>
+              <label class="template-select-fallback">
+                Briefvorlage
+                <select id="template">
+                  <option value="frei">Freier Brief</option>
+                  <option value="kuendigung">Kündigung</option>
+                  <option value="widerspruch">Widerspruch</option>
+                  <option value="mahnung">Zahlungserinnerung</option>
+                  <option value="bewerbung">Bewerbungsanschreiben</option>
+                  <option value="widerruf">Widerruf Online-Kauf</option>
+                  <option value="reklamation">Reklamation / Gewährleistung</option>
+                  <option value="frist-lieferung">Fristsetzung Lieferung</option>
+                  <option value="ruecktritt-kauf">Rücktritt vom Kaufvertrag</option>
+                  <option value="unberechtigte-forderung">Unberechtigte Forderung</option>
+                  <option value="sepa-lastschrift">SEPA-Lastschrift widersprechen</option>
+                  <option value="dsgvo-auskunft">DSGVO-Auskunft</option>
+                  <option value="datenloeschung">Datenlöschung / Einwilligung widerrufen</option>
+                  <option value="sonderkuendigung-tk">Sonderkündigung Internet / Telefon</option>
+                  <option value="beschwerde">Beschwerde</option>
+                  <option value="ratenzahlung">Ratenzahlung / Stundung</option>
+                  <option value="versicherung-schaden">Versicherungsfall melden</option>
+                </select>
+              </label>
+              <div id="templateCards" class="template-cards" aria-label="Briefvorlagen"></div>
+            </section>
+            <section class="dialog-section">
+              <h3>Passende Textideen</h3>
+              <p id="snippetContext" class="section-help">Vorschläge passend zur ausgewählten Vorlage.</p>
+              <div id="contextSnippets" class="context-snippets"></div>
+              <details class="snippet-library">
+                <summary>Eigene Textbausteine verwalten</summary>
+              <label>
+                Baustein
+                <select id="snippetSelect"></select>
+              </label>
+              <label>
+                Name
+                <input id="snippetName" type="text" placeholder="z. B. Fristsetzung" />
+              </label>
+              <label>
+                Text
+                <textarea id="snippetText" rows="6"></textarea>
+              </label>
+              <div class="button-row">
+                <button id="insertSnippet" class="small-btn" type="button" data-icon="corner-down-right">Einfügen</button>
+                <button id="saveSnippet" class="small-btn" type="button" data-icon="save">Speichern</button>
+                <button id="deleteSnippet" class="small-btn subtle-danger" type="button" data-icon="trash">Löschen</button>
+              </div>
+              </details>
+            </section>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog
+        id="detailsDialog"
+        class="studio-dialog details-dialog"
+        aria-labelledby="detailsDialogTitle"
+        data-no-backdrop-close
+      >
+        <form id="detailsForm" class="dialog-shell details-shell">
+          <header class="dialog-head details-head">
+            <div>
+              <p class="dialog-kicker">Briefangaben</p>
+              <h2 id="detailsDialogTitle">Briefdetails bearbeiten</h2>
+              <p class="details-intro">Ergänze Datum, Referenzen und Anlagen. Änderungen werden erst mit „Speichern“ übernommen.</p>
+            </div>
+          </header>
+          <div class="details-content">
+            <div class="details-grid">
+              <section class="dialog-section details-card details-card-date">
+                <h3>Ort und Datum</h3>
+                <p class="section-help">Diese Angaben erscheinen oberhalb des Betreffs.</p>
+                <div class="details-field-grid">
+                  <label>
+                    Ort
+                    <input id="place" type="text" placeholder="z. B. Berlin" />
+                  </label>
+                  <label>
+                    Datum
+                    <span class="date-control">
+                      <input id="date" type="date" />
+                      <button id="setToday" class="small-btn" type="button" data-icon="calendar">Heute</button>
+                    </span>
+                  </label>
+                </div>
+              </section>
+              <section class="dialog-section details-card">
+                <h3>Referenzen</h3>
+                <p class="section-help">Optionale Angaben zur eindeutigen Zuordnung des Schreibens.</p>
+                <div class="details-field-grid">
+                  <label>
+                    Kundennummer
+                    <input id="customerId" type="text" />
+                  </label>
+                  <label>
+                    Vertragsnummer
+                    <input id="contractId" type="text" />
+                  </label>
+                  <label>
+                    Ihr Zeichen
+                    <input id="theirReference" type="text" />
+                  </label>
+                  <label>
+                    Unser Zeichen
+                    <input id="ourReference" type="text" />
+                  </label>
+                </div>
+              </section>
+              <section class="dialog-section details-card details-card-wide">
+                <h3>Anlagen</h3>
+                <p class="section-help">Eine Anlage pro Zeile eintragen.</p>
+                <label>
+                  <span class="visually-hidden">Anlagen</span>
+                  <textarea id="attachments" rows="3" placeholder="z. B. Vertragskopie&#10;Zahlungsnachweis"></textarea>
+                </label>
+              </section>
+            </div>
+          </div>
+          <footer class="dialog-foot details-foot">
+            <button id="cancelDetails" class="ghost-btn" type="button" aria-label="Zurück – Änderungen verwerfen">Zurück</button>
+            <button id="saveDetails" class="action-btn primary-action" type="submit" data-icon="save">Speichern</button>
+          </footer>
+        </form>
+      </dialog>
+    </main>
+
+  </body>
+</html>
