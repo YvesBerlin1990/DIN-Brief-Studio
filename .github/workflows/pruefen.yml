@@ -43,4 +43,4 @@ jobs:
         run: npm run desktop:icons
       - name: Windows-Installer erstellen
         if: runner.os == 'Windows'
-        run: npx --no-install electron-builder --win nsis --x64
+        run: npx --no-install electron-builder --win nsis --x64 --publish never
