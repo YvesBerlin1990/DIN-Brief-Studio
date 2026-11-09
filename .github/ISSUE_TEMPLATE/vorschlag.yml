@@ -1,0 +1,17 @@
+name: Verbesserung vorschlagen
+description: Eine Idee für einfacheres Schreiben oder eine übersichtlichere Bedienung.
+title: "[Vorschlag] "
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: Was möchtest du erledigen?
+      description: Die Aufgabe oder Schwierigkeit kurz beschreiben.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Was würde dir helfen?
+    validations:
+      required: true

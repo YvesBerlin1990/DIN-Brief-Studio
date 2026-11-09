@@ -1,0 +1,51 @@
+@media screen {
+  body #stepAddresses {gap:18px;padding-top:12px;}
+  body #stepAddresses .step-head {padding:0;border-bottom:0;}
+  body .address-role-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line);gap:0;margin:0 0 3px;}
+  body .address-role-tabs button {background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;padding:12px 6px;color:var(--muted);min-height:48px;}
+  body .address-role-tabs button[aria-selected='true'] {color:var(--accent-dark);border-bottom-color:var(--accent);font-weight:600;}
+  body .address-role-tabs button:hover {background:var(--accent-soft);}
+  body :is(.address-role-tabs,.address-editor-actions,.address-helper-action,.address-builder-actions,.address-book-pane) button:not([data-icon])::before, body .address-helper-action::before {display:none;}
+  body .address-editor-pane {display:grid;gap:17px;min-width:0;}
+  body .address-editor-pane label {display:grid;gap:7px;}
+  body .address-editor-pane :is(input:not([type='checkbox']),select,textarea) {width:100%;min-width:0;}
+  body #stepAddresses .field-recipient textarea {padding:12px 13px;border:1px solid var(--line-strong);border-radius:6px;background:#fff;box-shadow:none;min-height:162px;line-height:1.6;}
+  body #stepAddresses #senderAddressName {min-height:76px;}
+  body .address-helper-action {width:100%;text-align:center;justify-content:center;min-height:44px;}
+  body .address-editor-actions {display:grid;gap:10px;padding-top:18px;margin-top:3px;border-top:1px solid var(--line);}
+  body .address-editor-actions button {width:100%;justify-content:center;}
+  body #stepAddresses .address-extra {border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 0;}
+  body .address-extra summary {cursor:pointer;line-height:1.6;}
+  body .address-detail-state {display:inline-block;font-size:14px!important;font-weight:400;color:var(--muted);margin-left:5px;}
+  body .address-extra-fields {display:grid;gap:14px;padding-top:16px;min-width:0;}
+  body .address-extra-fields .address-check {font-size:16px!important;font-weight:400;}
+  body #stepAddresses #senderAdditionalOptions label {margin-top:0;}
+  body :is(.address-builder-dialog,.address-book-dialog) {width:min(680px,calc(100vw - 36px));max-width:680px;max-height:calc(100dvh - 40px);height:fit-content;min-height:0;inset:0;margin:auto;}
+  body :is(.address-builder-dialog,.address-book-dialog) .dialog-shell {height:auto;min-height:0;max-height:calc(100dvh - 42px);grid-template-rows:auto minmax(0,1fr) auto;padding:0;gap:0;overflow:hidden;}
+  body :is(.address-builder-dialog,.address-book-dialog) .dialog-head {position:static;padding:22px 28px 18px;}
+  body :is(.address-builder-dialog,.address-book-dialog) .dialog-foot {padding:16px 28px;}
+  body #addressDialog .dialog-shell {grid-template-rows:auto minmax(0,1fr);}
+  body :is(.address-builder-content,.address-book-content) {padding:22px 28px;min-height:0;overflow:auto;}
+  body .address-builder-content :is(input,textarea,select) {width:100%;min-width:0;}
+  body .address-builder-content .address-builder-fields {gap:16px;}
+  body .address-builder-addition summary {cursor:pointer;}
+  body .address-builder-addition textarea {margin-top:10px;}
+  body .address-builder-locality {grid-template-columns:130px minmax(0,1fr);gap:14px;}
+  body .address-builder-preview-area {border-top:1px solid var(--line);padding-top:18px;}
+  body .address-builder-preview-area h3 {font-size:16px!important;font-weight:600;margin:0 0 10px;}
+  body .address-builder-preview {border:0;padding:0;margin:0;line-height:1.6;}
+  body .address-builder-actions {display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;}
+  body .address-book-content > .panel-intro {margin:0 0 16px;}
+  body .address-book-pane {display:grid;gap:16px;padding-top:17px;}
+  body .address-book-pane :is(input,select) {width:100%;min-width:0;}
+  body .address-book-current {border-left:2px solid var(--accent-border);padding-left:13px;}
+  body .address-book-current > span {font-size:14px!important;color:var(--muted);}
+  body .address-book-current p {white-space:pre-line;font-size:16px!important;line-height:1.6;margin:5px 0 0;overflow-wrap:anywhere;}
+  body .address-book-pane .form-help {margin-top:-8px;}
+}
+@media screen and (max-width:600px) {
+  body :is(.address-builder-content,.address-book-content) {padding:18px;}
+  body :is(.address-builder-dialog,.address-book-dialog) :is(.dialog-head,.dialog-foot) {padding:18px;}
+  body .address-builder-locality {grid-template-columns:100px minmax(0,1fr);gap:10px;}
+  body .address-builder-actions > button {flex:1 1 130px;}
+}

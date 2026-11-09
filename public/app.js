@@ -1,3 +1,7 @@
+import {fillTemplateFields,findKnownTemplateFields} from './template-fields.js';
+import { createPaginatedPreview, beginInlineEditing } from './paginated-preview.js';
+import {createTemplatesPage} from "./templates-ui.js";
+import {templates,templatePresentation,templateCategories,templateGuidance,templateReviewDate} from "./letter-templates.js";
 import {
   createUserWithEmailAndPassword,
   createAuthClient,
@@ -6,18 +10,50 @@ import {
   signOut,
 } from "./auth-client.js";
 import { accountStorageKey, migrateLegacyAccountStorage } from "./account-storage.js";
+import { createWorkspaceStorage } from "./workspace-storage.js";
+import { createDocument, readLibrary, parseWorkspaceArchive, importDocument, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash } from "./document-library.js";
+import { normalizeBodyDocument, bodyDocumentText, bodyDocumentHtml, bodyDocumentFromText, bodyBlocks, normalizeTypography } from "./letter-text.js";
+import { createTextEditors } from "./text-editor.js";
+import { createSpellingTools, normalizePersonalWords } from "./spelling.js";
+import { normalizeDocumentExtras, normalizeLetterhead, letterheadLayout, normalizeLetterheads, letterAssetRefs, workspaceAssetRefs, ARCHIVE_LIMIT } from "./document-assets.js";
+import { createAssetStore } from "./asset-storage.js";
+import { createDocumentExtras } from "./document-extras.js";
+import { normalizeAddressFields, effectiveSenderLine, buildSenderLine, senderInformationLines, letterInformationRows } from "./address-tools.js";
+import { createAddressTools } from "./address-ui.js";
+import { normalizeFiling, hasMeaningfulFiling, setDocumentFiling, queryDocuments, reminderLabel, reminderState, FILING_STATUSES, activityDate } from "./document-filing.js";
+import { createFilingTools } from "./filing-ui.js";
+import {isLibraryPlaceholder,renderLibraryRows,renderLibraryPreview} from "./library-view.js";
+import { cloudConfig } from './cloud-config.js';
+import { createCloudAuth } from './cloud-auth.js';
+import { createSyncManager } from './sync-manager.js';
+import { createAccountUI } from './account-ui.js';
+import { canonicalJson } from './sync-data.js';
+import { syncErrorMessage } from './cloud-transport.js';
 import {
+  FORM_LAYOUTS,
+  normalizeVerticalSpacing,
+  standardVerticalSpacing,
   estimateFlowPageCount,
   findUnresolvedPlaceholders,
   fitAddressBlock,
   fitSingleLine,
+  fitInformationBlock,
   hasMeaningfulDraft,
   isValidIsoDate,
   stripLegacyExampleContent,
 } from "./letter-layout.js";
 
-const ASSET_VERSION = "2026-07-24-15";
+const ASSET_VERSION = "2026-11-09-14";
 const AUTOSAVE_DELAY_MS = 280;
+const appStorage = await createWorkspaceStorage(globalThis.desktopBridge);
+const cloudConfiguration = await cloudConfig();
+const cloudAuth = await createCloudAuth(cloudConfiguration, {nativeApi: globalThis.desktopBridge});
+const assetStore = await createAssetStore(globalThis.desktopBridge, () => currentUserId || "local");
+const LETTERHEADS_KEY = "din-brief-studio.letterheads.v1";
+const LIBRARY_KEY = "din-brief-studio.library.v1";
+const ACTIVE_DOCUMENT_KEY = "din-brief-studio.activeDocument.v1";
+const LOCAL_USER = { uid: "local", email: "Auf diesem Gerät" };
+const PERSONAL_WORDS_KEY = "din-brief-studio.personalWords.v1";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBCruoAgro_CitMWZk4DsMj5MoRYSQxUps",
@@ -36,21 +72,12 @@ const INSPECTOR_WIDTH_KEY = "din-brief-studio.inspectorWidth.v1";
 const LEGACY_MIGRATION_KEY = "din-brief-studio.accountMigration.v1";
 
 const inspectorWidthLimits = {
-  min: 350,
-  default: 480,
-  max: 600,
+  min: 280,
+  default: 440,
+  max: 520,
 };
 
-const previewLayouts = {
-  formA: {
-    dateTopMm: 77,
-    contentTopMm: 92,
-  },
-  formB: {
-    dateTopMm: 85,
-    contentTopMm: 98.46,
-  },
-};
+const previewLayouts = FORM_LAYOUTS;
 
 const spacingKeys = ["dateSubject", "subjectSalutation", "salutationBody", "bodyClosing", "closingSignature"];
 const spacingLabels = {
@@ -66,148 +93,6 @@ const spacingLimits = {
   salutationBody: [2, 24],
   bodyClosing: [4, 42],
   closingSignature: [8, 60],
-};
-
-const templates = {
-  frei: {
-    subject: "Ihr Schreiben vom ...",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "hiermit wende ich mich an Sie, weil ...\n\nBitte bestätigen Sie mir den Eingang dieses Schreibens schriftlich.\n\nFür Rückfragen stehe ich Ihnen gern zur Verfügung.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  kuendigung: {
-    subject: "Kündigung meines Vertrags",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "hiermit kündige ich meinen Vertrag fristgerecht zum nächstmöglichen Zeitpunkt.\n\nBitte bestätigen Sie mir die Kündigung sowie das Vertragsende schriftlich. Sollte eine Kundennummer erforderlich sein, finden Sie diese in der Kontaktzeile.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  widerspruch: {
-    subject: "Widerspruch gegen Ihren Bescheid",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "hiermit lege ich Widerspruch gegen Ihren Bescheid ein.\n\nDie Begründung reiche ich bei Bedarf gesondert nach. Bitte bestätigen Sie mir den Eingang meines Widerspruchs schriftlich.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  mahnung: {
-    subject: "Zahlungserinnerung",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "nach meinen Unterlagen ist die unten genannte Forderung noch offen.\n\nBitte überweisen Sie den fälligen Betrag innerhalb von 14 Tagen auf das Ihnen bekannte Konto. Falls die Zahlung bereits erfolgt ist, betrachten Sie dieses Schreiben bitte als gegenstandslos.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  bewerbung: {
-    subject: "Bewerbung als ...",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "mit großem Interesse bewerbe ich mich auf die ausgeschriebene Stelle.\n\nMeine bisherigen Erfahrungen passen gut zu den genannten Anforderungen. Besonders wichtig sind mir eine zuverlässige Arbeitsweise, klare Kommunikation und die Bereitschaft, mich schnell in neue Aufgaben einzuarbeiten.\n\nÜber eine Einladung zu einem persönlichen Gespräch freue ich mich.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  widerruf: {
-    subject: "Widerruf meiner Bestellung",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "hiermit widerrufe ich den von mir am [Datum] geschlossenen Vertrag / die Bestellung mit der Nummer [Bestellnummer].\n\nBitte bestätigen Sie mir den Eingang dieses Widerrufs schriftlich. Bereits geleistete Zahlungen erstatten Sie bitte auf das ursprünglich verwendete Zahlungsmittel.\n\nDie Ware sende ich nach Ihrer Rückmeldung beziehungsweise gemäß Ihren Rücksendehinweisen zurück.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  reklamation: {
-    subject: "Reklamation / Bitte um Nacherfüllung",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "die von mir am [Datum] gekaufte Ware / Leistung weist folgenden Mangel auf:\n\n[Beschreibung des Mangels]\n\nIch bitte Sie um Nacherfüllung und um eine schriftliche Rückmeldung bis zum [Datum]. Bitte teilen Sie mir mit, wie die weitere Abwicklung erfolgt.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  "frist-lieferung": {
-    subject: "Fristsetzung zur Lieferung",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "die von mir am [Datum] bestellte Ware mit der Bestellnummer [Bestellnummer] wurde bisher nicht geliefert.\n\nIch bitte Sie, die Lieferung bis spätestens zum [Datum] vorzunehmen. Sollte die Lieferung innerhalb dieser Frist nicht erfolgen, behalte ich mir weitere Schritte vor.\n\nBitte bestätigen Sie mir den aktuellen Lieferstatus schriftlich.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  "ruecktritt-kauf": {
-    subject: "Rücktritt vom Kaufvertrag",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "hiermit erkläre ich den Rücktritt vom Kaufvertrag über [Ware / Leistung] vom [Datum]. Grund hierfür ist:\n\n[Grund kurz beschreiben]\n\nBitte bestätigen Sie mir die Rückabwicklung schriftlich und erstatten Sie bereits geleistete Zahlungen auf das ursprünglich verwendete Zahlungsmittel.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  "unberechtigte-forderung": {
-    subject: "Zurückweisung Ihrer Forderung",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "ich nehme Bezug auf Ihre Forderung vom [Datum] mit dem Aktenzeichen / der Rechnungsnummer [Nummer].\n\nIch bestreite die Forderung dem Grunde und der Höhe nach. Bitte übersenden Sie mir nachvollziehbare Unterlagen, aus denen Vertragsgrundlage, Leistungszeitraum und Forderungshöhe eindeutig hervorgehen.\n\nBis zur Klärung bitte ich darum, weitere Mahn- oder Inkassomaßnahmen auszusetzen.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  "sepa-lastschrift": {
-    subject: "Widerspruch gegen SEPA-Lastschrift",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "hiermit widerspreche ich der Abbuchung vom [Datum] über [Betrag] Euro unter der Mandatsreferenz / Rechnungsnummer [Nummer].\n\nBitte prüfen Sie den Vorgang und teilen Sie mir schriftlich mit, auf welcher Grundlage die Abbuchung erfolgt ist. Sollte keine Berechtigung bestehen, erstatten Sie den Betrag bitte unverzüglich.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  "dsgvo-auskunft": {
-    subject: "Auskunft nach Art. 15 DSGVO",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "ich bitte um Auskunft darüber, welche personenbezogenen Daten Sie zu meiner Person verarbeiten.\n\nBitte teilen Sie mir insbesondere die Verarbeitungszwecke, die Kategorien personenbezogener Daten, mögliche Empfänger, die Speicherdauer sowie die Herkunft der Daten mit. Ich bitte außerdem um eine Kopie der gespeicherten personenbezogenen Daten.\n\nBitte senden Sie mir die Auskunft in elektronischer Form oder schriftlich an die oben genannte Adresse.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  datenloeschung: {
-    subject: "Datenlöschung / Widerruf der Einwilligung",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "hiermit widerrufe ich eine gegebenenfalls erteilte Einwilligung zur Verarbeitung meiner personenbezogenen Daten mit Wirkung für die Zukunft.\n\nBitte löschen Sie meine personenbezogenen Daten, soweit keine gesetzlichen Aufbewahrungspflichten oder andere vorrangige Gründe entgegenstehen. Bitte bestätigen Sie mir die Löschung beziehungsweise teilen Sie mir mit, welche Daten aus welchem Grund weiterhin gespeichert werden.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  "sonderkuendigung-tk": {
-    subject: "Sonderkündigung meines Internet- / Telefonvertrags",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "aufgrund meines Umzugs zum [Datum] an die neue Adresse [neue Adresse] kann die vereinbarte Leistung nach meiner Kenntnis dort nicht beziehungsweise nicht in der vertraglich vereinbarten Form erbracht werden.\n\nHiermit kündige ich den Vertrag daher zum nächstmöglichen Zeitpunkt. Bitte bestätigen Sie mir das Vertragsende schriftlich und teilen Sie mir mit, ob weitere Unterlagen benötigt werden.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  beschwerde: {
-    subject: "Beschwerde zu [Vorgang / Kundennummer]",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "ich möchte mich über folgenden Sachverhalt beschweren:\n\n[Beschreibung des Sachverhalts]\n\nBitte prüfen Sie den Vorgang und teilen Sie mir bis zum [Datum] schriftlich mit, wie Sie die Angelegenheit lösen werden. Für Rückfragen stehe ich Ihnen gern zur Verfügung.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  ratenzahlung: {
-    subject: "Bitte um Ratenzahlung / Stundung",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "ich bitte um eine einvernehmliche Lösung für die offene Forderung mit der Rechnungsnummer / dem Aktenzeichen [Nummer].\n\nDerzeit kann ich den Betrag nicht vollständig auf einmal begleichen. Ich schlage daher eine Ratenzahlung in Höhe von [Betrag] Euro monatlich ab dem [Datum] vor. Alternativ bitte ich um eine Stundung bis zum [Datum].\n\nBitte bestätigen Sie mir schriftlich, ob Sie meinem Vorschlag zustimmen.",
-    closing: "Mit freundlichen Grüßen",
-  },
-  "versicherung-schaden": {
-    subject: "Meldung eines Versicherungsfalls",
-    salutation: "Sehr geehrte Damen und Herren,",
-    bodyText:
-      "hiermit melde ich einen Versicherungsfall zu meiner Versicherung mit der Nummer [Versicherungsnummer].\n\nDer Schaden ist am [Datum] entstanden. Kurzbeschreibung:\n\n[Beschreibung des Schadens]\n\nBitte bestätigen Sie mir den Eingang der Schadenmeldung und teilen Sie mir das Aktenzeichen sowie die nächsten Schritte mit.",
-    closing: "Mit freundlichen Grüßen",
-  },
-};
-
-const templatePresentation = {
-  frei: ["Eigener Brief", "Ohne Vorgaben frei formulieren"],
-  kuendigung: ["Vertrag kündigen", "Einen laufenden Vertrag beenden"],
-  widerspruch: ["Bescheid widersprechen", "Einer Entscheidung fristgerecht widersprechen"],
-  mahnung: ["Zahlung erinnern", "Eine offene Zahlung freundlich anmahnen"],
-  bewerbung: ["Auf Stelle bewerben", "Ein Bewerbungsanschreiben verfassen"],
-  widerruf: ["Online-Kauf widerrufen", "Eine Bestellung innerhalb der Widerrufsfrist lösen"],
-  reklamation: ["Mangel reklamieren", "Nachbesserung oder Ersatz verlangen"],
-  "frist-lieferung": ["Lieferfrist setzen", "Eine ausstehende Lieferung verbindlich anmahnen"],
-  "ruecktritt-kauf": ["Vom Kauf zurücktreten", "Die Rückabwicklung eines Kaufs erklären"],
-  "unberechtigte-forderung": ["Forderung anzweifeln", "Eine unklare Rechnung oder Forderung bestreiten"],
-  "sepa-lastschrift": ["Lastschrift widersprechen", "Eine Abbuchung prüfen und zurückfordern"],
-  "dsgvo-auskunft": ["Datenauskunft erhalten", "Gespeicherte personenbezogene Daten anfragen"],
-  datenloeschung: ["Daten löschen lassen", "Einwilligung widerrufen und Löschung verlangen"],
-  "sonderkuendigung-tk": ["Internetvertrag kündigen", "Sonderkündigung bei Umzug vorbereiten"],
-  beschwerde: ["Beschwerde schreiben", "Ein Problem schildern und eine Lösung erbitten"],
-  ratenzahlung: ["Ratenzahlung vorschlagen", "Um Raten oder Zahlungsaufschub bitten"],
-  "versicherung-schaden": ["Schaden melden", "Einen Versicherungsfall dokumentieren"],
 };
 
 const contextualSnippets = {
@@ -246,12 +131,17 @@ const initialData = {
   theirReference: "",
   ourReference: "",
   attachments: "",
+  ...normalizeDocumentExtras({}),
+  ...normalizeAddressFields({}),
   place: "",
   date: toDateInputValue(new Date()),
   verticalSpacing: standardVerticalSpacing("formB"),
   subject: "",
   salutation: "",
   bodyText: "",
+  bodyDocument: bodyDocumentFromText(""),
+  bodyFont: "sans",
+  bodyFontSize: 12,
   closing: "",
 };
 
@@ -278,6 +168,8 @@ const fields = [
   "subject",
   "salutation",
   "bodyText",
+  "bodyFont",
+  "bodyFontSize",
   "closing",
 ];
 
@@ -335,7 +227,6 @@ const elements = Object.fromEntries(
     "reviewDetails",
     "reviewDetailsLabel",
     "reviewChecklist",
-    "previewLayoutStatus",
     "previewEnvelopeStatus",
     "previewSenderLine",
     "previewRecipient",
@@ -348,9 +239,6 @@ const elements = Object.fromEntries(
     "previewSignature",
     "previewAttachments",
     "previewPageGuides",
-    "templateCards",
-    "contextSnippets",
-    "snippetContext",
     "recipientPlausibility",
     "deadlinePlausibility",
     "registeredMailHint",
@@ -411,6 +299,30 @@ const elements = Object.fromEntries(
 
 const originalTitle = document.title;
 let state = structuredClone(initialData);
+let documents = [];
+let activeDocumentId = "";
+let historySessionDocumentId = "";
+let libraryView = "active";
+let applicationView = "library";
+let templatesUI;
+let templatesOrigin = "library";
+let templatesTargetId = "";
+let historyDocumentId = "";
+let selectedVersionId = "";
+let lastMajorChange = null;
+let textEditors;
+let spellingTools;
+let personalWords = [];
+let letterheads = [];
+let documentExtras;
+let addressTools;
+let filingTools;
+let syncManager;
+let accountTools;
+let selectedSyncConflict = '';
+let libraryDueOnly=false;
+let fileImportsInProgress = 0;
+let lastProofState = "";
 let senderProfiles = [];
 let recipients = [];
 let snippets = defaultSnippets();
@@ -433,25 +345,26 @@ let currentUserId = "";
 let welcomedUserId = "";
 let authMode = document.body.classList.contains("auth-register") ? "register" : "login";
 let activeStep = "addresses";
+let writingToolsVisible = false;
+let writingZoomStarted = false;
 let assistantStep = 1;
 let assistantDraft = null;
 let confirmResolver = null;
 let detailsDraftSnapshot = null;
 let currentPreviewPageCount = 1;
+let informationCanvas,informationWidths=new Map();
 let renderFrameId = 0;
 let reviewFrameId = 0;
-let overflowFrameId = 0;
+let paginatedPreview;
 let persistTimerId = 0;
-let renderedTemplateKey = "";
-let renderedSnippetKey = "";
 let renderedReviewChecklist = "";
 let pdfExporterPromise = null;
 let docxExporterPromise = null;
 let pdfLibrariesPromise = null;
 const senderLineBaseFontPt = 8;
-const senderLineMinFontPt = 6;
+const senderLineMinFontPt = 8;
 const a4PageHeightMm = 297;
-const previewMinZoom = 0.4;
+const previewMinZoom = 0.1;
 const previewViewportPaddingPx = 6;
 const previewChromeGapPx = 8;
 const workflowSteps = [...document.querySelectorAll("[data-step]")];
@@ -463,15 +376,22 @@ const inlineEditors = [...document.querySelectorAll("[data-inline-field]")];
 const layoutChoices = [...document.querySelectorAll("[data-layout-choice]")];
 let stageResizeDrag = null;
 
+for(const select of [elements.template,elements.assistantTemplate]){
+  select.replaceChildren(...Object.entries(templatePresentation).map(([key,[name]])=>new Option(name,key)));
+  select.value='frei';
+}
 fields.forEach((field) => {
   const element = elements[field];
   element.addEventListener("input", () => {
+    if (field === "template") { applyTemplate(element.value); schedulePersist(); scheduleRender(); return; }
     const previousLayoutMode = state.layoutMode;
+    if (["bodyFont", "bodyFontSize"].includes(field)) textEditors?.rememberSettings();
     state[field] = checkboxFields.has(field) ? element.checked : element.value;
-
-    if (field === "template") {
-      applyTemplate(element.value);
-    }
+    if(field==='senderWindowLine')state.senderWindowMode='manual';
+    syncAddressFields();
+    addressTools?.sync();
+    if (field === "bodyText") state.bodyDocument = bodyDocumentFromText(state.bodyText);
+    if (["subject", "salutation", "closing", "bodyText"].includes(field)) spellingTools?.schedule();
 
     if (field === "layoutMode" && verticalSpacingMatchesStandard(previousLayoutMode)) {
       state.verticalSpacing = standardVerticalSpacing(state.layoutMode);
@@ -485,6 +405,22 @@ fields.forEach((field) => {
 workflowSteps.forEach((stepButton) => {
   stepButton.addEventListener("click", () => setActiveStep(stepButton.dataset.step || "addresses"));
 });
+document.querySelectorAll("[data-go-step]").forEach(button => {
+  button.addEventListener("click", () => {
+    setActiveStep(button.dataset.goStep);
+    if (button.dataset.goStep === "letter") { focusWritingField(state.subject.trim() ? "bodyText" : "subject"); return; }
+    const heading = document.querySelector(".workflow-panel.is-active h1");
+    document.querySelector(".step-inspector").scrollTop = 0;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  });
+});
+document.getElementById('fillKnownFields').addEventListener('click',useKnownFieldsInLetter);
+
+document.getElementById("reviewIssues").addEventListener("click", event => {
+  const button = event.target.closest("[data-review-key]");
+  if (button) editReviewIssue(button.dataset.reviewKey);
+});
 
 layoutChoices.forEach((choice) => {
   choice.addEventListener("click", () => selectLayoutMode(choice.dataset.layoutChoice));
@@ -496,7 +432,11 @@ layoutChoices.forEach((choice) => {
 });
 
 dialogTriggers.forEach((button) => {
-  button.addEventListener("click", () => openDialog(button.dataset.openDialog));
+  button.addEventListener("click", async () => {
+    if(applicationView==='templates'&&!await templatesUI.mayLeave())return;
+    openDialog(button.dataset.openDialog);
+    if (button.dataset.focusField) document.getElementById(button.dataset.focusField)?.focus();
+  });
 });
 
 dialogCloseButtons.forEach((button) => {
@@ -504,6 +444,7 @@ dialogCloseButtons.forEach((button) => {
 });
 
 inlineEditors.forEach((editor) => {
+  editor.addEventListener('focus',()=>beginInlineEditing(editor));
   editor.addEventListener("input", () => updateStateFromInlineEditor(editor));
   editor.addEventListener("blur", () => {
     updateStateFromInlineEditor(editor);
@@ -554,10 +495,6 @@ elements.deleteSenderProfile.addEventListener("click", deleteSenderProfile);
 elements.recipientEntry.addEventListener("change", applyRecipientEntry);
 elements.saveRecipientEntry.addEventListener("click", saveRecipientEntry);
 elements.deleteRecipientEntry.addEventListener("click", deleteRecipientEntry);
-elements.snippetSelect.addEventListener("change", hydrateSnippetEditor);
-elements.insertSnippet.addEventListener("click", insertSnippet);
-elements.saveSnippet.addEventListener("click", saveSnippet);
-elements.deleteSnippet.addEventListener("click", deleteSnippet);
 elements.startAssistant.addEventListener("click", beginAssistant);
 elements.continueDraft.addEventListener("click", continueDraft);
 elements.chooseAssistant.addEventListener("click", beginAssistant);
@@ -605,18 +542,26 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") flushScheduledPersist();
 });
 
-onAuthStateChanged(auth, (user) => {
-  document.body.classList.toggle("authenticated", Boolean(user));
-  document.body.classList.toggle("auth-pending", !user);
-  elements.accountEmail.textContent = user?.email || "";
+onAuthStateChanged(auth, (user) => enterWorkspace(cloudAuth.currentUser || user || LOCAL_USER));
+
+function enterWorkspace(user) {
+  user ||= LOCAL_USER;
+  document.body.classList.add("authenticated");
+  document.body.classList.remove("auth-pending");
+  elements.accountEmail.textContent = user.email;
+  elements.logoutButton.hidden = user.uid === "local";
   elements.authMessage.textContent = "";
+  if(currentUserId === user.uid) {accountTools?.refresh();return;}
+  document.querySelectorAll('dialog[open]').forEach(dialog=>{if(dialog.id!=='accountDialog')dialog.close();});
   if (user) {
     currentUserId = user.uid;
+    templatesOrigin='library';templatesTargetId='';
+    templatesUI?.reset();
     loadAccountData(user.uid);
     render();
     if (welcomedUserId !== user.uid) {
       welcomedUserId = user.uid;
-      window.setTimeout(openStartChoice, 0);
+      showLibrary({reset:true,persistCurrent:false});
     }
   } else {
     currentUserId = "";
@@ -628,14 +573,108 @@ onAuthStateChanged(auth, (user) => {
     hydrateForm();
     hydrateCollections();
   }
-});
+}
 
 hydrateForm();
 hydrateCollections();
+textEditors = createTextEditors({
+  preview: elements.previewBody, toolbar: document.getElementById("textToolbar"),
+  onChange(document, text) { state.bodyDocument = document; state.bodyText = text; elements.bodyText.value = text; schedulePersist(); paginatedPreview?.schedule(); scheduleRender(); spellingTools?.schedule(); },
+  onWordClick(position) { setActiveStep("letter"); setInspectorVisible(true); spellingTools?.openWord(position); },
+  onSpacing(delta) { adjustVerticalSpacing("bodyClosing", delta); },
+  getSettings: () => ({ bodyFont: state.bodyFont, bodyFontSize: state.bodyFontSize }),
+  restoreSettings(settings) { state.bodyFont = settings.bodyFont; state.bodyFontSize = settings.bodyFontSize; elements.bodyFont.value = settings.bodyFont; elements.bodyFontSize.value = settings.bodyFontSize; },
+});
+paginatedPreview=createPaginatedPreview({
+  page:elements.letterPage,content:elements.letterContent,body:elements.previewBody,guides:elements.previewPageGuides,textEditors,
+  getState:()=>state,loadExporter:loadPdfExporter,
+  onReady(count,attachments){
+    currentPreviewPageCount=count;fitPreviewPages();updateCheckStatus();
+    if(count>1||attachments)elements.status.textContent=`${count} Briefseite${count===1?'':'n'}${attachments?` + ${attachments} Anlagenseite${attachments===1?'':'n'} in der PDF`:''}`;
+    else if(/Briefseiten|A4-Seiten|Vorschau wird/.test(elements.status.textContent))elements.status.textContent='Automatisch gespeichert';
+    elements.status.classList.remove('warning');
+  },
+  onError(){elements.status.textContent='Seitenvorschau noch nicht möglich. Bitte die Briefangaben prüfen.';},
+});
+spellingTools = createSpellingTools({
+  editor: textEditors, getDocumentId: () => activeDocumentId,
+  getFields: () => [["subject", "Betreff"], ["salutation", "Anrede"], ["closing", "Grußformel"]].map(([id, label]) => ({ id, label, element: elements[id] })),
+  onPersonalWordsChange(words) { personalWords = words; saveCollection(PERSONAL_WORDS_KEY, personalWords); },
+});
+document.getElementById("checkSpelling").addEventListener("click", () => {
+  setInspectorVisible(true);
+  document.getElementById("spellingPanel").scrollIntoView({ block: "nearest" });
+});
+[elements.subject, elements.salutation, elements.closing].forEach(element => { element.spellcheck = false; });
+syncTextEditing();
+documentExtras = createDocumentExtras({
+  getState: () => state, getDocumentId: () => activeDocumentId, store:assetStore,
+  loadPdfLibraries, confirm:requestConfirmation, saveBlob:downloadBlob,
+  getTemplates: () => letterheads,
+  async setTemplates(templates) { letterheads=templates; saveCollection(LETTERHEADS_KEY,letterheads); await pruneDocumentAssets(); },
+  commit(patch,label) { if(label)prepareMajorChange(label); Object.assign(state,patch); hydrateForm(); persist(); render(); },
+  setStatus: message => { elements.status.textContent=message; },
+});
+documentExtras.sync();
+templatesUI=createTemplatesPage({
+  getScope:()=>assetStore.scope(),store:assetStore,confirm:requestConfirmation,
+  getTarget:templatesTarget,
+  getData:()=>({templates,presentation:templatePresentation,categories:templateCategories,guidance:templateGuidance,reviewDate:templateReviewDate,snippets,heads:letterheads,suggestions:[...(contextualSnippets[state.template]||[]),...contextualSnippets.default]}),
+  onUse:useTemplate,onBack(){if(templatesTarget()){setApplicationView('editor');setActiveStep(activeStep);}else showLibrary();},
+  saveSnippets:next=>saveTemplateCollection('snippet',next),saveHeads:next=>saveTemplateCollection('letterhead',next),
+  inspectImage:(bytes,name)=>documentExtras.inspect(bytes,name),
+  async openSource(url){if(globalThis.desktopBridge){if(!await desktopBridge.openExternal(url))throw new Error('Die Quelle konnte nicht geöffnet werden.');}else window.open(url,'_blank','noopener,noreferrer');},
+});
+document.getElementById('manageLetterheads').addEventListener('click',()=>showTemplates('letterheads'));
+document.getElementById('saveCurrentLetterhead').addEventListener('click',()=>showTemplates('letterheads',state.letterhead));
+addressTools=createAddressTools({getState:()=>state,getDocumentId:()=>activeDocumentId,getSenders:()=>senderProfiles,getRecipients:()=>recipients,fillSelect:hydrateSelect,
+  commit(patch,label){if(label)prepareMajorChange(label);Object.assign(state,patch);syncAddressFields();hydrateForm();persist();render();},
+  useSender(id){elements.senderProfile.value=id;applySenderProfile();},
+  useRecipient(id){elements.recipientEntry.value=id;applyRecipientEntry();},
+  goToWriting(){setActiveStep('letter');focusWritingField('subject');},
+});
+filingTools=createFilingTools({getDocuments:()=>documents,getActiveDocumentId:()=>activeDocumentId,beforeOpen:persist,onFiltersChanged:renderDocumentLibrary,
+  onResetFilters:()=>{libraryDueOnly=false;if(libraryView==='reminders')document.getElementById('librarySort').value='reminder';},
+  onOpenReminders(dueOnly){persist();libraryView='reminders';filingTools.resetFilters();libraryDueOnly=dueOnly;showLibrary();},
+  async save(item,filing){
+    const previous=structuredClone(item.filing),previousTime=item.filingUpdatedAt;
+    setDocumentFiling(item,filing);
+    try{saveDocumentLibrary();await appStorage.flush();}
+    catch(error){
+      item.filing=previous;if(previousTime)item.filingUpdatedAt=previousTime;else delete item.filingUpdatedAt;
+      try{saveDocumentLibrary();}catch{}
+      throw new Error('Die Ablage konnte nicht gespeichert werden. Bitte den Speicherplatz und die Zugriffsrechte prüfen.');
+    }
+    renderDocumentLibrary();
+  },
+  setStatus:message=>{elements.status.textContent=message;},
+});
+addressTools.sync();filingTools.refresh();
+syncManager = createSyncManager({
+  config: cloudConfiguration, auth: cloudAuth, storage: appStorage, getScope: () => currentUserId,
+  getEntities: syncEntities, applyEntity: applySyncedEntity, copyConflict: copySyncedConflict, chooseConflict: chooseSyncedConflict,
+  getAsset: (id,owner)=>assetStore.get(id,owner), putAsset:(bytes,owner)=>assetStore.put(bytes,owner),
+  inspectAsset:(bytes,name)=>documentExtras.inspect(bytes,name), beforeSync:prepareForCloudSync,
+  onChange:()=>accountTools?.refresh(),
+});
+accountTools = createAccountUI({auth:cloudAuth,manager:syncManager,getDocuments:()=>documents,getScope:()=>currentUserId,
+  beforeAccountChange:async()=>{await globalThis.studioFlush();await syncManager.pauseForAccountChange();},
+  goLocal:logout,copyWorkspace:copyWorkspaceToScope,confirm:requestConfirmation,onConflict:openSyncConflict,refreshWorkspace:()=>{hydrateCollections();render();syncManager.observe();},
+});
+cloudAuth.subscribe(user=>{enterWorkspace(user||LOCAL_USER);accountTools.refresh();});
+syncManager.setAccount(cloudAuth.currentUser?.uid);
+window.addEventListener('online',()=>{if(syncManager.settings.enabled)void syncManager.syncNow();});
+for(const [id,choice] of [['syncKeepLocal','local'],['syncKeepOther','other'],['syncKeepBoth','both']])document.getElementById(id).addEventListener('click',async()=>{
+  try{await syncManager.resolve(selectedSyncConflict,choice);document.getElementById('syncConflictDialog').close();accountTools.refresh();}
+  catch(error){elements.status.textContent=error.code?.startsWith('sync/')?syncErrorMessage(error):error.message||'Die Fassung konnte nicht übernommen werden.';}
+});
+globalThis.studioTextUndo = () => textEditors.undoFromMenu();
+globalThis.studioTextRedo = () => textEditors.redoFromMenu();
 setupSpacingKeyboardShortcuts();
 setupStageResizer();
 setAuthMode(authMode);
-setActiveStep(activeStep);
+setActiveStep(activeStep,{openEditor:false});
+setApplicationView("library");
 updateConnectionStatus();
 markAuthenticationReady();
 
@@ -664,9 +703,78 @@ function markAuthenticationReady() {
   elements.authMessage.textContent = "";
 }
 
-function setActiveStep(step) {
+function setApplicationView(view) {
+  applicationView=['editor','templates'].includes(view)?view:'library';
+  const editor=applicationView==='editor',catalog=applicationView==='templates';
+  document.querySelector('.workspace').dataset.appView=applicationView;
+  document.getElementById('libraryPage').hidden=applicationView!=='library';
+  document.getElementById('templatesPage').hidden=!catalog;
+  document.querySelector('.document-toolbar').hidden=!editor;
+  document.querySelector('.studio-stage').hidden=!editor;
+  document.getElementById('openLibrary').toggleAttribute('aria-current',!catalog);
+  document.getElementById('openTemplates').toggleAttribute('aria-current',catalog);
+  document.getElementById(catalog?'openTemplates':'openLibrary').setAttribute('aria-current','page');
+  if(editor&&currentUserId)updateOverflowWarning();
+}
+
+async function showTemplates(tab='letters',headDraft=null) {
+  if(applicationView!=='templates'){persist();templatesOrigin=applicationView;templatesTargetId=applicationView==='editor'?activeDocumentId:'';}
+  if(!await templatesUI.open(tab,headDraft))return;
+  setApplicationView('templates');
+  document.getElementById('templatesPage').scrollTop=0;
+}
+
+function templatesTarget(){return templatesOrigin==='editor'?documents.find(item=>item.id===templatesTargetId&&!item.deletedAt):null;}
+
+async function useTemplate(kind,value,newDocument,templateValues={}) {
+  const target=templatesTarget();
+  if(!newDocument&&!target)throw new Error('Bitte zuerst einen Brief öffnen.');
+  if(kind==='letter'&&!newDocument&&hasMeaningfulDraft(target.letter)){
+    if(!await requestConfirmation({title:'Brieftext ersetzen?',message:'Der Text in „'+target.title+'“ wird durch die ausgewählte Vorlage ersetzt. Anschriften und Ablage bleiben erhalten; der bisherige Text wird als frühere Fassung gesichert.',acceptLabel:'Brieftext ersetzen'}))return false;
+  }
+  if(kind==='letterhead')letterheadLayout(normalizeLetterhead({...value.letterhead,enabled:true}),newDocument?initialData.layoutMode:target.letter.layoutMode);
+  if(newDocument){replaceWithBlankLetter();const current=documents.find(item=>item.id===activeDocumentId);current.title=(kind==='letter'?templatePresentation[value][0]:kind==='snippet'?value.name||'Brief aus Textbaustein':value.name?'Brief mit '+value.name:'Brief mit eigenem Briefkopf').slice(0,120);updateDocumentTitle();}
+  else if(activeDocumentId!==target.id){persist();activateLibraryDocument(target,{openEditor:false});}
+  const filledChanges=kind==='letter'?applyTemplate(value,templateValues):[];
+  if(newDocument)for(const change of filledChanges)state[change.sourceField]=change.value;
+  if(kind==='snippet')appendBodyText(value.text);
+  if(kind==='letterhead'){prepareMajorChange('Vor dem Übernehmen eines Briefkopfs');state.letterhead=normalizeLetterhead({...value.letterhead,enabled:true});documentExtras.reset();}
+  hydrateForm();persist();render();setActiveStep('letter');
+  if(kind==='letterhead'){setInspectorVisible(true);document.getElementById('letterheadOptions').open=true;}
+  else focusWritingField(kind==='snippet'?'bodyText':'subject');
+  elements.status.textContent=kind==='letter'?(filledChanges.length?'Briefvorlage übernommen – vorhandene Nummern eingesetzt':'Briefvorlage übernommen'):kind==='snippet'?'Textbaustein angehängt':'Briefkopf übernommen';return true;
+}
+
+async function saveTemplateCollection(kind,next) {
+  const key=kind==='snippet'?SNIPPETS_KEY:LETTERHEADS_KEY,previous=kind==='snippet'?snippets:letterheads;
+  if(kind==='letterhead')next=normalizeLetterheads(next);
+  try{appStorage.setItem(accountStorageKey(key,currentUserId),JSON.stringify(next));await appStorage.flush();if(kind==='snippet')snippets=next;else letterheads=next;syncManager?.observe();documentExtras?.sync();}
+  catch(error){try{appStorage.setItem(accountStorageKey(key,currentUserId),JSON.stringify(previous));}catch{}throw error;}
+}
+
+function showLibrary({reset=false,persistCurrent=true}={}) {
+  if(persistCurrent&&currentUserId)persist();
+  if(reset){libraryView='active';libraryDueOnly=false;filingTools?.resetFilters();}
+  setApplicationView('library');
+  renderDocumentLibrary();
+}
+
+function setActiveStep(step,{openEditor=true}={}) {
+  const previousStep = activeStep;
+  if(openEditor)setApplicationView("editor");
   activeStep = ["addresses", "letter", "export"].includes(step) ? step : "addresses";
   document.querySelector(".workspace")?.setAttribute("data-active-step", activeStep);
+  document.getElementById("writingTools").hidden = activeStep !== "letter";
+  document.getElementById("writingStepNavigation").hidden = activeStep !== "letter";
+  document.getElementById("writingProofing").hidden = activeStep !== "letter";
+  document.querySelector(".preview-title strong").textContent = activeStep === "letter" ? "Dein Brief" : "Briefvorschau";
+  textEditors?.setEditable(activeStep === "letter");
+  for (const editor of inlineEditors) {
+    const editable = editor.dataset.inlineField === "recipient" ? activeStep === "addresses" : activeStep === "letter";
+    editor.setAttribute("contenteditable", editable ? "plaintext-only" : "false");
+    editor.setAttribute("aria-readonly", String(!editable));
+  }
+  if(openEditor)setInspectorVisible(activeStep === "letter" ? writingToolsVisible : true);
 
   workflowSteps.forEach((stepButton) => {
     const isActive = stepButton.dataset.step === activeStep;
@@ -681,7 +789,66 @@ function setActiveStep(step) {
     panel.classList.toggle("is-active", panel.dataset.workflowPanel === activeStep);
   });
 
+  if (activeStep === "letter" && openEditor) {
+    if (!writingZoomStarted) {
+      writingZoomStarted = true;
+      if (Number(document.getElementById("previewZoom").value) < 1) document.getElementById("previewZoom").value = "1";
+      updatePreviewZoomControls();
+    }
+    if (previousStep !== "letter") focusWritingField(state.subject.trim() ? "bodyText" : "subject");
+  }
+
   if (currentUserId) updateOverflowWarning();
+}
+
+function setInspectorVisible(visible) {
+  if (activeStep === "letter") writingToolsVisible = visible;
+  document.body.classList.toggle("inspector-hidden", !visible);
+  const button = document.getElementById("toggleInspector");
+  const label = activeStep === "letter"
+    ? visible ? "Briefgestaltung ausblenden" : "Briefgestaltung öffnen"
+    : visible ? "Eingabefelder ausblenden" : "Eingabefelder einblenden";
+  button.setAttribute("aria-pressed", String(visible));
+  button.setAttribute("aria-label", label);
+  button.textContent = label;
+}
+
+function focusWritingField(field) {
+  if (field === "bodyText" || field === "bodyEditorField") { textEditors?.focus(); return; }
+  const target = document.querySelector(`[data-inline-field="${field}"]`);
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center", inline: "nearest" });
+}
+
+function editReviewIssue(key) {
+  let field = {
+    recipient: "recipient", senderAddress: !state.senderStreet.trim() ? "senderStreet" : "senderCity",
+    senderWindowLine: state.senderWindowMode === "manual" || state.senderWindowLine.trim() ? "senderWindowLine" : "senderAddressName",
+    subject: "subject", salutation: "salutation", bodyText: "bodyEditorField",
+    closing: "closing", signature: "senderName", date: "date",
+    envelope: state.layoutMode === "formA" ? "layoutMode" : "recipient",
+  }[key];
+  if (key === 'informationBlock')field=['senderContact','customerId','contractId','theirReference','ourReference'].sort((a,b)=>String(state[b]||'').length-String(state[a]||'').length)[0];
+  if (key === "placeholders") field = findUnresolvedPlaceholders(state)[0]?.field;
+  if(key==='date'&&!fitSingleLine(standardDateLine(),{widthMm:65,maxPt:11,minPt:9,measure:measureInformationText}).fits)field='place';
+  if (field === "bodyText") field = "bodyEditorField";
+  if (!field) return;
+  const detailsFields = ["date", "place", "customerId", "contractId", "theirReference", "ourReference", "attachments"];
+  const addressFields = ["recipient", "senderWindowLine", "senderAddressName", "senderStreet", "senderCity", "senderCountry", "senderContact"];
+  if (field === "layoutMode") {
+    setActiveStep("export");
+    document.getElementById("printOptions").open = true;
+    document.querySelector('[data-layout-choice="formB"]').focus();
+    return;
+  }
+  setActiveStep(detailsFields.includes(field) || addressFields.includes(field) ? "addresses" : "letter");
+  if (detailsFields.includes(field)) openDialog("detailsDialog");
+  if (addressFields.includes(field)) document.getElementById(field === "recipient" ? "addressRecipientTab" : "addressSenderTab").click();
+  if (field === "senderWindowLine") document.getElementById("senderWindowOptions").open = true;
+  if (["senderCountry", "senderContact"].includes(field)) document.getElementById("senderAdditionalOptions").open = true;
+  if (activeStep === "letter") focusWritingField(field);
+  else document.getElementById(field)?.focus();
 }
 
 function setupStageResizer() {
@@ -714,7 +881,7 @@ function startStageResize(event) {
 function dragStageResize(event) {
   if (!stageResizeDrag || event.pointerId !== stageResizeDrag.pointerId) return;
 
-  const nextWidth = stageResizeDrag.startWidth + event.clientX - stageResizeDrag.startX;
+  const nextWidth = stageResizeDrag.startWidth + stageResizeDrag.startX - event.clientX;
   applyInspectorWidth(nextWidth, { persist: false });
 }
 
@@ -735,8 +902,8 @@ function resizeStageWithKeyboard(event) {
   const currentWidth = currentInspectorWidth();
   const step = event.shiftKey ? 32 : 16;
   const shortcuts = {
-    ArrowLeft: currentWidth - step,
-    ArrowRight: currentWidth + step,
+    ArrowLeft: currentWidth + step,
+    ArrowRight: currentWidth - step,
     Home: inspectorWidthLimits.min,
     End: inspectorWidthLimits.max,
   };
@@ -750,7 +917,7 @@ function resizeStageWithKeyboard(event) {
 
 function loadInspectorWidth() {
   try {
-    return Number.parseFloat(localStorage.getItem(INSPECTOR_WIDTH_KEY) || "");
+    return Number.parseFloat(appStorage.getItem(INSPECTOR_WIDTH_KEY) || "");
   } catch {
     return inspectorWidthLimits.default;
   }
@@ -758,7 +925,7 @@ function loadInspectorWidth() {
 
 function saveInspectorWidth(width) {
   try {
-    localStorage.setItem(INSPECTOR_WIDTH_KEY, String(Math.round(constrainInspectorWidth(width))));
+    appStorage.setItem(INSPECTOR_WIDTH_KEY, String(Math.round(constrainInspectorWidth(width))));
   } catch {
     elements.status.textContent = "Breite konnte nicht gespeichert werden";
   }
@@ -788,7 +955,7 @@ function constrainInspectorWidth(width) {
 
 function openDialog(dialogId) {
   const dialog = document.getElementById(dialogId);
-  if (!(dialog instanceof HTMLDialogElement)) return;
+  if (!(dialog instanceof HTMLDialogElement) || dialogId==='addressDialog') return;
 
   if (dialog === elements.detailsDialog) {
     if (dialog.open) return;
@@ -805,6 +972,7 @@ function openDialog(dialogId) {
 
 function saveDetailsEditing(event) {
   event.preventDefault();
+  if (JSON.stringify(detailsDraftSnapshot) !== JSON.stringify(state)) prepareMajorChange("Vor dem Ändern der Briefdetails");
   elements.detailsDialog.close();
   detailsDraftSnapshot = null;
   persist();
@@ -835,7 +1003,9 @@ async function submitAuthForm(event) {
 
 async function loginWithEmail() {
   await runAuthAction(async () => {
-    await signInWithEmailAndPassword(auth, elements.authEmail.value.trim(), elements.authPassword.value);
+    await globalThis.studioFlush();await syncManager.pauseForAccountChange();
+    await cloudAuth.signIn(elements.authEmail.value.trim(), elements.authPassword.value);
+    syncManager.setAccount(cloudAuth.currentUser?.uid);
   }, "Anmeldung fehlgeschlagen");
 }
 
@@ -845,11 +1015,15 @@ async function registerWithEmail() {
     return;
   }
   await runAuthAction(async () => {
-    await createUserWithEmailAndPassword(auth, elements.authEmail.value.trim(), elements.authPassword.value);
+    await globalThis.studioFlush();await syncManager.pauseForAccountChange();
+    await cloudAuth.register(elements.authEmail.value.trim(), elements.authPassword.value);
+    syncManager.setAccount(cloudAuth.currentUser?.uid);await cloudAuth.sendVerification();
   }, "Registrierung fehlgeschlagen");
 }
 
 async function logout() {
+  await globalThis.studioFlush();await syncManager.pauseForAccountChange();
+  await cloudAuth.signOut();syncManager.setAccount('');
   document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   await signOut(auth);
 }
@@ -905,18 +1079,37 @@ function authErrorMessage(error, fallbackMessage) {
 }
 
 function loadAccountData(userId) {
+  documentExtras?.reset();
+  historySessionDocumentId = "";
+  textEditors?.resetHistory();
+  clearRecoveryNotice();
   migrateLegacyStorage(userId);
   state = loadData(userId);
   senderProfiles = loadCollection(SENDER_PROFILES_KEY, [], userId);
   recipients = loadCollection(RECIPIENTS_KEY, [], userId);
   snippets = loadCollection(SNIPPETS_KEY, defaultSnippets(), userId);
+  try { personalWords = normalizePersonalWords(JSON.parse(appStorage.getItem(accountStorageKey(PERSONAL_WORDS_KEY, userId)) || "[]")); } catch { personalWords = []; }
+  try { letterheads=normalizeLetterheads(JSON.parse(appStorage.getItem(accountStorageKey(LETTERHEADS_KEY,userId))||"[]")); } catch { letterheads=[]; }
+  spellingTools?.setPersonalWords(personalWords);
+  documents = readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY, userId)));
+  activeDocumentId = appStorage.getItem(accountStorageKey(ACTIVE_DOCUMENT_KEY, userId)) || "";
+  const active = documents.find(item => item.id === activeDocumentId && !item.deletedAt) || documents.find(item => !item.deletedAt);
+  if (active) { activeDocumentId = active.id; state = normalizeLetterData(active.letter); }
+  else {
+    if (documents.length) state = structuredClone(initialData);
+    const document = createDocument(state);
+    documents.push(document);
+    activeDocumentId = document.id;
+    saveDocumentLibrary();
+  }
+  updateDocumentTitle();
   hydrateForm();
   hydrateCollections();
 }
 
 function loadData(userId) {
   try {
-    const stored = localStorage.getItem(accountStorageKey(STORAGE_KEY, userId));
+    const stored = appStorage.getItem(accountStorageKey(STORAGE_KEY, userId));
     return stored ? normalizeLetterData(JSON.parse(stored)) : structuredClone(initialData);
   } catch {
     return structuredClone(initialData);
@@ -926,7 +1119,7 @@ function loadData(userId) {
 function loadCollection(key, fallback, userId = currentUserId) {
   try {
     if (!userId) return structuredClone(fallback);
-    const stored = localStorage.getItem(accountStorageKey(key, userId));
+    const stored = appStorage.getItem(accountStorageKey(key, userId));
     const parsed = stored ? JSON.parse(stored) : fallback;
     return normalizeCollection(parsed, fallback);
   } catch {
@@ -937,7 +1130,8 @@ function loadCollection(key, fallback, userId = currentUserId) {
 function saveCollection(key, value) {
   try {
     if (!currentUserId) return;
-    localStorage.setItem(accountStorageKey(key, currentUserId), JSON.stringify(value));
+    appStorage.setItem(accountStorageKey(key, currentUserId), JSON.stringify(value));
+    syncManager?.observe();
   } catch {
     elements.status.textContent = "Speichern im Browser nicht möglich";
   }
@@ -945,7 +1139,7 @@ function saveCollection(key, value) {
 
 function migrateLegacyStorage(userId) {
   try {
-    migrateLegacyAccountStorage(localStorage, userId, {
+    migrateLegacyAccountStorage(appStorage, userId, {
       markerKey: LEGACY_MIGRATION_KEY,
       legacyKeys: [
         { baseKey: STORAGE_KEY, aliases: ["din-brief-studio.v1"] },
@@ -977,6 +1171,12 @@ function normalizeLetterData(value) {
   normalized.layoutMode = normalized.layoutMode === "formA" ? "formA" : "formB";
   normalized.template = templates[normalized.template] ? normalized.template : "frei";
   normalized.verticalSpacing = normalizeVerticalSpacing(source.verticalSpacing, normalized.layoutMode);
+  const typography = normalizeTypography(source);
+  normalized.bodyFont = typography.font;
+  normalized.bodyFontSize = typography.fontSizePt;
+  normalized.bodyDocument = normalizeBodyDocument(source.bodyDocument, normalized.bodyText);
+  Object.assign(normalized,normalizeDocumentExtras(source));
+  Object.assign(normalized,normalizeAddressFields({...source,senderName:normalized.senderName,senderStreet:normalized.senderStreet,senderCity:normalized.senderCity,senderWindowLine:normalized.senderWindowLine}));
   if (!isValidIsoDate(normalized.date)) {
     normalized.date = "";
   }
@@ -1006,16 +1206,29 @@ function hydrateForm() {
       element.value = state[field] || "";
     }
   });
+  syncTextEditing();
+}
+
+function syncTextEditing() {
+  state.bodyDocument = normalizeBodyDocument(state.bodyDocument, state.bodyText);
+  textEditors?.setDocument(state.bodyDocument, state.bodyText);
+  const typography = normalizeTypography(state);
+  elements.letterPage.style.setProperty("--brief-font-family", `"${typography.family}"`);
+  elements.letterPage.style.setProperty("--brief-font-size", `${typography.fontSizePt}pt`);
+  elements.letterPage.style.setProperty("--brief-line-height", String(typography.lineHeightFactor));
+  const proofState = [activeDocumentId, state.subject, state.salutation, state.bodyText, state.closing].join("\u0000");
+  if (proofState !== lastProofState) { lastProofState = proofState; spellingTools?.schedule(); }
 }
 
 function hydrateCollections() {
-  hydrateSelect(elements.senderProfile, senderProfiles, "Profil auswählen");
+  hydrateSelect(elements.senderProfile, senderProfiles, "Gespeicherten Absender auswählen");
   hydrateSelect(elements.recipientEntry, recipients, "Empfänger auswählen");
-  hydrateSelect(elements.snippetSelect, snippets, "Baustein auswählen");
-  hydrateSnippetEditor();
+  hydrateSelect(elements.snippetSelect, snippets, "Textbaustein auswählen");
+  addressTools?.refreshBook();
 }
 
 function hydrateSelect(select, items, placeholder) {
+  const selected=select.value;
   select.innerHTML = "";
   const emptyOption = document.createElement("option");
   emptyOption.value = "";
@@ -1027,19 +1240,25 @@ function hydrateSelect(select, items, placeholder) {
     .forEach((item) => {
       const option = document.createElement("option");
       option.value = item.id;
-      option.textContent = item.name;
+      const duplicates=items.filter(entry=>entry.name===item.name).length>1;
+      option.textContent = duplicates?`${item.name} · ${String(item.senderStreet||item.recipient||item.id).split('\n')[0]}`:item.name;
       select.appendChild(option);
     });
+  if(items.some(item=>item.id===selected))select.value=selected;
 }
 
-function applyTemplate(templateKey) {
+function applyTemplate(templateKey,values=state) {
   const template = templates[templateKey];
   if (!template) return;
-
-  Object.assign(state, template);
+  if(applicationView==='library'){replaceWithBlankLetter();setActiveStep('letter');}
+  prepareMajorChange("Vor dem Vorlagenwechsel");
+  state.template = templateKey;
+  const filled=fillTemplateFields(template,values);
+  Object.assign(state,filled.letter);
   ["subject", "salutation", "bodyText", "closing"].forEach((field) => {
     elements[field].value = state[field];
   });
+  return filled.changes;
 }
 
 function selectLayoutMode(layoutMode, options = {}) {
@@ -1065,63 +1284,21 @@ function updateLayoutChoices() {
   });
 }
 
-function renderTemplateCards() {
-  if (!elements.templateCards) return;
-  if (renderedTemplateKey === state.template && elements.templateCards.childElementCount) return;
-  elements.templateCards.innerHTML = Object.entries(templatePresentation)
-    .map(([key, [title, description]]) => `<button class="template-card${state.template === key ? " selected" : ""}" type="button" data-template-card="${key}" aria-pressed="${state.template === key}"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(description)}</span></button>`)
-    .join("");
-  elements.templateCards.querySelectorAll("[data-template-card]").forEach((button) => {
-    button.addEventListener("click", () => selectTemplateCard(button.dataset.templateCard));
-  });
-  renderedTemplateKey = state.template;
-}
-
-function selectTemplateCard(templateKey) {
-  if (!templates[templateKey]) return;
-  state.template = templateKey;
-  elements.template.value = templateKey;
-  applyTemplate(templateKey);
-  persist();
-  render();
-  elements.status.textContent = "Vorlage übernommen";
-}
-
-function renderContextSnippets() {
-  if (!elements.contextSnippets) return;
-  if (renderedSnippetKey === state.template && elements.contextSnippets.childElementCount) return;
-  const suggestions = [...(contextualSnippets[state.template] || []), ...contextualSnippets.default];
-  elements.contextSnippets.innerHTML = suggestions
-    .map(([name, snippet], index) => `<button class="context-snippet" type="button" data-context-snippet="${index}"><strong>${escapeHtml(name)}</strong><span>${escapeHtml(snippet)}</span></button>`)
-    .join("");
-  elements.contextSnippets.querySelectorAll("[data-context-snippet]").forEach((button) => {
-    button.addEventListener("click", () => insertSuggestedSnippet(suggestions[Number(button.dataset.contextSnippet)]?.[1] || ""));
-  });
-  renderedSnippetKey = state.template;
-}
-
-function insertSuggestedSnippet(text) {
-  if (!text) return;
-  const currentText = state.bodyText.trimEnd();
-  state.bodyText = currentText ? `${currentText}\n\n${text}` : text;
-  elements.bodyText.value = state.bodyText;
-  persist();
-  render();
-  elements.status.textContent = "Textidee eingefügt";
-}
-
 function updateStateFromInlineEditor(editor) {
   const field = editor.dataset.inlineField;
   if (!field || !(field in state)) return;
   const value = inlineEditorText(editor);
+  editor.dataset.empty = String(!value);
   state[field] = value;
+  syncAddressFields();addressTools?.sync();
   if (elements[field]) elements[field].value = value;
   schedulePersist();
   scheduleReview();
+  updateOverflowWarning();
 }
 
 function inlineEditorText(editor) {
-  return String(editor.innerText || editor.textContent || "")
+  return String(editor.classList.contains('paginated-inline') ? editor.textContent : editor.innerText || editor.textContent || "")
     .replaceAll("\u00a0", " ")
     .replaceAll(/\n{3,}/g, "\n\n")
     .trim();
@@ -1159,6 +1336,8 @@ function scheduleReview() {
 }
 
 function persist() {
+  syncAddressFields();
+  state.bodyDocument = normalizeBodyDocument(state.bodyDocument, state.bodyText);
   if (persistTimerId) {
     window.clearTimeout(persistTimerId);
     persistTimerId = 0;
@@ -1170,10 +1349,16 @@ function persist() {
   const cleanState = Object.fromEntries(Object.entries(state).filter(([key]) => key !== "signatureData"));
   try {
     if (!currentUserId) return;
-    localStorage.setItem(accountStorageKey(STORAGE_KEY, currentUserId), JSON.stringify(cleanState));
-    elements.status.textContent = "Automatisch gespeichert";
+    appStorage.setItem(accountStorageKey(STORAGE_KEY, currentUserId), JSON.stringify(cleanState));
+    const active = documents.find(item => item.id === activeDocumentId);
+    if (active && !active.deletedAt) {
+      updateDocument(active, cleanState, { forceHistory: historySessionDocumentId !== active.id });
+      historySessionDocumentId = active.id;
+    }
+    saveDocumentLibrary();
+    elements.status.textContent = globalThis.desktopBridge ? "Wird lokal gespeichert …" : "Lokal gespeichert";
   } catch {
-    elements.status.textContent = "Speichern im Browser nicht möglich";
+    elements.status.textContent = "Speichern fehlgeschlagen. Bitte unter „Meine Briefe“ alle Daten sichern.";
   }
 }
 
@@ -1188,10 +1373,28 @@ function setHtmlIfChanged(element, value) {
 }
 
 function render() {
+  syncAddressFields();
+  syncTextEditing();
+  documentExtras?.sync();
+  if(applicationView==='templates')templatesUI?.refresh();
+  addressTools?.sync();filingTools?.refresh();
+  accountTools?.refresh();
   elements.letterPage.classList.toggle("form-a", state.layoutMode === "formA");
   elements.letterPage.classList.toggle("form-b", state.layoutMode !== "formA");
   elements.letterPage.classList.toggle("marks-on", state.showMarks);
   elements.letterPage.classList.toggle("punch-on", state.showPunch);
+  const addressLayout = FORM_LAYOUTS[state.layoutMode] || FORM_LAYOUTS.formB;
+  elements.previewDateLine.style.top=`${addressLayout.dateTopMm}mm`;
+  elements.previewInfoBlock.style.top=`${addressLayout.infoTopMm}mm`;
+  for (const [name, value] of Object.entries({
+    "address-window-top":addressLayout.addressWindowTopMm,
+    "sender-line-left":addressLayout.senderLeftMm,
+    "sender-line-width":addressLayout.senderWidthMm,
+    "sender-line-top":addressLayout.senderTopMm,
+    "sender-line-height":addressLayout.senderHeightMm,
+    "fold-one-top":addressLayout.foldMarksMm[0],
+    "fold-two-top":addressLayout.foldMarksMm[1],
+  })) elements.letterPage.style.setProperty(`--${name}`, `${value}mm`);
   applyVerticalSpacingToPreview();
   updateSpacingControls();
   updateLayoutChoices();
@@ -1199,44 +1402,65 @@ function render() {
   setTextIfChanged(elements.previewSenderLine, senderWindowLine());
   elements.previewSenderLine.title = elements.previewSenderLine.textContent;
   fitSenderLine();
-  setHtmlIfChanged(elements.previewRecipient, linesToHtml(state.recipient));
+  const recipientFit=fitAddressBlock(state.recipient,{measure:measureInformationText});
+  elements.previewRecipient.style.fontSize=`${recipientFit.fontSizePt}pt`;
+  elements.previewRecipient.style.lineHeight=`${recipientFit.lineHeightMm}mm`;
+  setHtmlIfChanged(elements.previewRecipient, linesToHtml(recipientFit.lines.join("\n")));
   const hasInformationBlock = hasInformationBlockData();
   const dateLine = standardDateLine();
+  const dateFit=fitSingleLine(dateLine,{widthMm:65,maxPt:11,minPt:9,measure:measureInformationText});
+  elements.previewDateLine.style.fontSize=`${dateFit.fontSizePt}pt`;
   setTextIfChanged(elements.previewDateLine, dateLine);
   elements.previewDateLine.hidden = !dateLine;
   setHtmlIfChanged(elements.previewInfoBlock, hasInformationBlock ? informationBlockToHtml() : "");
   elements.previewInfoBlock.hidden = !hasInformationBlock;
   setTextIfChanged(elements.previewSubject, state.subject);
   setTextIfChanged(elements.previewSalutation, state.salutation);
-  setHtmlIfChanged(elements.previewBody, paragraphsToHtml(state.bodyText));
   setTextIfChanged(elements.previewClosing, state.closing);
   setTextIfChanged(elements.previewSignature, state.senderName);
   setHtmlIfChanged(elements.previewAttachments, attachmentsToHtml());
+  for (const editor of inlineEditors) editor.dataset.empty = String(!String(state[editor.dataset.inlineField] || "").trim());
   updateCheckStatus();
   updatePlausibilityHints();
-  renderTemplateCards();
-  renderContextSnippets();
   updateOverflowWarning();
+}
+
+async function useKnownFieldsInLetter(){
+  const result=fillTemplateFields(state),documentId=activeDocumentId,fingerprint=JSON.stringify(state);
+  if(!result.changes.length)return;
+  const items=[...new Map(result.changes.map(change=>[change.sourceField,change.label+': '+change.value])).values()];
+  if(!await requestConfirmation({title:'Vorhandene Nummern einsetzen?',message:items.join('\n')+'\n\nDiese Angaben ersetzen die passenden Platzhalter im Betreff und Text. Andere Stellen bleiben erhalten. Der bisherige Stand wird als frühere Fassung gesichert.',acceptLabel:'Angaben einsetzen'}))return;
+  if(activeDocumentId!==documentId||JSON.stringify(state)!==fingerprint){elements.status.textContent='Der Brief hat sich geändert. Bitte die Angaben erneut prüfen.';return;}
+  prepareMajorChange('Vor dem Einsetzen vorhandener Nummern');Object.assign(state,result.letter);hydrateForm();persist();render();
+  elements.status.textContent='Vorhandene Nummern eingesetzt';
 }
 
 function updateCheckStatus() {
   const checks = buildReviewChecks();
-  const goodCount = checks.filter((check) => check.status === "good").length;
-  const warningCount = checks.filter((check) => check.status === "warn").length;
-  const errorCount = checks.filter((check) => check.status === "bad").length;
+  const knownFields=findKnownTemplateFields(state);
+  document.getElementById('knownTemplateFields').hidden=!knownFields.length;
+  document.getElementById('fillKnownFields').textContent=`Vorhandene Nummern einsetzen (${knownFields.length} Stelle${knownFields.length===1?'':'n'})`;
+  const issues = checks.filter(check => check.status !== "good" && !(check.key === "envelope" && !state.recipient.trim()));
+  const warningCount = issues.filter((check) => check.status === "warn").length;
+  const errorCount = issues.filter((check) => check.status === "bad").length;
   const scoreStatus = errorCount > 0 ? "bad" : warningCount > 0 ? "warn" : "good";
   const envelopeCheck = checks.find((check) => check.key === "envelope");
 
-  setTextIfChanged(elements.reviewScore, `Briefprüfung: ${goodCount} von ${checks.length}`);
+  setTextIfChanged(elements.reviewScore, errorCount ? "Angaben prüfen" : warningCount ? "Hinweise prüfen" : "Bereit zur Ausgabe");
   elements.reviewScore.className = `review-score ${scoreStatus}`;
   setTextIfChanged(
     elements.reviewSummary,
     errorCount > 0
-      ? `${errorCount} Problem${errorCount === 1 ? "" : "e"} vor Export oder Druck prüfen.`
+      ? `${errorCount} ${errorCount === 1 ? "Punkt" : "Punkte"} vor der Ausgabe klären. Über „Bearbeiten“ gelangst du zur passenden Stelle.`
       : warningCount > 0
-        ? `${warningCount} Hinweis${warningCount === 1 ? "" : "e"} vor dem Export prüfen.`
-        : "Alle wesentlichen Prüfpunkte sind erfüllt.",
+        ? `${warningCount} Hinweis${warningCount === 1 ? "" : "e"} vor dem Speichern prüfen.`
+        : "Dein Brief ist bereit zum Speichern und Drucken.",
   );
+  const actionableKeys = new Set(["informationBlock", "recipient", "senderAddress", "senderWindowLine", "subject", "salutation", "bodyText", "closing", "signature", "envelope", "date", "placeholders"]);
+  const issueList = document.getElementById("reviewIssues");
+  const issueMarkup = issues.map(check => `<li class="review-issue ${check.status}"><span>${escapeHtml(check.label)}</span>${actionableKeys.has(check.key) ? `<button type="button" class="ghost-btn" data-review-key="${check.key}" aria-label="Bearbeiten: ${escapeHtml(check.label)}">Bearbeiten</button>` : ""}</li>`).join("");
+  if (issueList.innerHTML !== issueMarkup) issueList.innerHTML = issueMarkup;
+  issueList.hidden = !issues.length;
   const reviewChecklist = checks
     .map(
       (check) =>
@@ -1247,35 +1471,30 @@ function updateCheckStatus() {
     elements.reviewChecklist.innerHTML = reviewChecklist;
     renderedReviewChecklist = reviewChecklist;
   }
-  setTextIfChanged(elements.reviewDetailsLabel, `${checks.length} Prüfpunkte anzeigen`);
-  if (errorCount > 0 || warningCount > 0) {
-    elements.reviewDetails.open = true;
-    elements.reviewDetails.dataset.autoOpened = "true";
-  } else if (elements.reviewDetails.dataset.autoOpened === "true") {
-    elements.reviewDetails.open = false;
-    delete elements.reviewDetails.dataset.autoOpened;
-  }
+  setTextIfChanged(elements.reviewDetailsLabel, `Alle ${checks.length} Prüfpunkte ansehen`);
 
   const envelopeLabel = envelopeCheck?.shortLabel || "Anschrift prüfen";
   setCheckItem(elements.previewEnvelopeStatus, envelopeLabel, envelopeCheck?.status || "bad");
-  elements.previewEnvelopeStatus.title = envelopeCheck?.label || "Fensterumschlagstatus wird geprüft";
+  const formName = state.layoutMode === "formA" ? "Form A" : "Form B";
+  const envelopeDescription = `${formName}: ${envelopeCheck?.label || "Anschrift wird geprüft"}`;
+  elements.previewEnvelopeStatus.title = envelopeDescription;
   elements.previewEnvelopeStatus.setAttribute(
     "aria-label",
-    `Fensterumschlag: ${envelopeLabel}. ${envelopeCheck?.label || "Status wird geprüft"}`,
+    `${envelopeLabel}. ${envelopeDescription}`,
   );
-  updateLayoutStatus();
 
   const exportBlocked = checks.some((check) => check.status === "bad");
   [elements.savePdf, elements.saveWord, elements.printLetter, elements.openPreview].forEach((button) => {
     button.disabled = exportBlocked;
-    button.title = exportBlocked ? "Bitte zuerst die rot markierten Prüfpunkte lösen." : "";
+    button.title = exportBlocked ? "Bitte ergänze zuerst die als fehlend markierten Angaben." : "";
   });
 }
 
 function updatePlausibilityHints() {
   const missingSenderAddress = !state.senderStreet.trim() || !state.senderCity.trim();
   elements.recipientPlausibility.hidden = !missingSenderAddress;
-  elements.recipientPlausibility.textContent = missingSenderAddress ? "Absenderadresse ergänzen – Straße sowie PLZ und Ort fehlen noch." : "";
+  const missingSenderFields = [!state.senderStreet.trim() && "Straße und Hausnummer oder Postfach", !state.senderCity.trim() && "Ortszeile"].filter(Boolean);
+  elements.recipientPlausibility.textContent = missingSenderAddress ? `Bitte ergänze beim Absender: ${missingSenderFields.join(" sowie ")}.` : "";
 
   const unresolved = findUnresolvedPlaceholders(state);
   elements.deadlinePlausibility.hidden = unresolved.length === 0;
@@ -1284,30 +1503,36 @@ function updatePlausibilityHints() {
     : "";
 
   const showRegisteredMailHint = registeredMailTemplates.has(state.template);
+  const shippingOptions = document.getElementById("shippingOptions");
+  shippingOptions.hidden = !showRegisteredMailHint;
+  if (!showRegisteredMailHint) shippingOptions.open = false;
   elements.registeredMailHint.hidden = !showRegisteredMailHint;
   elements.registeredMailHint.textContent = showRegisteredMailHint
-    ? "Versandhinweis: Wenn du später einen Zustellnachweis brauchst, kann eine nachweisbare Versandart sinnvoll sein."
+    ? "Wenn du später einen Zustellnachweis brauchst, kann eine nachweisbare Versandart sinnvoll sein."
     : "";
+  document.getElementById("previewNotices").hidden = elements.deadlinePlausibility.hidden;
 }
 
 function buildReviewChecks() {
   const hasRecipient = splitLines(state.recipient).length > 0;
-  const addressFit = fitAddressBlock(state.recipient);
+  const addressFit = fitAddressBlock(state.recipient,{measure:measureInformationText});
+  const informationFit=fitInformationBlock(letterInformationRows(state),state.layoutMode,measureInformationText);
   const recipientDomFits =
     !elements.previewRecipient.clientHeight ||
     (elements.previewRecipient.scrollHeight <= elements.previewRecipient.clientHeight + 1 &&
       elements.previewRecipient.scrollWidth <= elements.previewRecipient.clientWidth + 1);
   const recipientFitsWindow = hasRecipient && addressFit.fits && recipientDomFits;
   const hasSenderWindowLine = Boolean(senderWindowLine().trim());
-  const senderFit = fitSingleLine(senderWindowLine());
+  const senderFit = fitSingleLine(senderWindowLine(),{measure:measureInformationText});
   const senderDomFits =
     !elements.previewSenderLine.clientWidth || elements.previewSenderLine.scrollWidth <= elements.previewSenderLine.clientWidth + 1;
   const hasSubject = Boolean(state.subject.trim());
   const hasSalutation = Boolean(state.salutation.trim());
-  const hasBodyText = Boolean(state.bodyText.trim());
+  const hasBodyText = bodyBlocks(state.bodyDocument).some(block => block.runs.some(run => run.text.trim()));
   const hasClosing = Boolean(state.closing.trim());
   const hasSignature = Boolean(state.senderName.trim());
   const dateValid = !state.date || isValidIsoDate(state.date);
+  const dateLineFits=fitSingleLine(standardDateLine(),{widthMm:65,maxPt:11,minPt:9,measure:measureInformationText}).fits;
   const placeholders = findUnresolvedPlaceholders(state);
   const envelopeStatus =
     !hasRecipient || !recipientFitsWindow
@@ -1316,9 +1541,10 @@ function buildReviewChecks() {
         ? "warn"
         : "good";
   const senderStatus = hasSenderWindowLine && senderFit.fits && senderDomFits ? "good" : "bad";
-  const pageCount = Math.max(currentPreviewPageCount, estimateFlowPageCount(state));
+  const pageCount = currentPreviewPageCount;
 
   return [
+    {key:'informationBlock',status:informationFit.fits?'good':'bad',label:informationFit.fits?'Kontakt und Nummern bleiben gut lesbar':'Kontakt oder Nummern sind zu lang – bitte kürzen'},
     {
       key: "recipient",
       status: hasRecipient ? "good" : "bad",
@@ -1333,6 +1559,11 @@ function buildReviewChecks() {
           : hasSenderWindowLine
             ? "Absenderzeile ist zu lang"
             : "Absenderzeile fehlt",
+    },
+    {
+      key: "senderAddress",
+      status: state.senderStreet.trim() && state.senderCity.trim() ? "good" : "warn",
+      label: state.senderStreet.trim() && state.senderCity.trim() ? "Absenderadresse vollständig" : "Absenderadresse noch unvollständig",
     },
     {
       key: "subject",
@@ -1357,19 +1588,19 @@ function buildReviewChecks() {
     {
       key: "signature",
       status: hasSignature ? "good" : "warn",
-      label: hasSignature ? "Signatur vorhanden" : "Signatur fehlt",
+      label: hasSignature ? "Name am Briefende vorhanden" : "Name am Briefende fehlt",
     },
     {
       key: "envelope",
       status: envelopeStatus,
       shortLabel:
         !hasRecipient
-          ? "Anschrift fehlt"
+          ? "Empfängeradresse fehlt"
           : envelopeStatus === "good"
-            ? "Fenster passt"
+            ? "Für Fensterumschlag"
             : envelopeStatus === "warn"
-              ? "Nicht fürs Fenster"
-              : "Anschrift zu lang",
+              ? "Für Umschlag ohne Fenster"
+              : "Empfängeradresse zu lang",
       label:
         !hasRecipient
           ? "Fensterprüfung nicht möglich – Empfängeradresse fehlt"
@@ -1377,12 +1608,12 @@ function buildReviewChecks() {
             ? "Fensterumschlag geeignet"
             : envelopeStatus === "warn"
               ? "Form A ist nicht für Fensterumschläge optimiert"
-              : "Empfängeranschrift ist im Anschriftfeld zu lang",
+              : addressFit.lines.length>6?"Empfängeranschrift auf höchstens sechs Zeilen kürzen":"Empfängeranschrift ist im Anschriftfeld zu lang",
     },
     {
       key: "date",
-      status: !dateValid ? "bad" : state.date ? "good" : "warn",
-      label: !dateValid ? "Briefdatum ist ungültig" : state.date ? "Briefdatum ist gültig" : "Briefdatum fehlt",
+      status: !dateValid||!dateLineFits ? "bad" : state.date ? "good" : "warn",
+      label: !dateValid ? "Briefdatum ist ungültig" : !dateLineFits?"Ort und Datum sind zu lang – bitte die Ortsangabe kürzen":state.date ? "Briefdatum ist gültig" : "Briefdatum fehlt",
     },
     {
       key: "placeholders",
@@ -1400,37 +1631,20 @@ function buildReviewChecks() {
     },
     {
       key: "marks",
-      status: state.showMarks ? "good" : "warn",
+      status: "good",
       label: state.showMarks ? "Faltmarken aktiv" : "Faltmarken deaktiviert",
     },
     {
       key: "punch",
-      status: state.showPunch ? "good" : "warn",
+      status: "good",
       label: state.showPunch ? "Lochmarke aktiv" : "Lochmarke deaktiviert",
     },
   ];
 }
 
-function updateLayoutStatus() {
-  const isFormB = state.layoutMode !== "formA";
-  const formName = isFormB ? "Form B" : "Form A";
-  const description = isFormB
-    ? "DIN 5008 Form B – für Fensterumschläge vorgesehen"
-    : "DIN 5008 Form A – mehr Schreibraum, nicht für Fensterumschläge optimiert";
-  const code = elements.previewLayoutStatus.querySelector(".layout-signal-code");
-  const text = elements.previewLayoutStatus.querySelector(".layout-signal-text");
-
-  elements.previewLayoutStatus.classList.toggle("form-a", !isFormB);
-  elements.previewLayoutStatus.classList.toggle("form-b", isFormB);
-  elements.previewLayoutStatus.title = description;
-  elements.previewLayoutStatus.setAttribute("aria-label", `Briefbogen: ${formName} nach DIN 5008`);
-  if (code) code.textContent = isFormB ? "B" : "A";
-  if (text) text.textContent = formName;
-}
-
 function setCheckItem(element, text, status) {
   if (!element) return;
-  element.textContent = text;
+  setTextIfChanged(element, text);
   element.classList.toggle("good", status === "good");
   element.classList.toggle("warn", status === "warn");
   element.classList.toggle("bad", status === "bad");
@@ -1576,29 +1790,7 @@ function currentVerticalSpacing() {
   return { ...state.verticalSpacing };
 }
 
-function normalizeVerticalSpacing(value, layoutMode) {
-  const source = isObjectRecord(value) ? value : {};
-  const fallback = standardVerticalSpacing(layoutMode);
-  return Object.fromEntries(
-    spacingKeys.map((key) => {
-      const [min, max] = spacingLimits[key];
-      const parsed = Number.parseFloat(String(source[key] ?? fallback[key]).replace(",", "."));
-      const nextValue = Number.isFinite(parsed) ? parsed : fallback[key];
-      return [key, roundMm(clamp(nextValue, min, max))];
-    }),
-  );
-}
 
-function standardVerticalSpacing(layoutMode) {
-  const layout = previewLayouts[layoutMode] || previewLayouts.formB;
-  return {
-    dateSubject: roundMm(layout.contentTopMm - layout.dateTopMm - 5),
-    subjectSalutation: 8,
-    salutationBody: 4.2,
-    bodyClosing: 11.2,
-    closingSignature: 22,
-  };
-}
 
 function verticalSpacingMatchesStandard(layoutMode) {
   const spacing = normalizeVerticalSpacing(state.verticalSpacing, layoutMode);
@@ -1618,15 +1810,20 @@ function formatMillimeters(value) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", ",");
 }
 
+function measureInformationText(text,size){
+  if(!informationCanvas){
+    informationCanvas=document.createElement('canvas').getContext('2d');
+    document.fonts.load('8pt "Source Sans 3"').then(()=>{informationWidths.clear();scheduleRender();}).catch(()=>{});
+  }
+  informationCanvas.font=`${size}pt "Source Sans 3"`;informationCanvas.fontKerning='none';
+  let width=0;
+  for(const char of String(text)){const key=size+':'+char;if(!informationWidths.has(key))informationWidths.set(key,informationCanvas.measureText(char).width*72/96);width+=informationWidths.get(key);}
+  return width;
+}
 function informationBlockToHtml() {
-  const contactLines = senderPlainLines().map(
-    (line) => `<p class="info-line info-line-contact"><strong>${escapeHtml(line)}</strong></p>`,
-  );
-  const referenceRows = informationBlockRows().map(
-    ([label, value]) => `<p class="info-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></p>`,
-  );
-
-  return [...contactLines, ...referenceRows].join("");
+  const fit=fitInformationBlock(letterInformationRows(state),state.layoutMode,measureInformationText);
+  elements.previewInfoBlock.style.height=`${fit.heightMm}mm`;
+  return fit.lines.map(line=>`<p class="info-line">${escapeHtml(line.text)}</p>`).join('');
 }
 
 function informationBlockRows() {
@@ -1639,7 +1836,7 @@ function informationBlockRows() {
 }
 
 function hasInformationBlockData() {
-  return senderPlainLines().length > 0 || hasReferenceData();
+  return senderInformationLines(state).length > 0 || hasReferenceData();
 }
 
 function hasReferenceData() {
@@ -1678,45 +1875,8 @@ function fitSenderLine() {
 }
 
 function updateOverflowWarning() {
-  if (overflowFrameId) window.cancelAnimationFrame(overflowFrameId);
-  overflowFrameId = window.requestAnimationFrame(() => {
-    overflowFrameId = 0;
-    const pageRect = elements.letterPage.getBoundingClientRect();
-    const checkedElements = [
-      elements.previewAttachments,
-      elements.previewSignature,
-      elements.previewClosing,
-      elements.previewBody,
-      elements.previewSubject,
-      elements.letterContent,
-    ];
-    const contentBottom = checkedElements.reduce((bottom, element) => {
-      const rect = element.getBoundingClientRect();
-      return rect.height > 0 ? Math.max(bottom, rect.bottom - pageRect.top) : bottom;
-    }, 0);
-    const currentZoom = previewZoom();
-    const pageHeight = millimetersToPixels(a4PageHeightMm);
-    const unscaledContentBottom = contentBottom / currentZoom;
-    const pageCount = Math.max(
-      1,
-      estimateFlowPageCount(state),
-      Math.ceil((unscaledContentBottom + 8 / currentZoom) / pageHeight),
-    );
-    const pageCountChanged = currentPreviewPageCount !== pageCount;
-    currentPreviewPageCount = pageCount;
-    if (pageCountChanged || !elements.previewPageGuides.childElementCount) {
-      updatePageGuides(pageCount);
-    }
-    fitPreviewPages(pageCount);
-    if (pageCountChanged) updateCheckStatus();
-
-    if (pageCount > 1) {
-      elements.status.textContent = `${pageCount} A4-Seiten in der Vorschau`;
-    } else if (elements.status.textContent.includes("A4-Seiten")) {
-      elements.status.textContent = "Automatisch gespeichert";
-    }
-    elements.status.classList.toggle("warning", pageCount > 1);
-  });
+  paginatedPreview?.schedule();
+  fitPreviewPages();
 }
 
 function previewZoom() {
@@ -1724,49 +1884,59 @@ function previewZoom() {
   return zoom;
 }
 
-function fitPreviewPages(pageCount) {
+function fitPreviewPages() {
   const previewArea = elements.letterPage.closest(".preview-area");
-  const previewBar = previewArea?.querySelector(".preview-bar");
+  const previewBar = previewArea?.querySelector(".preview-tools");
   const areaRect = previewArea?.getBoundingClientRect();
   const previewBarHeight = previewBar?.getBoundingClientRect().height || previewBar?.clientHeight || 0;
   const areaWidth = areaRect?.width || previewArea?.clientWidth || window.innerWidth;
   const areaHeight = areaRect?.height || previewArea?.clientHeight || window.innerHeight;
   const viewportRoom = areaRect ? window.innerHeight - areaRect.top - previewViewportPaddingPx : window.innerHeight;
   const usableHeight = viewportRoom > 0 ? Math.min(areaHeight, viewportRoom) : areaHeight;
-  const availableWidth = Math.max(320, areaWidth - previewViewportPaddingPx * 2);
-  const availableHeight = Math.max(320, usableHeight - previewBarHeight - previewChromeGapPx);
+  const areaStyle = previewArea ? getComputedStyle(previewArea) : null;
+  const horizontalPadding = areaStyle ? parseFloat(areaStyle.paddingLeft) + parseFloat(areaStyle.paddingRight) : previewViewportPaddingPx * 2;
+  const verticalPadding = areaStyle ? parseFloat(areaStyle.paddingTop) + parseFloat(areaStyle.paddingBottom) : previewChromeGapPx;
+  const availableWidth = Math.max(120, (previewArea?.clientWidth || areaWidth) - horizontalPadding);
+  const availableHeight = Math.max(120, usableHeight - previewBarHeight - verticalPadding);
   const pageWidth = millimetersToPixels(210);
-  const pageStackHeight = millimetersToPixels(a4PageHeightMm * pageCount);
-  const fittedZoom = Math.min(availableWidth / pageWidth, availableHeight / pageStackHeight);
-  const clampedZoom = Math.max(previewMinZoom, fittedZoom);
-  elements.letterPage.style.zoom = clampedZoom.toFixed(3);
+  const pageHeight = millimetersToPixels(a4PageHeightMm);
+  const fittedZoom = Math.min(availableWidth / pageWidth, availableHeight / pageHeight);
+  const clampedZoom = Math.floor(Math.max(previewMinZoom, fittedZoom) * 1000) / 1000;
+  const selectedZoom = document.getElementById("previewZoom").value;
+  elements.letterPage.style.zoom = selectedZoom === "fit" ? clampedZoom.toFixed(3) : selectedZoom === "width" ? Math.max(previewMinZoom, availableWidth / pageWidth).toFixed(3) : selectedZoom;
+  // Recheck after the vertical scrollbar appears or disappears.
+  if (selectedZoom === "width" && previewArea) {
+    const widthZoom = Math.max(previewMinZoom, (previewArea.clientWidth - horizontalPadding) / pageWidth);
+    elements.letterPage.style.zoom = (Math.floor(widthZoom * 1000) / 1000).toFixed(3);
+  }
+  updatePreviewZoomControls();
 }
 
-function updatePageGuides(pageCount) {
-  elements.letterPage.style.minHeight = `${a4PageHeightMm * pageCount}mm`;
-  elements.previewPageGuides.innerHTML = "";
-
-  for (let page = 1; page <= pageCount; page += 1) {
-    const pageFrame = document.createElement("div");
-    pageFrame.className = "page-frame";
-    pageFrame.style.top = `${a4PageHeightMm * (page - 1)}mm`;
-    pageFrame.innerHTML = page > 1 ? `<span>Seite ${page}</span>` : "";
-    elements.previewPageGuides.appendChild(pageFrame);
-  }
-
-  for (let page = 2; page <= pageCount; page += 1) {
-    const breakLine = document.createElement("div");
-    breakLine.className = "page-break-guide";
-    breakLine.style.top = `${a4PageHeightMm * (page - 1)}mm`;
-    breakLine.innerHTML = `<span>Seitenumbruch</span>`;
-    elements.previewPageGuides.appendChild(breakLine);
-  }
+function previewZoomLevels() {
+  return [...document.getElementById("previewZoom").options].map(option => Number(option.value)).filter(value => Number.isFinite(value) && value > 0);
 }
+
+function updatePreviewZoomControls() {
+  const selected = Number(document.getElementById("previewZoom").value);
+  const levels = previewZoomLevels(), current = Number.isFinite(selected) && selected > 0 ? selected : previewZoom();
+  document.getElementById("previewZoomOut").disabled = current <= levels[0] + 0.001;
+  document.getElementById("previewZoomIn").disabled = current >= levels.at(-1) - 0.001;
+}
+
+function stepPreviewZoom(direction) {
+  const select = document.getElementById("previewZoom");
+  const selected = Number(select.value);
+  const levels = previewZoomLevels(), current = Number.isFinite(selected) && selected > 0 ? selected : previewZoom();
+  const next = direction > 0 ? levels.find(value => value > current + 0.001) : levels.findLast(value => value < current - 0.001);
+  if (next === undefined) return;
+  select.value = String(next);
+  select.dispatchEvent(new Event("change"));
+}
+
 
 function copyLetterText() {
   const text = buildPlainTextLetter();
-  navigator.clipboard
-    .writeText(text)
+  (globalThis.desktopBridge ? desktopBridge.copyText(text) : navigator.clipboard.writeText(text))
     .then(() => {
       elements.status.textContent = "Brieftext kopiert";
     })
@@ -1775,52 +1945,31 @@ function copyLetterText() {
     });
 }
 
-function shareByEmail() {
+async function shareByEmail() {
   const subject = state.subject || "Brief";
   const body = buildPlainTextLetter();
-  window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  elements.status.textContent = "E-Mail-Entwurf geöffnet";
+  const url = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  try {
+    if (globalThis.desktopBridge) await desktopBridge.openExternal(url);
+    else window.location.href = url;
+    elements.status.textContent = "E-Mail-Entwurf geöffnet";
+  } catch (error) { showExportError(error, "Das E-Mail-Programm konnte nicht geöffnet werden"); }
 }
 
-function shareByWhatsapp() {
+async function shareByWhatsapp() {
   const text = buildPlainTextLetter();
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "dinBriefWhatsapp", "noopener,noreferrer");
-  elements.status.textContent = "WhatsApp geöffnet";
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  try {
+    if (globalThis.desktopBridge) await desktopBridge.openExternal(url);
+    else window.open(url, "dinBriefWhatsapp", "noopener,noreferrer");
+    elements.status.textContent = "WhatsApp geöffnet";
+  } catch (error) { showExportError(error, "WhatsApp konnte nicht geöffnet werden"); }
 }
 
-function openA4Preview() {
+async function openA4Preview() {
   render();
   if (!ensureExportReady()) return;
-  const previewWindow = window.open("", "dinBriefA4Preview", "popup=yes,width=980,height=1200");
-  if (!previewWindow) {
-    elements.status.textContent = "Vorschau wurde vom Browser blockiert";
-    return;
-  }
-
-  const page = elements.letterPage.cloneNode(true);
-  page.querySelectorAll("[contenteditable]").forEach((editor) => {
-    editor.removeAttribute("contenteditable");
-    editor.removeAttribute("role");
-    editor.removeAttribute("aria-multiline");
-    editor.classList.remove("inline-editable");
-  });
-  const stylesheetUrl = new URL(`styles.css?v=${ASSET_VERSION}`, window.location.href).href;
-  previewWindow.document.open();
-  previewWindow.document.write(`<!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${escapeHtml(buildPdfFilename())}</title>
-    <link rel="stylesheet" href="${stylesheetUrl}" />
-  </head>
-  <body class="preview-window">
-    ${page.outerHTML}
-  </body>
-</html>`);
-  previewWindow.document.close();
-  previewWindow.focus();
-  elements.status.textContent = "Vorschau geöffnet";
+  await openRenderedPdf('preview');
 }
 
 function loadDeferredScript(source, isReady) {
@@ -1833,10 +1982,10 @@ function loadDeferredScript(source, isReady) {
       if (isReady()) {
         resolve();
       } else {
-        reject(new Error("Export-Bibliothek konnte nicht initialisiert werden"));
+        reject(new Error("Die Dateiausgabe konnte nicht vorbereitet werden. Bitte starte die App neu."));
       }
     });
-    script.addEventListener("error", () => reject(new Error("Export-Bibliothek konnte nicht geladen werden")));
+    script.addEventListener("error", () => reject(new Error("Die Dateiausgabe konnte nicht geladen werden. Bitte starte die App neu.")));
     document.head.appendChild(script);
   });
 }
@@ -1877,13 +2026,13 @@ async function savePdfDocument() {
   setExportBusy(elements.savePdf, true, "PDF wird erstellt …");
   try {
     const { createPdfBlob } = await loadPdfExporter();
-    const blob = await createPdfBlob(state);
-    downloadBlob(blob, filename);
-    elements.status.textContent = "PDF-Datei gespeichert";
+    const blob = await createPdfBlob(state,assetExportOptions());
+    const saved = await downloadBlob(blob, filename);
+    elements.status.textContent = saved ? "PDF-Datei gespeichert" : "Speichern abgebrochen";
   } catch (error) {
     showExportError(error, "PDF konnte nicht erstellt werden");
   } finally {
-    setExportBusy(elements.savePdf, false, "Brief als PDF herunterladen");
+    setExportBusy(elements.savePdf, false, "PDF speichern");
     updateCheckStatus();
   }
 }
@@ -1895,22 +2044,25 @@ async function saveDocxDocument() {
   setExportBusy(elements.saveWord, true, "Wird erstellt …");
   try {
     const { createDocxBlob } = await loadDocxExporter();
-    const blob = createDocxBlob(state);
-    downloadBlob(blob, filename);
-    elements.status.textContent = "DOCX-Dokument gespeichert";
+    const blob = await createDocxBlob(state,assetExportOptions());
+    const saved = await downloadBlob(blob, filename);
+    elements.status.textContent = saved ? "Word-Datei gespeichert" : "Speichern abgebrochen";
   } catch (error) {
-    showExportError(error, "DOCX konnte nicht erstellt werden");
+    showExportError(error, "Word-Datei konnte nicht erstellt werden");
   } finally {
-    setExportBusy(elements.saveWord, false, "DOCX");
+    setExportBusy(elements.saveWord, false, "Word-Datei speichern");
     updateCheckStatus();
   }
 }
 
 function ensureExportReady() {
+  if(documentExtras?.isBusy()){elements.status.textContent="Die Dateien werden noch vorbereitet. Bitte kurz warten.";return false;}
+  const issue=documentExtras?.validationIssue();
+  if(issue){setActiveStep("letter");document.getElementById("letterheadOptions").open=true;elements.status.textContent=issue;return false;}
   const blockingChecks = buildReviewChecks().filter((check) => check.status === "bad");
   if (!blockingChecks.length) return true;
   setActiveStep("export");
-  elements.status.textContent = `Export blockiert: ${blockingChecks[0].label}`;
+  elements.status.textContent = `Bitte prüfe: ${blockingChecks[0].label}`;
   elements.reviewScore.focus?.();
   return false;
 }
@@ -1922,82 +2074,85 @@ function setExportBusy(button, busy, label) {
 }
 
 function showExportError(error, fallback) {
-  const message = error instanceof Error && error.message ? error.message : fallback;
+  let message = error instanceof Error && error.message ? error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, "") : fallback;
+  if (/ENOSPC/i.test(message)) message = "Der Speicherplatz ist voll. Bitte wähle einen anderen Speicherort.";
+  else if (/EACCES|EPERM/i.test(message)) message = "Die Datei lässt sich dort nicht speichern. Bitte wähle einen anderen Ordner.";
+  else if (/ENOENT|TypeError|ReferenceError|Cannot read|Failed to fetch/i.test(message)) message = fallback;
   elements.status.textContent = message;
-  setActiveStep("export");
+  if(applicationView==='editor')setActiveStep("export");
 }
 
-function saveProjectFile() {
-  const payload = {
-    schemaVersion: 1,
-    app: "DIN-Brief Studio",
-    savedAt: new Date().toISOString(),
-    letter: Object.fromEntries(Object.entries(state).filter(([key]) => key !== "signatureData")),
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-  downloadBlob(blob, `${buildPdfFilename()}.dinbrief.json`);
-  elements.status.textContent = "Briefdatei gespeichert";
+async function saveProjectFile() {
+  try {
+    await documentExtras?.whenIdle();
+    persist();await appStorage.flush();
+    const refs=workspaceAssetRefs([{letter:state,revisions:[]}]);
+    const active=documents.find(item=>item.id===activeDocumentId);
+    const payload={schemaVersion:3,kind:'din-brief-document',app:'DIN-Brief Studio',savedAt:new Date().toISOString(),title:active?.title||state.subject,filing:normalizeFiling(active?.filing),letter:Object.fromEntries(Object.entries(state).filter(([key])=>key!=='signatureData')),assets:await assetStore.exportAssets(refs)};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+    if(blob.size>ARCHIVE_LIMIT)throw new Error('Die Briefdatei ist größer als 128 MB. Bitte die Anlagendateien einzeln speichern.');
+    const saved=await downloadBlob(blob,`${buildPdfFilename()}.dinbrief.json`);
+    elements.status.textContent=saved?'Briefdatei gespeichert':'Speichern abgebrochen';
+  }catch(error){showExportError(error,'Briefdatei konnte nicht gespeichert werden');}
 }
 
-function loadProjectFile(event) {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  if (file.size > 2 * 1024 * 1024) {
-    elements.status.textContent = "Briefdatei ist zu groß (maximal 2 MB)";
-    elements.loadProject.value = "";
-    return;
-  }
+async function prepareProjectImport(parsed) {
+  if(!isObjectRecord(parsed)||parsed.kind==='din-brief-workspace'||(parsed.schemaVersion && parsed.schemaVersion !== 1 && !([2,3].includes(parsed.schemaVersion)&&parsed.kind==='din-brief-document'))||!isObjectRecord(parsed.letter||parsed))throw new Error('Unbekanntes Dateiformat.');
+  if(parsed.title!==undefined&&(typeof parsed.title!=='string'||parsed.title.length>120))throw new Error('Der Name des Briefs ist ungültig.');
+  const filing=normalizeFiling(parsed.filing);
+  const letter=normalizeLetterData(parsed.letter||parsed);
+  const refs=workspaceAssetRefs([{letter,revisions:[]}]);
+  const prepared=await assetStore.prepareImport(parsed.assets||[],refs,(bytes,name)=>documentExtras.inspect(bytes,name));
+  return {letter,prepared,filing,title:parsed.title||''};
+}
 
-  const reader = new FileReader();
-  reader.addEventListener("load", () => {
-    try {
-      const parsed = JSON.parse(String(reader.result || "{}"));
-      if (!isObjectRecord(parsed) || (parsed.schemaVersion && parsed.schemaVersion !== 1)) {
-        throw new Error("Unbekanntes Dateiformat");
-      }
-      const letter = parsed.letter || parsed;
-      if (!isObjectRecord(letter)) throw new Error("Briefdaten fehlen");
-      Object.assign(state, normalizeLetterData(letter));
-      hydrateForm();
-      persist();
-      render();
-      elements.status.textContent = "Briefdatei geladen";
-    } catch {
-      elements.status.textContent = "Briefdatei konnte nicht geladen werden";
-    } finally {
-      elements.loadProject.value = "";
-    }
-  });
-  reader.readAsText(file);
+async function loadProjectFile(event) {
+  const file=event.target.files?.[0];if(!file)return;
+  fileImportsInProgress++;
+  try {
+    if(file.size>ARCHIVE_LIMIT)throw new Error('Die Briefdatei ist zu groß (maximal 128 MB).');
+    const owner=currentUserId;
+    const {letter,prepared,filing,title}=await prepareProjectImport(JSON.parse(await file.text()));
+    if(owner!==currentUserId)throw new Error('Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.');
+    await assetStore.importAssets(prepared,owner);
+    persist();const imported=createDocument(letter,title);imported.filing=filing;documents.push(imported);activateLibraryDocument(imported);
+    elements.status.textContent='Briefdatei geladen';
+  } catch(error) {elements.status.textContent=`Briefdatei konnte nicht geladen werden: ${error instanceof SyntaxError?'Die Datei enthält keine lesbaren Briefdaten.':error.message}`;}
+  finally {elements.loadProject.value='';fileImportsInProgress--;}
 }
 
 function saveSenderProfile() {
   const name = state.senderProfileName.trim() || state.senderName.trim() || "Absenderprofil";
   const item = {
-    id: elements.senderProfile.value || stableId(name),
+    id: elements.senderProfile.value || crypto.randomUUID(),
     name,
     senderName: state.senderName,
     senderWindowLine: state.senderWindowLine,
     senderStreet: state.senderStreet,
     senderCity: state.senderCity,
     senderContact: state.senderContact,
+    senderWindowMode:state.senderWindowMode,
+    senderCountry:state.senderCountry,
   };
   senderProfiles = upsertById(senderProfiles, item);
+  document.getElementById('senderProfileSearch').value='';
   saveCollection(SENDER_PROFILES_KEY, senderProfiles);
   hydrateCollections();
   elements.senderProfile.value = item.id;
-  elements.status.textContent = "Absenderprofil gespeichert";
+  addressTools?.sync();
+  elements.status.textContent = "Absender gespeichert";
 }
 
 function applySenderProfile() {
   const item = senderProfiles.find((profile) => profile.id === elements.senderProfile.value);
   if (!item) return;
-
+  prepareMajorChange("Vor dem Übernehmen des Absenders");
   ["senderName", "senderWindowLine", "senderStreet", "senderCity", "senderContact"].forEach((field) => {
     state[field] = item[field] || "";
     elements[field].value = state[field];
   });
   state.senderProfileName = item.name;
+  Object.assign(state,normalizeAddressFields({...state,senderWindowMode:item.senderWindowMode,senderCountry:item.senderCountry||''}));
   elements.senderProfileName.value = item.name;
   persist();
   render();
@@ -2008,45 +2163,49 @@ async function deleteSenderProfile() {
   if (!id) return;
   const item = senderProfiles.find((profile) => profile.id === id);
   const confirmed = await requestConfirmation({
-    title: "Absenderprofil löschen?",
-    message: `Das Profil „${item?.name || "Absenderprofil"}“ wird dauerhaft aus diesem Konto entfernt.`,
-    acceptLabel: "Profil löschen",
+    title: "Gespeicherten Absender löschen?",
+    message: `„${item?.name || "Absender"}“ wird aus deinem Adressbuch gelöscht. Die Angaben in deinen Briefen bleiben erhalten.`,
+    acceptLabel: "Absender löschen",
   });
   if (!confirmed) return;
   senderProfiles = senderProfiles.filter((profile) => profile.id !== id);
   saveCollection(SENDER_PROFILES_KEY, senderProfiles);
   hydrateCollections();
-  elements.status.textContent = "Absenderprofil gelöscht";
+  elements.status.textContent = "Absender gelöscht";
 }
 
 function saveRecipientEntry() {
   const firstRecipientLine = splitLines(state.recipient)[0] || "Empfänger";
   const name = state.recipientEntryName.trim() || firstRecipientLine;
   const item = {
-    id: elements.recipientEntry.value || stableId(name),
+    id: elements.recipientEntry.value || crypto.randomUUID(),
     name,
     recipient: state.recipient,
     customerId: state.customerId,
     contractId: state.contractId,
     theirReference: state.theirReference,
     ourReference: state.ourReference,
+    recipientAddressKind:state.recipientAddressKind,
   };
   recipients = upsertById(recipients, item);
+  document.getElementById('recipientEntrySearch').value='';
   saveCollection(RECIPIENTS_KEY, recipients);
   hydrateCollections();
   elements.recipientEntry.value = item.id;
+  addressTools?.sync();
   elements.status.textContent = "Empfänger gespeichert";
 }
 
 function applyRecipientEntry() {
   const item = recipients.find((recipient) => recipient.id === elements.recipientEntry.value);
   if (!item) return;
-
+  prepareMajorChange("Vor dem Übernehmen des Empfängers");
   ["recipient", "customerId", "contractId", "theirReference", "ourReference"].forEach((field) => {
     state[field] = item[field] || "";
     elements[field].value = state[field];
   });
   state.recipientEntryName = item.name;
+  state.recipientAddressKind=item.recipientAddressKind||'free';
   elements.recipientEntryName.value = item.name;
   persist();
   render();
@@ -2058,7 +2217,7 @@ async function deleteRecipientEntry() {
   const item = recipients.find((recipient) => recipient.id === id);
   const confirmed = await requestConfirmation({
     title: "Empfänger löschen?",
-    message: `Der Eintrag „${item?.name || "Empfänger"}“ wird dauerhaft aus diesem Konto entfernt.`,
+    message: `„${item?.name || "Empfänger"}“ wird aus deinem Adressbuch gelöscht. Die Anschrift in deinen Briefen bleibt erhalten.`,
     acceptLabel: "Empfänger löschen",
   });
   if (!confirmed) return;
@@ -2068,75 +2227,36 @@ async function deleteRecipientEntry() {
   elements.status.textContent = "Empfänger gelöscht";
 }
 
-function hydrateSnippetEditor() {
-  const item = snippets.find((snippet) => snippet.id === elements.snippetSelect.value);
-  elements.snippetName.value = item?.name || "";
-  elements.snippetText.value = item?.text || "";
-}
-
-function insertSnippet() {
-  const text = elements.snippetText.value.trim();
-  if (!text) return;
-  const currentText = elements.bodyText.value.trimEnd();
-  state.bodyText = currentText ? `${currentText}\n\n${text}` : text;
+function appendBodyText(text) {
+  const document = normalizeBodyDocument(state.bodyDocument, state.bodyText);
+  const content = state.bodyText.trim() ? document.content : [];
+  state.bodyDocument = { type: "doc", content: [...content, ...bodyDocumentFromText(text).content] };
+  state.bodyText = bodyDocumentText(state.bodyDocument);
   elements.bodyText.value = state.bodyText;
-  persist();
-  render();
-  elements.status.textContent = "Textbaustein eingefügt";
 }
 
-function saveSnippet() {
-  const name = elements.snippetName.value.trim() || "Textbaustein";
-  const text = elements.snippetText.value.trim();
-  if (!text) return;
-  const item = { id: elements.snippetSelect.value || stableId(name), name, text };
-  snippets = upsertById(snippets, item);
-  saveCollection(SNIPPETS_KEY, snippets);
-  hydrateCollections();
-  elements.snippetSelect.value = item.id;
-  hydrateSnippetEditor();
-  elements.status.textContent = "Textbaustein gespeichert";
-}
-
-async function deleteSnippet() {
-  const id = elements.snippetSelect.value;
-  if (!id) return;
-  const item = snippets.find((snippet) => snippet.id === id);
-  const confirmed = await requestConfirmation({
-    title: "Textbaustein löschen?",
-    message: `Der Baustein „${item?.name || "Textbaustein"}“ wird dauerhaft aus diesem Konto entfernt.`,
-    acceptLabel: "Baustein löschen",
-  });
-  if (!confirmed) return;
-  snippets = snippets.filter((snippet) => snippet.id !== id);
-  saveCollection(SNIPPETS_KEY, snippets);
-  hydrateCollections();
-  elements.status.textContent = "Textbaustein gelöscht";
-}
-
-function openPdfDialog(mode = "pdf") {
-  render();
+async function openPdfDialog(mode = "pdf") {
+  if(applicationView==='templates'&&!await templatesUI.mayLeave())return;
+  setActiveStep('export');render();
   if (!ensureExportReady()) return;
-  document.title = buildPdfFilename();
-  elements.status.textContent = mode === "pdf" ? "PDF-Dialog geöffnet" : "Druckdialog geöffnet";
-  window.print();
+  await openRenderedPdf('print');
 }
 
 async function resetLetter() {
   const confirmed = await requestConfirmation({
     title: "Neuen Brief beginnen?",
-    message: "Der aktuell gespeicherte Brief wird durch einen leeren Brief ersetzt. Profile und Adressbuch bleiben erhalten.",
-    acceptLabel: "Brief leeren",
+    message: "Dein aktueller Brief bleibt unter „Meine Briefe“ gespeichert. Anschließend kannst du einen neuen Brief beginnen.",
+    acceptLabel: "Neuen Brief beginnen",
   });
   if (!confirmed) return;
   replaceWithBlankLetter();
   document.getElementById("fileDialog")?.close();
-  openStartChoice();
+  setActiveStep('addresses');elements.recipient.focus();
 }
 
 function openStartChoice() {
   if (!currentUserId || elements.startDialog.open || elements.assistantDialog.open) return;
-  elements.continueDraft.hidden = !hasMeaningfulDraft(state);
+  elements.continueDraft.hidden = !hasCurrentDocumentContent();
   elements.startDialog.showModal();
 }
 
@@ -2154,9 +2274,24 @@ function beginManualLetter() {
 }
 
 function replaceWithBlankLetter() {
+  addressTools?.reset();
+  const currentDocument = documents.find(item => item.id === activeDocumentId);
+  const reuseBlank = currentDocument && isLibraryPlaceholder({ ...currentDocument, letter: state });
+  persist();
+  documentExtras?.reset();
+  historySessionDocumentId = "";
+  textEditors?.resetHistory();
+  clearRecoveryNotice();
   state = structuredClone(initialData);
   state.date = toDateInputValue(new Date());
   state.verticalSpacing = standardVerticalSpacing(state.layoutMode);
+  if (reuseBlank) documents.find(item => item.id === activeDocumentId).title = "Neuer Brief";
+  else {
+    const document = createDocument(state, "Neuer Brief");
+    documents.push(document);
+    activeDocumentId = document.id;
+  }
+  updateDocumentTitle();
   hydrateForm();
   persist();
   render();
@@ -2166,8 +2301,8 @@ function beginAssistant() {
   if (!currentUserId) return;
   if (elements.startDialog.open) elements.startDialog.close();
 
-  hydrateSelect(elements.assistantSenderProfile, senderProfiles, "Ohne gespeichertes Profil");
-  hydrateSelect(elements.assistantRecipientEntry, recipients, "Ohne gespeicherten Empfänger");
+  hydrateSelect(elements.assistantSenderProfile, senderProfiles, "Neuen Absender eingeben");
+  hydrateSelect(elements.assistantRecipientEntry, recipients, "Neuen Empfänger eingeben");
   elements.assistantTemplate.value = "frei";
   elements.assistantLayout.value = "formB";
   elements.assistantSenderProfile.value = "";
@@ -2175,6 +2310,7 @@ function beginAssistant() {
   elements.assistantSenderName.value = state.senderName || "";
   elements.assistantSenderStreet.value = state.senderStreet || "";
   elements.assistantSenderCity.value = state.senderCity || "";
+  document.getElementById('assistantSenderCountry').value=state.senderCountry||'';
   elements.assistantSenderContact.value = state.senderContact || "";
   elements.assistantRecipient.value = "";
   elements.assistantCustomerId.value = "";
@@ -2198,9 +2334,7 @@ function beginAssistant() {
 function cancelAssistant() {
   elements.assistantDialog.close();
   assistantDraft = null;
-  if (!hasMeaningfulDraft(state)) {
-    window.setTimeout(openStartChoice, 0);
-  }
+  if(applicationView==='library')elements.startAssistant.focus();
 }
 
 function prefillAssistantTemplate(templateKey) {
@@ -2228,6 +2362,7 @@ function applyAssistantSenderProfile() {
   elements.assistantSenderName.value = item.senderName || "";
   elements.assistantSenderStreet.value = item.senderStreet || "";
   elements.assistantSenderCity.value = item.senderCity || "";
+  document.getElementById('assistantSenderCountry').value=item.senderCountry||'';
   elements.assistantSenderContact.value = item.senderContact || "";
   elements.assistantSignature.value = splitLines(item.senderName)[0] || "";
 }
@@ -2299,9 +2434,7 @@ function validateAssistantStep(step) {
 function collectAssistantDraft() {
   const senderName = elements.assistantSenderName.value.trim();
   const signature = elements.assistantSignature.value.trim() || splitLines(senderName)[0] || senderName;
-  const senderWindow = [splitLines(senderName)[0], elements.assistantSenderStreet.value.trim(), elements.assistantSenderCity.value.trim()]
-    .filter(Boolean)
-    .join(" · ");
+  const senderWindow=buildSenderLine({senderName,senderStreet:elements.assistantSenderStreet.value,senderCity:elements.assistantSenderCity.value,senderCountry:document.getElementById('assistantSenderCountry').value});
   const bodyParts = [
     elements.assistantSituation.value.trim(),
     elements.assistantRequest.value.trim(),
@@ -2312,14 +2445,18 @@ function collectAssistantDraft() {
       : "",
   ].filter(Boolean);
 
-  return {
+  const draft={
+    ...normalizeDocumentExtras(state),
     layoutMode: elements.assistantLayout.value === "formA" ? "formA" : "formB",
     template: templates[elements.assistantTemplate.value] ? elements.assistantTemplate.value : "frei",
+    bodyFont: state.bodyFont,
+    bodyFontSize: state.bodyFontSize,
     showMarks: elements.assistantMarks.checked,
     showPunch: elements.assistantPunch.checked,
     senderProfileName: "",
     senderName: signature,
     senderWindowLine: senderWindow,
+    senderWindowMode:'auto',senderCountry:document.getElementById('assistantSenderCountry').value.trim(),recipientAddressKind:'free',
     senderStreet: elements.assistantSenderStreet.value.trim(),
     senderCity: elements.assistantSenderCity.value.trim(),
     senderContact: elements.assistantSenderContact.value.trim(),
@@ -2338,6 +2475,7 @@ function collectAssistantDraft() {
     closing: elements.assistantClosing.value.trim(),
     verticalSpacing: standardVerticalSpacing(elements.assistantLayout.value),
   };
+  return fillTemplateFields(draft).letter;
 }
 
 function renderAssistantSummary(draft) {
@@ -2349,7 +2487,7 @@ function renderAssistantSummary(draft) {
       <div><dt>Empfänger</dt><dd>${linesToHtml(draft.recipient)}</dd></div>
       <div><dt>Absender</dt><dd>${escapeHtml(draft.senderWindowLine)}</dd></div>
       <div><dt>Betreff</dt><dd>${escapeHtml(draft.subject)}</dd></div>
-      <div><dt>Umfang</dt><dd>${pageCount} A4-Seite${pageCount === 1 ? "" : "n"}</dd></div>
+      <div><dt>Umfang (geschätzt)</dt><dd>${pageCount} A4-Seite${pageCount === 1 ? "" : "n"}</dd></div>
     </dl>
     <div class="assistant-letter-text">
       <strong>${escapeHtml(draft.salutation)}</strong>
@@ -2383,6 +2521,7 @@ function applyAssistantDraft(event) {
     return;
   }
 
+  prepareMajorChange("Vor dem Übernehmen des Brief-Assistenten");
   state = normalizeLetterData(assistantDraft);
   hydrateForm();
   persist();
@@ -2390,8 +2529,8 @@ function applyAssistantDraft(event) {
   elements.assistantDialog.close();
   assistantDraft = null;
   setActiveStep("letter");
-  elements.status.textContent = "Assistenten-Entwurf übernommen – du kannst ihn jetzt weiterbearbeiten";
-  elements.subject.focus();
+  elements.status.textContent = "Dein Brief ist vorbereitet. Du kannst ihn jetzt bearbeiten.";
+  focusWritingField("subject");
 }
 
 function requestConfirmation({ title, message, acceptLabel }) {
@@ -2416,7 +2555,8 @@ function updateConnectionStatus() {
   const offline = navigator.onLine === false;
   document.body.classList.toggle("offline", offline);
   elements.connectionStatus.hidden = !offline;
-  elements.connectionStatus.textContent = offline ? "Offline – Bearbeiten möglich, Anmeldung und neue Registrierung benötigen Internet" : "";
+  elements.connectionStatus.textContent = offline ? "Offline" : "";
+  elements.connectionStatus.title = "Du kannst deine Briefe weiter bearbeiten und speichern.";
 }
 
 function setDateToday() {
@@ -2465,11 +2605,11 @@ function referencePlainLines() {
 }
 
 function senderPlainLines() {
-  return [state.senderStreet, state.senderCity, state.senderContact].filter(Boolean);
+  return [state.senderStreet, state.senderCity,state.senderCountry.toLocaleUpperCase('de-DE'), state.senderContact].filter(Boolean);
 }
 
 function senderWindowLine() {
-  return state.senderWindowLine || [state.senderName, state.senderStreet, state.senderCity].filter(Boolean).join(" · ");
+  return effectiveSenderLine(state);
 }
 
 function attachmentsPlainText() {
@@ -2495,7 +2635,7 @@ function defaultSnippets() {
     {
       id: "fristsetzung",
       name: "Fristsetzung",
-      text: "Bitte erledigen Sie die Angelegenheit bis spätestens zum ...",
+      text: "Bitte erledigen Sie die Angelegenheit bis spätestens zum [Datum].",
     },
     {
       id: "rueckfragen",
@@ -2513,7 +2653,8 @@ function stableId(value) {
   return `${slugify(value)}-${Date.now().toString(36)}`;
 }
 
-function downloadBlob(blob, filename) {
+async function downloadBlob(blob, filename) {
+  if (globalThis.desktopBridge) return desktopBridge.saveFile(filename, new Uint8Array(await blob.arrayBuffer()));
   const link = document.createElement("a");
   const url = URL.createObjectURL(blob);
   link.href = url;
@@ -2522,6 +2663,406 @@ function downloadBlob(blob, filename) {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+  return true;
+}
+
+function saveDocumentLibrary() {
+  if (!currentUserId) return;
+  appStorage.setItem(accountStorageKey(LIBRARY_KEY, currentUserId), JSON.stringify(documents));
+  appStorage.setItem(accountStorageKey(ACTIVE_DOCUMENT_KEY, currentUserId), activeDocumentId);
+  syncManager?.observe();
+}
+
+function updateDocumentTitle() {
+  const active = documents.find(item => item.id === activeDocumentId);
+  document.getElementById("documentTitle").value = active?.title || "Unbenannter Brief";
+  filingTools?.refresh();
+}
+
+function clearRecoveryNotice() {
+  lastMajorChange = null;
+  document.getElementById("recoveryNotice").hidden = true;
+}
+
+function showRecoveryNotice(item, version) {
+  if (!version) return;
+  lastMajorChange = { documentId: item.id, versionId: version.id };
+  document.getElementById("recoveryNoticeText").textContent = "Die bisherige Fassung wurde gesichert.";
+  document.getElementById("recoveryNotice").hidden = false;
+}
+
+function prepareMajorChange(label) {
+  persist();
+  const item = documents.find(value => value.id === activeDocumentId && !value.deletedAt);
+  if (!item || !hasMeaningfulDraft(item.letter)) return;
+  const version = rememberVersion(item, label, { force: true });
+  saveDocumentLibrary();
+  showRecoveryNotice(item, version);
+}
+
+function activateLibraryDocument(item,{openEditor=true}={}) {
+  if(openEditor)setApplicationView('editor');
+  addressTools?.reset();
+  documentExtras?.reset();
+  activeDocumentId = item.id;
+  historySessionDocumentId = "";
+  textEditors?.resetHistory();
+  clearRecoveryNotice();
+  state = normalizeLetterData(item.letter);
+  hydrateForm(); updateDocumentTitle(); persist(); render();
+}
+
+function renderDocumentLibrary() {
+  filingTools?.refresh();
+  const list=document.getElementById('documentList'),filters=filingTools?.filters()||{},query=document.getElementById('librarySearch').value,trash=libraryView==='trash';
+  const savedDocuments=documents.filter(item=>!isLibraryPlaceholder(item));
+  for(const [id,selected] of [['showActiveDocuments',libraryView==='active'&&filters.status!=='draft'],['showDraftDocuments',libraryView==='active'&&filters.status==='draft'],['showReminders',libraryView==='reminders'],['showTrash',trash]])document.getElementById(id).setAttribute('aria-pressed',String(selected));
+  document.getElementById('trashHint').hidden=!trash;
+  document.getElementById('remindersHint').hidden=libraryView!=='reminders';
+  document.getElementById('remindersHint').textContent=libraryDueOnly?'Fällige Erinnerungen für heute oder ein früheres Datum.':'Deine offenen Erinnerungen, nach dem gewählten Datum geordnet.';
+  const visible=queryDocuments(savedDocuments,{...filters,query,view:libraryView,dueOnly:libraryDueOnly});
+  document.getElementById('libraryResultCount').textContent=visible.length+' '+(visible.length===1?'Brief':'Briefe');
+  document.getElementById('libraryDateHeading').textContent=trash?'Gelöscht':'Bearbeitet';
+  document.getElementById('libraryListHeading').hidden=!visible.length;
+  document.getElementById('resetLibraryFilters').hidden=!(query||filters.group||filters.status||libraryDueOnly||filters.sort&&filters.sort!=='updated');
+  const preview=trash?null:visible.find(item=>item.id===activeDocumentId)||visible[0];
+  renderLibraryPreview({root:document.getElementById('libraryContinuation'),item:preview,activeId:activeDocumentId});
+  document.getElementById('libraryLayout').dataset.hasPreview=String(Boolean(preview));
+  const empty=document.getElementById('libraryEmpty');empty.hidden=visible.length>0;
+  const filtered=Boolean(query||filters.group||filters.status||libraryDueOnly),firstStart=!filtered&&!trash&&libraryView!=='reminders';
+  document.getElementById('libraryEmptyTitle').textContent=filtered?'Kein passender Brief gefunden':trash?'Dein Papierkorb ist leer':libraryView==='reminders'?'Keine offenen Erinnerungen':'Platz für deinen ersten Brief';
+  document.getElementById('libraryEmptyText').textContent=filtered?'Versuche einen anderen Suchbegriff oder setze die Filter zurück.':trash?'Hier bleiben entfernte Briefe, bis du sie wiederherstellst oder endgültig löschst.':libraryView==='reminders'?'Eine Erinnerung kannst du im Menü eines Briefs unter „Ablage bearbeiten“ festlegen.':'Beginne mit einem leeren Brief oder wähle eine passende Vorlage.';
+  document.getElementById('libraryEmptyActions').hidden=!firstStart;
+  renderLibraryRows({list,documents:visible,activeId:activeDocumentId,
+    onOpen(item){persist();activateLibraryDocument(item);setActiveStep('letter');document.querySelector('.workflow-step.active').focus();},
+    onHistory:item=>openDocumentHistory(item.id),onFiling:item=>filingTools.open(item.id),
+    onCopy(item){const copy=createDocument(item.letter,item.title+' – Kopie');copy.filing.group=normalizeFiling(item.filing).group;documents.push(copy);saveDocumentLibrary();renderDocumentLibrary();elements.status.textContent='Brief kopiert';},
+    onRestore(item){restoreFromTrash(item);saveDocumentLibrary();libraryView='active';renderDocumentLibrary();elements.status.textContent='Brief wieder unter „Meine Briefe“ verfügbar';},
+    async onPurge(item){
+      const accepted=await requestConfirmation({title:'Brief endgültig löschen?',message:'„'+item.title+'“ und seine früheren Fassungen werden aus diesem Arbeitsbereich entfernt. Das lässt sich nicht rückgängig machen. Bereits erstellte Sicherungsdateien bleiben erhalten.',acceptLabel:'Endgültig löschen'});
+      if(!accepted)return;documents=documents.filter(value=>value.id!==item.id);saveDocumentLibrary();renderDocumentLibrary();await pruneDocumentAssets();elements.status.textContent='Brief endgültig gelöscht';
+    },
+    async onTrash(item){
+      const accepted=await requestConfirmation({title:'In den Papierkorb verschieben?',message:'„'+item.title+'“ bleibt mit seinen früheren Fassungen im Papierkorb erhalten. Du kannst den Brief dort wiederherstellen.',acceptLabel:'In den Papierkorb'});
+      if(!accepted)return;persist();moveToTrash(item);
+      if(activeDocumentId===item.id){const next=documents.find(value=>!value.deletedAt)||createDocument(structuredClone(initialData),'Neuer Brief');if(!documents.includes(next))documents.push(next);activateLibraryDocument(next,{openEditor:false});}else saveDocumentLibrary();
+      renderDocumentLibrary();elements.status.textContent='Brief in den Papierkorb verschoben';
+    }
+  });
+}
+
+function openDocumentHistory(id) {
+  persist();
+  const item = documents.find(value => value.id === id && !value.deletedAt);
+  if (!item) return;
+  historyDocumentId = id;
+  document.getElementById("historyDocumentName").textContent = item.title;
+  renderDocumentHistory();
+  document.getElementById("historyDialog").showModal();
+}
+
+function renderDocumentHistory(versionId = "") {
+  const item = documents.find(value => value.id === historyDocumentId && !value.deletedAt);
+  if (!item) return;
+  const list = document.getElementById("historyList"); list.replaceChildren();
+  const entries = [{ id: "", title: item.title, letter: item.letter, label: "Aktueller Brief", savedAt: item.updatedAt }, ...[...item.revisions].reverse()];
+  for (const entry of entries) {
+    const button = document.createElement("button"); button.type = "button"; button.className = "history-entry"; button.dataset.versionId = entry.id;
+    const label = document.createElement("strong"); label.textContent = entry.label;
+    const time = document.createElement("span"); time.textContent = new Date(entry.savedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
+    button.append(label, time); button.addEventListener("click", () => showVersionPreview(item, entry)); list.append(button);
+  }
+  document.getElementById("historyEmpty").hidden = item.revisions.length > 0;
+  showVersionPreview(item, entries.find(entry => entry.id === versionId) || entries[0]);
+}
+
+function showVersionPreview(item, entry) {
+  selectedVersionId = entry.id;
+  document.querySelectorAll(".history-entry").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.versionId === entry.id)));
+  document.getElementById("restoreVersion").disabled = !entry.id;
+  document.getElementById("historyPreviewTitle").textContent = entry.id ? "Gesicherte Fassung" : "Aktueller Brief";
+  document.getElementById("historyPreviewInfo").textContent = entry.id ? `${entry.label} · Vorschau, noch nicht übernommen` : "Du siehst den zuletzt gespeicherten Stand.";
+  const letter = normalizeLetterData(entry.letter), typography = normalizeTypography(letter);
+  const metadata = document.getElementById("historyMetadata"); metadata.replaceChildren();
+  const extraMetadata = document.getElementById("historyExtraMetadata"); extraMetadata.replaceChildren();
+  const references = [["Kundennummer", letter.customerId], ["Vertragsnummer", letter.contractId], ["Ihr Zeichen", letter.theirReference], ["Unser Zeichen", letter.ourReference]].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join("\n");
+  const values = [
+    ["Name in der Briefübersicht", entry.title],
+    ["Betreff", letter.subject], ["Datum", [letter.place, letter.date ? formatDate(letter.date) : ""].filter(Boolean).join(", ")],
+    ["Schrift", `${typography.family} · ${typography.fontSizePt} Punkt`],
+    ["Absender", [letter.senderName, letter.senderStreet, letter.senderCity, letter.senderCountry.toLocaleUpperCase('de-DE'), letter.senderContact].filter(Boolean).join("\n")],
+    ["Absenderzeile im Fenster", letter.senderWindowLine], ["Empfänger", letter.recipient],
+    ["Bezüge", references], ["Briefbogen", `${letter.layoutMode === "formA" ? "Form A" : "Form B"} · Faltmarken ${letter.showMarks ? "an" : "aus"} · Lochmarke ${letter.showPunch ? "an" : "aus"}`],
+    ["Briefkopf",letter.letterhead.enabled?[letter.letterhead.title,letter.letterhead.subtitle,letter.letterhead.contact,letter.letterhead.logo?`Logo: ${letter.letterhead.logo.name}`:""].filter(Boolean).join("\n"):"Ohne eigenen Briefkopf"],
+    ["Fußzeile",letter.letterhead.enabled?letter.letterhead.footer:""],
+    ["Anlagendateien",letter.attachmentFiles.map(ref=>ref.name).join("\n")],
+    ["Unterschrift als Bild",letter.signatureImage?.name||""],
+  ];
+  for (const [label, value] of values) {
+    if (!value) continue;
+    const term = document.createElement("dt"), description = document.createElement("dd"); term.textContent = label; description.textContent = value;
+    (["Name in der Briefübersicht", "Betreff", "Datum", "Schrift"].includes(label) ? metadata : extraMetadata).append(term, description);
+  }
+  const preview = document.getElementById("historyPreview"); preview.replaceChildren();
+  preview.style.setProperty("--history-font", `"${typography.family}"`); preview.style.setProperty("--history-size", `${typography.fontSizePt}pt`);
+  const paragraph = text => { if (text) { const p = document.createElement("p"); p.textContent = text; preview.append(p); } };
+  paragraph(letter.salutation);
+  const body = document.createElement("div"); body.innerHTML = bodyDocumentHtml(letter.bodyDocument); preview.append(body);
+  paragraph(letter.closing); paragraph(letter.senderName);
+  if (letter.attachments) paragraph(`Anlagen\n${letter.attachments}`);
+}
+
+function useDocumentVersion(item, version) {
+  const previous = restoreVersion(item, version);
+  activateLibraryDocument(item);
+  for (const id of ["historyDialog", "fileDialog"]) document.getElementById(id).close();
+  showRecoveryNotice(item, previous);
+  elements.status.textContent = "Frühere Fassung wiederhergestellt";
+}
+
+async function importWorkspaceText(text) {
+  fileImportsInProgress++;
+  try {
+    if (text.length > ARCHIVE_LIMIT) throw new Error("Die Datei ist zu groß (maximal 128 MB).");
+    const parsed = JSON.parse(text);
+    if(!isObjectRecord(parsed))throw new Error("Unbekanntes Dateiformat.");
+    const owner=currentUserId;
+    if (parsed.kind === "din-brief-workspace") {
+      const archive = parseWorkspaceArchive(text);
+      const prepared=await assetStore.prepareImport(archive.assets,workspaceAssetRefs(archive.documents,archive.letterheads),(bytes,name)=>documentExtras.inspect(bytes,name));
+      const trashCount = archive.documents.filter(item => item.deletedAt).length;
+      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${archive.documents.length - trashCount} Briefe und ${trashCount} Briefe im Papierkorb werden mit ihren früheren Fassungen hinzugefügt. Gespeicherte Adressen, Textbausteine und eigene Wörter werden ebenfalls übernommen. Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
+      if (!accepted) return;
+      if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut einlesen.");
+      await assetStore.importAssets(prepared,owner);
+      persist();
+      documents.push(...archive.documents.map(item => importDocument(item, normalizeLetterData)));
+      const merge = (current, incoming) => [...current, ...incoming.map(item => ({ ...item, id: crypto.randomUUID() }))];
+      senderProfiles = merge(senderProfiles, archive.senderProfiles); recipients = merge(recipients, archive.recipients); snippets = merge(snippets, archive.snippets);
+      personalWords = normalizePersonalWords([...personalWords, ...archive.personalWords]);
+      letterheads=[...letterheads,...archive.letterheads.map(item=>({...item,id:crypto.randomUUID()}))];
+      saveCollection(LETTERHEADS_KEY,letterheads);
+      saveCollection(PERSONAL_WORDS_KEY, personalWords); spellingTools.setPersonalWords(personalWords);
+      saveCollection(SENDER_PROFILES_KEY, senderProfiles); saveCollection(RECIPIENTS_KEY, recipients); saveCollection(SNIPPETS_KEY, snippets);
+      saveDocumentLibrary(); hydrateCollections(); renderDocumentLibrary(); documentExtras.sync();
+      elements.status.textContent = "Daten aus der Sicherung hinzugefügt";
+    } else {
+      const {letter,prepared,filing,title}=await prepareProjectImport(parsed);
+      if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.");
+      await assetStore.importAssets(prepared,owner);
+      persist();const item=createDocument(letter,title);item.filing=filing;documents.push(item);activateLibraryDocument(item);setApplicationView("editor");
+      elements.status.textContent = "Brief als neues Dokument geöffnet";
+    }
+    await appStorage.flush();
+  } catch (error) { elements.status.textContent = error instanceof SyntaxError ? "Die Datei konnte nicht gelesen werden. Bitte wähle eine Briefdatei oder eine Sicherung von DIN-Brief Studio." : `Einlesen fehlgeschlagen: ${error.message}`; }
+  finally {fileImportsInProgress--;}
+}
+
+document.getElementById("documentTitle").addEventListener("input", event => {
+  const active = documents.find(item => item.id === activeDocumentId);
+  if (active) {
+    updateDocument(active, state, { title: event.target.value.trim() || "Unbenannter Brief", forceHistory: historySessionDocumentId !== active.id });
+    historySessionDocumentId = active.id;
+    schedulePersist();
+  }
+});
+document.getElementById("openLibrary").addEventListener("click",async()=>{if(applicationView!=="templates"||await templatesUI.mayLeave())showLibrary();});
+document.getElementById("openTemplates").addEventListener("click",()=>showTemplates());
+document.getElementById("resumeActiveDocument").addEventListener("click",()=>{
+  const id=document.getElementById('resumeActiveDocument').dataset.documentId,item=documents.find(item=>item.id===id&&!item.deletedAt);
+  if(!item)return;
+  if(id===activeDocumentId){setApplicationView('editor');updateOverflowWarning();}
+  else{persist();activateLibraryDocument(item);setActiveStep('letter');}
+});
+document.getElementById('startFirstLetter').addEventListener('click',newLibraryDocument);
+document.getElementById('browseFirstTemplate').addEventListener('click',()=>showTemplates());
+document.getElementById("librarySearch").addEventListener("input", renderDocumentLibrary);
+document.getElementById("showActiveDocuments").addEventListener("click",()=>{libraryView="active";libraryDueOnly=false;document.getElementById("libraryStatusFilter").value="";renderDocumentLibrary();});
+document.getElementById("showDraftDocuments").addEventListener("click",()=>{libraryView="active";libraryDueOnly=false;document.getElementById("libraryStatusFilter").value="draft";renderDocumentLibrary();});
+document.getElementById("showTrash").addEventListener("click", () => { libraryView = "trash";libraryDueOnly=false;document.getElementById('libraryStatusFilter').value=''; renderDocumentLibrary(); });
+document.getElementById('showReminders').addEventListener('click',()=>{libraryView='reminders';libraryDueOnly=false;document.getElementById('libraryStatusFilter').value='';document.getElementById('librarySort').value='reminder';renderDocumentLibrary();});
+document.getElementById("openHistory").addEventListener("click", () => { document.getElementById("fileDialog").close(); openDocumentHistory(activeDocumentId); });
+document.getElementById("saveVersion").addEventListener("click", async () => {
+  persist();
+  const item = documents.find(value => value.id === historyDocumentId && !value.deletedAt);
+  if (!item) return;
+  const version = rememberVersion(item, "Selbst gesichert", { force: true });
+  version.label = "Selbst gesichert";
+  saveDocumentLibrary();
+  try { await appStorage.flush(); renderDocumentHistory(version.id); elements.status.textContent = "Fassung gesichert"; }
+  catch { elements.status.textContent = "Fassung konnte nicht gespeichert werden. Bitte alle Daten sichern."; }
+});
+document.getElementById("restoreVersion").addEventListener("click", async () => {
+  const item = documents.find(value => value.id === historyDocumentId && !value.deletedAt);
+  const version = item?.revisions.find(value => value.id === selectedVersionId);
+  if (!version) return;
+  const accepted = await requestConfirmation({ title: "Diese Fassung wiederherstellen?", message: "Du arbeitest anschließend mit der ausgewählten Fassung weiter. Der jetzige Brief bleibt als frühere Fassung erhalten.", acceptLabel: "Fassung wiederherstellen" });
+  if (accepted) useDocumentVersion(item, version);
+});
+document.getElementById("undoMajorChange").addEventListener("click", () => {
+  const item = documents.find(value => value.id === lastMajorChange?.documentId && value.id === activeDocumentId && !value.deletedAt);
+  const version = item?.revisions.find(value => value.id === lastMajorChange?.versionId);
+  if (!version) { clearRecoveryNotice(); return; }
+  persist(); useDocumentVersion(item, version);
+});
+document.getElementById("dismissRecoveryNotice").addEventListener("click", clearRecoveryNotice);
+async function newLibraryDocument() { if(applicationView==='templates'&&!await templatesUI.mayLeave())return; const group=filingTools?.filters().group||""; replaceWithBlankLetter();if(group.startsWith("group:")){const active=documents.find(item=>item.id===activeDocumentId);active.filing.group=group.slice(6);saveDocumentLibrary();filingTools.refresh();} setApplicationView("editor"); setActiveStep("addresses"); elements.recipient.focus(); }
+document.getElementById("newDocument").addEventListener("click", newLibraryDocument);
+
+document.getElementById("toolbarPdf").addEventListener("click", savePdfDocument);
+document.getElementById("previewZoom").addEventListener("change", () => {
+  const area = elements.letterPage.closest(".preview-area");
+  area.scrollLeft = 0; area.scrollTop = 0;
+  updatePreviewZoomControls();
+  updateOverflowWarning();
+});
+document.getElementById("previewZoomOut").addEventListener("click", () => stepPreviewZoom(-1));
+document.getElementById("previewZoomIn").addEventListener("click", () => stepPreviewZoom(1));
+document.getElementById("toggleInspector").addEventListener("click", () => {
+  setInspectorVisible(document.body.classList.contains("inspector-hidden"));
+  updateOverflowWarning();
+});
+document.getElementById("exportWorkspace").addEventListener("click", async () => {
+  try {
+    await documentExtras?.whenIdle();
+    persist(); await appStorage.flush();
+    const archive = { kind: "din-brief-workspace", schemaVersion: 4, createdAt: new Date().toISOString(), documents, senderProfiles, recipients, snippets, personalWords, letterheads, assets:await assetStore.exportAssets(workspaceAssetRefs(documents,letterheads)) };
+    const blob=new Blob([JSON.stringify(archive,null,2)],{type:"application/json"});
+    if(blob.size>ARCHIVE_LIMIT)throw new Error("Die Sicherung ist größer als 128 MB. Bitte große Anlagendateien zusätzlich einzeln speichern.");
+    const saved = await downloadBlob(blob, `DIN-Brief-Studio-Sicherung-${toDateInputValue(new Date())}.json`);
+    elements.status.textContent = saved ? "Vollständige Sicherung gespeichert" : "Sicherung abgebrochen";
+  } catch (error) { showExportError(error, "Sicherung fehlgeschlagen"); }
+});
+document.getElementById("importWorkspace").addEventListener("change", async event => {
+  const file = event.target.files?.[0]; if (file) { if (file.size > ARCHIVE_LIMIT) elements.status.textContent = "Die Datei ist zu groß (maximal 128 MB)."; else await importWorkspaceText(await file.text()); } event.target.value = "";
+});
+document.getElementById("nativeOpen").addEventListener("click", async () => {
+  if (!globalThis.desktopBridge) return elements.loadProject.click();
+  try { const file = await desktopBridge.openFile(); if (file) await importWorkspaceText(file.text); } catch (error) { showExportError(error, "Öffnen fehlgeschlagen"); }
+});
+appStorage.subscribe(status => {
+  elements.status.textContent = status === "saved" ? "Lokal gespeichert" : status === "pending" ? "Wird lokal gespeichert …" : "Speichern fehlgeschlagen. Bitte unter „Meine Briefe“ alle Daten sichern.";
+  elements.status.dataset.saveState = status;
+});
+globalThis.studioFlush = async () => { await documentExtras?.whenIdle();persist();await appStorage.flush(); };
+globalThis.studioBeforeClose = async () => applicationView!=='templates'||await templatesUI.mayLeave();
+window.addEventListener('beforeunload',event=>{if(!globalThis.desktopBridge&&applicationView==='templates'&&templatesUI.dirty()){event.preventDefault();event.returnValue='';}});
+
+function assetExportOptions() { const owner=currentUserId;return {assetResolver:ref=>assetStore.get(ref.id,owner),imageResolver:ref=>assetStore.exportImage(ref,owner)}; }
+function syncAddressFields(){Object.assign(state,normalizeAddressFields(state));if(elements.senderWindowLine.value!==state.senderWindowLine)elements.senderWindowLine.value=state.senderWindowLine;setTextIfChanged(elements.previewSenderLine,state.senderWindowLine);}
+function hasCurrentDocumentContent(){return hasMeaningfulDraft(state)||hasMeaningfulFiling(documents.find(item=>item.id===activeDocumentId)?.filing);}
+async function pruneDocumentAssets() { await documentExtras?.whenIdle();persist();await appStorage.flush();if(!fileImportsInProgress&&!syncManager?.isBusy())await assetStore.prune(new Set([...workspaceAssetRefs(documents,letterheads),...(templatesUI?.draftAssetRefs()||[])].map(ref=>ref.id))); }
+function hasDocumentExtrasForOutput() {return Boolean(state.letterhead.enabled||state.signatureImage||(state.includeAttachmentFiles&&state.attachmentFiles.length));}
+async function openRenderedPdf(mode) {
+  const popup=globalThis.desktopBridge?null:window.open("","_blank");
+  try{
+    const {createPdfBlob}=await loadPdfExporter();const blob=await createPdfBlob(state,assetExportOptions());
+    if(globalThis.desktopBridge)await desktopBridge.previewPdf(new Uint8Array(await blob.arrayBuffer()));
+    else if(popup){const url=URL.createObjectURL(blob);popup.location.href=url;window.setTimeout(()=>URL.revokeObjectURL(url),300000);}
+    else throw new Error("Der Browser hat das Öffnen blockiert. Bitte die PDF speichern.");
+    elements.status.textContent=mode==="print"?"Fertige PDF geöffnet. Bitte im PDF-Programm Drucker und Seiten wählen.":"PDF-Vorschau geöffnet";
+  }catch(error){popup?.close();showExportError(error,mode==="print"?"Drucken konnte nicht vorbereitet werden":"Vorschau konnte nicht geöffnet werden");}
+}
+
+function syncEntities() {
+  return [
+    ...documents.map(data=>({kind:'document',data:{...data,letter:normalizeLetterData(data.id===activeDocumentId?state:data.letter),revisions:(data.revisions||[]).map(version=>({...version,letter:normalizeLetterData(version.letter)}))}})), ...senderProfiles.map(data=>({kind:'sender',data})),
+    ...recipients.map(data=>({kind:'recipient',data})), ...snippets.map(data=>({kind:'snippet',data})),
+    ...letterheads.map(data=>({kind:'letterhead',data})), {kind:'words',data:{id:'personal',words:personalWords}},
+  ];
+}
+
+async function prepareForCloudSync({resolving=false}={}) {
+  if(applicationView==='templates'&&(templatesUI.dirty()||templatesUI.isBusy()))throw new Error('Bitte die Vorlagenänderung zuerst speichern oder verwerfen.');
+  const busyDialog=document.querySelector('#addressDialog[open],#addressBuilderDialog[open],#detailsDialog[open],#assistantDialog[open],#historyDialog[open],#filingDialog[open],#confirmDialog[open]');
+  if(busyDialog||(!resolving&&document.getElementById('syncConflictDialog').open))throw Object.assign(new Error('Bitte die Bearbeitung im geöffneten Fenster zuerst abschließen.'),{code:'sync/busy'});
+  await globalThis.studioFlush();
+}
+
+async function applySyncedEntity(kind,data,id) {
+  if(kind==='document') {
+    const previousActiveId=activeDocumentId;
+    const existing=documents.find(item=>item.id===id);
+    if(data)documents=[...documents.filter(item=>item.id!==id),structuredClone(data)];
+    else if(existing)moveToTrash(existing);
+    let active=documents.find(item=>item.id===activeDocumentId&&!item.deletedAt);
+    if(!active){active=documents.find(item=>!item.deletedAt)||createDocument(structuredClone(initialData),'Neuer Brief');if(!documents.includes(active))documents.push(active);activeDocumentId=active.id;}
+    if(id===previousActiveId||activeDocumentId!==previousActiveId){
+      state=normalizeLetterData(active.letter);historySessionDocumentId='';textEditors?.resetHistory();addressTools?.reset();documentExtras?.reset();hydrateForm();
+    }
+    saveDocumentLibrary();updateDocumentTitle();render();renderDocumentLibrary();
+  }else {
+    const replace=list=>data?[...list.filter(item=>item.id!==id),structuredClone(data)]:list.filter(item=>item.id!==id);
+    if(kind==='sender'){senderProfiles=replace(senderProfiles);saveCollection(SENDER_PROFILES_KEY,senderProfiles);}
+    if(kind==='recipient'){recipients=replace(recipients);saveCollection(RECIPIENTS_KEY,recipients);}
+    if(kind==='snippet'){snippets=replace(snippets);saveCollection(SNIPPETS_KEY,snippets);}
+    if(kind==='letterhead'){letterheads=replace(letterheads);saveCollection(LETTERHEADS_KEY,letterheads);}
+    if(kind==='words'){personalWords=data?.words||[];saveCollection(PERSONAL_WORDS_KEY,personalWords);spellingTools?.setPersonalWords(personalWords);}
+    hydrateCollections();render();
+  }
+  await appStorage.flush();
+}
+
+async function copySyncedConflict(kind,data,originalId,copyId=crypto.randomUUID()) {
+  const copy=structuredClone(data);copy.id=copyId;
+  if(kind==='document'){copy.title=(copy.title+' – andere Fassung').slice(0,120);copy.createdAt=new Date().toISOString();}
+  else copy.name=(copy.name+' – andere Fassung').slice(0,240);
+  await applySyncedEntity(kind,copy,copy.id);return copy.id;
+}
+
+async function chooseSyncedConflict(kind,id,otherId,remoteDeleted) {
+  if(remoteDeleted){await applySyncedEntity(kind,null,id);return;}
+  const entries=syncEntities(),other=entries.find(item=>item.kind===kind&&item.data.id===otherId)?.data;
+  if(!other)throw new Error('Die andere Fassung wurde inzwischen entfernt. Bitte erneut abgleichen.');
+  const local=entries.find(item=>item.kind===kind&&item.data.id===id)?.data;
+  const replacement={...structuredClone(other),id};
+  if(kind==='document')replacement.title=local?.title||other.title.replace(/ – andere Fassung$/,'');
+  else replacement.name=local?.name||other.name.replace(/ – andere Fassung$/,'');
+  if(local){const kept={...structuredClone(local),id:otherId};if(kind==='document')kept.title=(local.title+' – lokale Fassung').slice(0,120);else kept.name=(local.name+' – lokale Fassung').slice(0,240);await applySyncedEntity(kind,kept,otherId);}
+  await applySyncedEntity(kind,replacement,id);
+}
+
+function openSyncConflict(key,entry) {
+  selectedSyncConflict=key;
+  const entries=syncEntities(),local=entries.find(item=>item.kind===entry.kind&&item.data.id===entry.id)?.data,other=entries.find(item=>item.kind===entry.kind&&item.data.id===entry.conflict.otherId)?.data;
+  const describe=data=>{
+    if(!data)return 'Auf diesem PC entfernt.';
+    if(entry.kind==='document'){
+      const letter=normalizeLetterData(data.letter),f=normalizeFiling(data.filing);
+      return [data.title,['Absender',letter.senderName,letter.senderStreet,letter.senderCity,letter.senderCountry,letter.senderContact].filter(Boolean).join('\n'),`Absenderzeile: ${letter.senderWindowLine}`,`Empfänger:\n${letter.recipient}`,`Betreff: ${letter.subject}`,letter.date?`Datum: ${formatDate(letter.date)}`:'',letter.salutation,letter.bodyText,letter.closing,`Schrift: ${letter.bodyFont==='serif'?'Source Serif 4':'Source Sans 3'}, ${letter.bodyFontSize} Punkt`,letter.attachments?`Anlagenliste:\n${letter.attachments}`:'',letter.attachmentFiles.length?`Dateien: ${letter.attachmentFiles.map(ref=>ref.name).join(', ')}`:'',letter.letterhead.enabled?`Briefkopf: ${letter.letterhead.title}\n${letter.letterhead.footer}`:'',letter.signatureImage?`Unterschrift als Bild: ${letter.signatureImage.name}`:'',`Gruppe: ${f.group||'Ohne Gruppe'}\nStand: ${FILING_STATUSES[f.status]}`,f.reminderDate?`Erinnerung: ${formatDate(f.reminderDate)}\n${f.reminderNote}`:''].filter(Boolean).join('\n\n');
+    }
+    if(entry.kind==='letterhead')return [data.name,data.letterhead.title,data.letterhead.subtitle,data.letterhead.contact,data.letterhead.footer,data.letterhead.logo?`Logo: ${data.letterhead.logo.name}`:''].filter(Boolean).join('\n\n');
+    const labels={name:'Name in der Auswahl',senderName:'Name des Absenders',senderStreet:'Straße oder Postfach',senderCity:'Postleitzahl und Ort',senderCountry:'Land',senderContact:'Kontakt',senderWindowLine:'Absenderzeile',recipient:'Empfängeranschrift',customerId:'Kundennummer',contractId:'Vertragsnummer',text:'Text'};
+    return Object.entries(labels).filter(([name])=>data[name]).map(([name,label])=>`${label}: ${data[name]}`).join('\n\n');
+  };
+  document.getElementById('syncConflictName').textContent=entry.conflict.title||'Unterschiedliche Fassungen';
+  document.getElementById('syncLocalPreview').textContent=describe(local);
+  document.getElementById('syncOtherPreview').textContent=entry.conflict.remoteDeleted?'Auf dem anderen PC entfernt.':describe(other);
+  document.getElementById('syncKeepBoth').hidden=Boolean(entry.conflict.remoteDeleted||entry.conflict.localDeleted);
+  document.getElementById('syncConflictDialog').showModal();
+}
+
+async function copyWorkspaceToScope(from,to) {
+  fileImportsInProgress++;
+  const resumeOwner=cloudAuth.currentUser?.uid;
+  try{
+  await syncManager.pauseForAccountChange();
+  await globalThis.studioFlush();
+  const read=(key,fallback,scope)=>{try{return JSON.parse(appStorage.getItem(accountStorageKey(key,scope))||JSON.stringify(fallback));}catch{return structuredClone(fallback);}};
+  const sourceDocuments=readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,from))).filter(item=>hasMeaningfulDraft(item.letter)||hasMeaningfulFiling(item.filing)||item.revisions.length||item.deletedAt||letterAssetRefs(item.letter).length||item.letter.letterhead?.enabled),sourceHeads=normalizeLetterheads(read(LETTERHEADS_KEY,[],from));
+  for(const ref of workspaceAssetRefs(sourceDocuments,sourceHeads))await assetStore.put(await assetStore.get(ref.id,from),to);
+  const targetDocuments=readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,to)));targetDocuments.push(...sourceDocuments.map(item=>importDocument(item)));
+  appStorage.setItem(accountStorageKey(LIBRARY_KEY,to),JSON.stringify(targetDocuments));
+  const addCopies=(key,source)=>{
+    const target=read(key,[],to);
+    for(const value of source){const plain=item=>{const copy={...item};delete copy.id;return canonicalJson(copy);};if(!target.some(item=>plain(item)===plain(value)))target.push({...structuredClone(value),id:crypto.randomUUID()});}
+    appStorage.setItem(accountStorageKey(key,to),JSON.stringify(target));return target;
+  };
+  const senders=addCopies(SENDER_PROFILES_KEY,read(SENDER_PROFILES_KEY,[],from)),receivers=addCopies(RECIPIENTS_KEY,read(RECIPIENTS_KEY,[],from)),texts=addCopies(SNIPPETS_KEY,read(SNIPPETS_KEY,[],from)),heads=addCopies(LETTERHEADS_KEY,sourceHeads);
+  const words=[...new Set([...read(PERSONAL_WORDS_KEY,[],to),...read(PERSONAL_WORDS_KEY,[],from)])];appStorage.setItem(accountStorageKey(PERSONAL_WORDS_KEY,to),JSON.stringify(words));
+  if(to===currentUserId){documents=targetDocuments;senderProfiles=senders;recipients=receivers;snippets=texts;letterheads=heads;personalWords=words;spellingTools?.setPersonalWords(words);hydrateCollections();render();syncManager.observe();}
+  await appStorage.flush();
+  }finally{fileImportsInProgress--;if(resumeOwner===cloudAuth.currentUser?.uid)syncManager.setAccount(resumeOwner);}
 }
 
 function splitLines(value) {

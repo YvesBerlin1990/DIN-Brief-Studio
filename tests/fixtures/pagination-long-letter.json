@@ -1,0 +1,308 @@
+{
+  "layoutMode": "formB",
+  "template": "frei",
+  "showMarks": true,
+  "showPunch": true,
+  "senderProfileName": "",
+  "senderName": "Lena Winter",
+  "senderWindowLine": "Lena Winter · Ahornweg 12 · 12345 Musterstadt",
+  "senderStreet": "Ahornweg 12",
+  "senderCity": "12345 Musterstadt",
+  "senderContact": "",
+  "recipientEntryName": "",
+  "recipient": "Hausverwaltung Beispielhof\nTechnische Betreuung\nFrau Johanna Krämer\nRosenweg 8\n12345 Musterstadt",
+  "customerId": "",
+  "contractId": "",
+  "theirReference": "HW-2026-811",
+  "ourReference": "",
+  "attachments": "",
+  "attachmentFiles": [],
+  "includeAttachmentFiles": true,
+  "letterhead": {
+    "enabled": true,
+    "title": "Lena Winter",
+    "subtitle": "Persönliche Korrespondenz",
+    "contact": "lena.winter@example.invalid",
+    "footer": "Lena Winter · Ahornweg 12 · 12345 Musterstadt\nFiktives Beispiel für die Programmprüfung",
+    "logo": null
+  },
+  "signatureImage": null,
+  "signatureWidthMm": 45,
+  "senderWindowMode": "auto",
+  "senderCountry": "",
+  "recipientAddressKind": "free",
+  "place": "Musterstadt",
+  "date": "2026-11-09",
+  "verticalSpacing": {
+    "dateSubject": 8.46,
+    "subjectSalutation": 8,
+    "salutationBody": 4.2,
+    "bodyClosing": 11.2,
+    "closingSignature": 22
+  },
+  "subject": "Ausführliche Dokumentation der wiederkehrenden Heizungsstörungen und der bisherigen Terminabsprachen für die Wohnung im Ahornweg 12, zweite Etage links, im Zeitraum vom 1. bis 9. November 2026",
+  "salutation": "Sehr geehrte Damen und Herren,",
+  "bodyText": "mit diesem Schreiben fasse ich meine Beobachtungen zur Heizung in meiner Wohnung zusammen. Mir ist wichtig, dass die technische Betreuung einen vollständigen Überblick erhält und ein passender Termin vereinbart werden kann. Die Angaben beruhen auf meinen eigenen Notizen. Sämtliche Namen, Anschriften und Ereignisse in diesem Beispiel sind erfunden.\n\n\n\nAm Sonntag, 1. November, bemerkte ich erstmals, dass das Wohnzimmer trotz geöffnetem Thermostat deutlich kühler blieb als die übrigen Räume. Ich kontrollierte zunächst, ob das Fenster richtig geschlossen war und ob Möbel den Heizkörper verdeckten. Beides war nicht der Fall. Der Heizkörper im Schlafzimmer war zu diesem Zeitpunkt gleichmäßig warm.\n\n\n\nAm folgenden Morgen prüfte ich die Temperatur erneut. Im Wohnzimmer zeigte das Thermometer 17 Grad Celsius an. Ich ließ die Tür zum Flur geschlossen, um die Beobachtung möglichst nachvollziehbar zu halten. Gegen Mittag fühlte sich die obere Hälfte des Heizkörpers etwas wärmer an; der untere Bereich blieb weiterhin kalt.\n\n\n\nAm Dienstag rief ich bei der Hausverwaltung an. Die Mitarbeiterin nahm meine Meldung auf und bat mich, die weiteren Beobachtungen zu notieren. Einen festen Reparaturtermin konnte sie mir noch nicht nennen. Ich wies darauf hin, dass ich werktags nachmittags zu Hause bin und einen Besuch ab 16 Uhr gut ermöglichen kann.\n\n\n\nAm Mittwoch war im Heizkörper ein leises Gluckern zu hören. Da ich keine Arbeiten an der Anlage vornehmen wollte, habe ich den Zustand lediglich festgehalten. Das Thermostat ließ sich normal drehen und war äußerlich unbeschädigt. An den Anschlüssen konnte ich weder Tropfen noch feuchte Stellen erkennen.\n\n\n\nAm Donnerstag erhielt ich einen Rückruf mit dem Vorschlag eines Termins am Vormittag. Diesen Termin konnte ich wegen einer bereits vereinbarten privaten Verpflichtung nicht wahrnehmen. Ich schlug daraufhin zwei Nachmittage als Alternative vor. Eine Bestätigung für einen dieser Vorschläge habe ich bislang nicht erhalten.\n\n\n\nAm Freitag verglich ich die Situation noch einmal mit den anderen Zimmern. In Küche und Schlafzimmer war die übliche Wärme vorhanden. Im Wohnzimmer blieb es auch nach mehreren Stunden kühler. Ich habe die Beobachtungen aufgeschrieben, damit bei der Besichtigung keine Einzelheit vergessen wird und Rückfragen leichter beantwortet werden können.\n\n\n\nAm Wochenende nutzte ich das Wohnzimmer nur für kurze Zeit. Die Pflanzen stehen weiterhin an ihrem gewohnten Platz, und der Heizkörper ist frei zugänglich. Für eine Besichtigung können die Möbel ohne großen Aufwand zur Seite gerückt werden. Der Zugang zur Wohnung ist über das Treppenhaus möglich; eine gesonderte Schlüsselabgabe ist nicht vereinbart.\n\n\n\nBitte prüfen Sie auch, ob weitere Wohnungen im Haus betroffen sind. Ein gemeinsamer Termin könnte unnötige zusätzliche Besuche vermeiden. Falls Angaben zur Heizungsanlage oder zum letzten Wartungstermin benötigt werden, müssten diese nach meiner Einschätzung in den Unterlagen der Hausverwaltung vorhanden sein. Ich selbst verfüge darüber nicht.\n\n\n\nFür die weitere Abstimmung wünsche ich mir eine kurze Nachricht mit dem Namen der ausführenden Firma und einem möglichst eingegrenzten Zeitfenster. Falls sich ein vereinbarter Termin verschiebt, bitte ich um eine rechtzeitige Mitteilung. So kann ich meine übrigen Termine besser planen und sicherstellen, dass jemand die Tür öffnet.\n\n\n\nDie folgenden Übersichten bündeln die wichtigsten Beobachtungen und die noch offenen Fragen. Bitte verstehen Sie die Zeitangaben als persönliche Aufzeichnungen und nicht als technische Messreihe. Eine Beurteilung der Ursache soll durch die zuständige Fachkraft erfolgen. Für ergänzende Rückfragen bin ich unter der im Briefkopf genannten Adresse erreichbar.\n\n• Wohnzimmer: Heizkörper bleibt über längere Zeit kalt.\n• Schlafzimmer und Küche: Wärmeversorgung unauffällig.\n• Keine sichtbare Feuchtigkeit an den Anschlüssen.\n1. Bitte einen Besichtigungstermin ab 16 Uhr abstimmen.\n2. Die vermutete Ursache nach der Prüfung kurz erläutern.\n3. Weitere Schritte und einen möglichen Reparaturtermin mitteilen.\n\nVielen Dank für die sorgfältige Prüfung meiner Angaben. Ich freue mich auf eine Rückmeldung und eine gemeinsame Lösung, damit das Wohnzimmer wieder zuverlässig genutzt werden kann.",
+  "bodyDocument": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "mit",
+            "marks": [
+              {
+                "type": "strong"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": " diesem Schreiben fasse ich meine Beobachtungen zur Heizung in meiner Wohnung zusammen. Mir ist wichtig, dass die technische Betreuung einen vollständigen Überblick erhält und ein passender Termin vereinbart werden kann. Die Angaben beruhen auf meinen eigenen Notizen. Sämtliche Namen, Anschriften und Ereignisse in diesem Beispiel sind erfunden."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Am Sonntag, 1. November, bemerkte ich erstmals, dass das Wohnzimmer trotz geöffnetem Thermostat deutlich kühler blieb als die übrigen Räume. Ich kontrollierte zunächst, ob das Fenster richtig geschlossen war und ob Möbel den Heizkörper verdeckten. Beides war nicht der Fall. Der Heizkörper im Schlafzimmer war zu diesem Zeitpunkt gleichmäßig warm."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Am folgenden Morgen prüfte ich die Temperatur erneut. Im Wohnzimmer zeigte das Thermometer 17 Grad Celsius an. Ich ließ die Tür zum Flur geschlossen, um die Beobachtung möglichst nachvollziehbar zu halten. Gegen Mittag fühlte sich die obere Hälfte des Heizkörpers etwas wärmer an; der untere Bereich blieb weiterhin kalt."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Am Dienstag rief ich bei der Hausverwaltung an. Die Mitarbeiterin nahm meine Meldung auf und bat mich, die weiteren Beobachtungen zu notieren. Einen festen Reparaturtermin konnte sie mir noch nicht nennen. Ich wies darauf hin, dass ich werktags nachmittags zu Hause bin und einen Besuch ab 16 Uhr gut ermöglichen kann."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Am Mittwoch war im Heizkörper ein leises Gluckern zu hören. Da ich keine Arbeiten an der Anlage vornehmen wollte, habe ich den Zustand lediglich festgehalten. Das Thermostat ließ sich normal drehen und war äußerlich unbeschädigt. An den Anschlüssen konnte ich weder Tropfen noch feuchte Stellen erkennen."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Am Donnerstag erhielt ich einen Rückruf mit dem Vorschlag eines Termins am Vormittag. Diesen Termin konnte ich wegen einer bereits vereinbarten privaten Verpflichtung nicht wahrnehmen. Ich schlug daraufhin zwei Nachmittage als Alternative vor. Eine Bestätigung für einen dieser Vorschläge habe ich bislang nicht erhalten."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Am Freitag verglich ich die Situation noch einmal mit den anderen Zimmern. In Küche und Schlafzimmer war die übliche Wärme vorhanden. Im Wohnzimmer blieb es auch nach mehreren Stunden kühler. Ich habe die Beobachtungen aufgeschrieben, damit bei der Besichtigung keine Einzelheit vergessen wird und Rückfragen leichter beantwortet werden können."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Am Wochenende nutzte ich das Wohnzimmer nur für kurze Zeit. Die Pflanzen stehen weiterhin an ihrem gewohnten Platz, und der Heizkörper ist frei zugänglich. Für eine Besichtigung können die Möbel ohne großen Aufwand zur Seite gerückt werden. Der Zugang zur Wohnung ist über das Treppenhaus möglich; eine gesonderte Schlüsselabgabe ist nicht vereinbart."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Bitte prüfen Sie auch, ob weitere Wohnungen im Haus betroffen sind. Ein gemeinsamer Termin könnte unnötige zusätzliche Besuche vermeiden. Falls Angaben zur Heizungsanlage oder zum letzten Wartungstermin benötigt werden, müssten diese nach meiner Einschätzung in den Unterlagen der Hausverwaltung vorhanden sein. Ich selbst verfüge darüber nicht."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Für die weitere Abstimmung wünsche ich mir eine kurze Nachricht mit dem Namen der ausführenden Firma und einem möglichst eingegrenzten Zeitfenster. Falls sich ein vereinbarter Termin verschiebt, bitte ich um eine rechtzeitige Mitteilung. So kann ich meine übrigen Termine besser planen und sicherstellen, dass jemand die Tür öffnet."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": []
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Die folgenden Übersichten bündeln die wichtigsten Beobachtungen und die noch offenen Fragen. Bitte verstehen Sie die Zeitangaben als persönliche Aufzeichnungen und nicht als technische Messreihe. Eine Beurteilung der Ursache soll durch die zuständige Fachkraft erfolgen. Für ergänzende Rückfragen bin ich unter der im Briefkopf genannten Adresse erreichbar."
+          }
+        ]
+      },
+      {
+        "type": "bullet_list",
+        "content": [
+          {
+            "type": "list_item",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Wohnzimmer: Heizkörper bleibt über längere Zeit kalt."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "list_item",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Schlafzimmer und Küche: Wärmeversorgung unauffällig."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "list_item",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Keine sichtbare Feuchtigkeit an den Anschlüssen."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ordered_list",
+        "attrs": {
+          "order": 1
+        },
+        "content": [
+          {
+            "type": "list_item",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bitte einen Besichtigungstermin ab 16 Uhr abstimmen."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "list_item",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Die vermutete Ursache nach der Prüfung kurz erläutern."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "list_item",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Weitere Schritte und einen möglichen Reparaturtermin mitteilen."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Vielen Dank für die sorgfältige Prüfung meiner Angaben. Ich freue mich auf eine Rückmeldung und eine gemeinsame Lösung, damit das Wohnzimmer wieder zuverlässig genutzt werden kann."
+          }
+        ]
+      }
+    ]
+  },
+  "bodyFont": "sans",
+  "bodyFontSize": "14",
+  "closing": "Mit freundlichen Grüßen"
+}

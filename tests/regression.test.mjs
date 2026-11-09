@@ -30,6 +30,7 @@ const projectRoot = resolve(".");
 const publicDir = resolve(projectRoot, "public");
 const source = {
   app: await readFile(resolve(publicDir, "app.js"), "utf8"),
+  templatesUi: await readFile(resolve(publicDir, "templates-ui.js"), "utf8"),
   authClient: await readFile(resolve(publicDir, "auth-client.js"), "utf8"),
   authUi: await readFile(resolve(publicDir, "auth-ui.js"), "utf8"),
   css: await readFile(resolve(publicDir, "styles.css"), "utf8"),
@@ -205,7 +206,7 @@ test("PDF export embeds Unicode fonts and refuses unsupported glyphs instead of 
   });
   const artifact = await createPdfArtifact(unicodeState, { PDFDocument, rgb, fontkit, fontBytes });
   assert.ok(artifact.diagnostics.commands.some((command) => command.text.includes("Привет")));
-  assert.match(source.pdf, /embedFont\(fontBytes\.regular, \{ subset: false \}\)/);
+  assert.match(source.pdf, /embedLetterFont\(pdfDocument, fontBytes\.regular\)/);
   assert.doesNotMatch(source.pdf, /winAnsiBytes/);
 
   await assert.rejects(
@@ -280,7 +281,7 @@ test("account storage isolates users and migrates legacy data only once", () => 
   assert.match(source.app, /loadAccountData\(user\.uid\)/);
 });
 
-test("assistant is offered after login and covers six guided steps before applying", () => {
+test("assistant remains available and covers six guided steps before applying", () => {
   assert.match(source.html, /id="startDialog"[^>]+aria-labelledby="startDialogTitle"/);
   assert.match(source.html, />Neuen Brief mit Assistent</);
   assert.match(source.html, />Neuen Brief selbst bearbeiten</);
@@ -288,9 +289,9 @@ test("assistant is offered after login and covers six guided steps before applyi
   assert.equal((source.html.match(/data-assistant-step="/g) || []).length, 6);
   assert.match(source.html, /id="assistantSituation"[^>]*required/);
   assert.match(source.html, /id="assistantRequest"[^>]*required/);
-  assert.match(source.app, /window\.setTimeout\(openStartChoice, 0\)/);
+  assert.match(source.html, /id="libraryPage"/);
   assert.match(source.app, /setActiveStep\("letter"\)/);
-  assert.match(source.app, /Assistenten-Entwurf übernommen/);
+  assert.match(source.app, /Dein Brief ist vorbereitet/);
   assert.match(source.ui2026, /\.start-dialog\s*\{[^}]*height: fit-content;[^}]*max-height: calc\(100dvh - 32px\);[^}]*margin: auto;/);
   assert.match(source.ui2026, /\.start-dialog-shell\s*\{[^}]*align-content: start;[^}]*min-height: 0;[^}]*overflow-y: auto;/);
   assert.match(source.ui2026, /\.start-option\s*\{[^}]*min-height: 70px;[^}]*padding: 11px 14px;/);
@@ -317,19 +318,19 @@ test("assistant is offered after login and covers six guided steps before applyi
 });
 
 test("dialogs are named and destructive actions use an accessible confirmation dialog", () => {
-  for (const id of ["fileDialog", "addressDialog", "writingDialog", "detailsDialog"]) {
+  for (const id of ["fileDialog", "addressDialog", "detailsDialog"]) {
     assert.match(source.html, new RegExp(`id="${id}"[^>]+aria-labelledby="`));
   }
   assert.match(source.html, /id="confirmDialog"[^>]+aria-labelledby="confirmDialogTitle"/);
   assert.match(source.app, /await requestConfirmation\(\{/);
-  assert.match(source.app, /Profil löschen/);
+  assert.match(source.app, /Absender löschen/);
   assert.match(source.app, /Empfänger löschen/);
-  assert.match(source.app, /Baustein löschen/);
-  assert.match(source.app, /Brief leeren/);
+  assert.match(source.templatesUi, /Textbaustein löschen/);
+  assert.match(source.app, /Neuen Brief beginnen/);
   assert.match(source.html, /id="fileDialog" class="studio-dialog file-dialog"/);
-  assert.match(source.html, />Datei und Konto</);
-  assert.match(source.html, />Briefdatei laden</);
-  assert.match(source.html, />\s*Brief leeren\s*</);
+  assert.match(source.html, />Speichern und öffnen</);
+  assert.match(source.html, />Briefdatei öffnen</);
+  assert.match(source.html, />\s*Neuen Brief beginnen\s*</);
   assert.match(
     source.ui2026,
     /\.file-dialog\s*\{[^}]*height: fit-content;[^}]*max-height: calc\(100dvh - 32px\);[^}]*margin: auto;[^}]*overflow: hidden;/,
@@ -343,8 +344,8 @@ test("dialogs are named and destructive actions use an accessible confirmation d
     source.ui2026,
     /@media \(max-width: 700px\)[\s\S]*\.file-dialog\s*\{[^}]*width: calc\(100vw - 16px\);[^}]*height: fit-content;[^}]*max-height: calc\(100dvh - 16px\);[^}]*margin: auto;/,
   );
-  assert.match(source.html, /id="detailsForm"[\s\S]*id="cancelDetails"[\s\S]*>Zurück</);
-  assert.match(source.html, /id="saveDetails"[^>]*type="submit"[\s\S]*>Speichern</);
+  assert.match(source.html, /id="detailsForm"[\s\S]*id="cancelDetails"[\s\S]*>Änderungen verwerfen</);
+  assert.match(source.html, /id="saveDetails"[^>]*type="submit"[\s\S]*>Änderungen speichern</);
   assert.match(source.app, /detailsDraftSnapshot = structuredClone\(state\)/);
   assert.match(source.app, /function saveDetailsEditing\(event\)/);
   assert.match(source.app, /function cancelDetailsEditing\(\)/);
@@ -358,16 +359,13 @@ test("dialogs are named and destructive actions use an accessible confirmation d
 test("live review checks actual fit, dates, placeholders and page count before export", () => {
   assert.match(source.app, /previewRecipient\.scrollHeight <= elements\.previewRecipient\.clientHeight/);
   assert.match(source.app, /findUnresolvedPlaceholders\(state\)/);
-  assert.match(source.app, /estimateFlowPageCount\(state\)/);
+  assert.match(source.app, /const pageCount = currentPreviewPageCount/);
   assert.match(source.app, /button\.disabled = exportBlocked/);
   assert.match(source.app, /if \(!ensureExportReady\(\)\) return/);
   assert.match(source.app, /const \{ createPdfBlob \} = await loadPdfExporter\(\)/);
-  assert.match(source.app, /await createPdfBlob\(state\)/);
+  assert.match(source.app, /await createPdfBlob\(state,assetExportOptions\(\)\)/);
   assert.match(source.app, /Fensterprüfung nicht möglich – Empfängeradresse fehlt/);
-  assert.match(source.app, /shortLabel:[\s\S]*Fenster passt[\s\S]*Nicht fürs Fenster[\s\S]*Anschrift zu lang/);
-  assert.match(source.app, /previewEnvelopeStatus\.title = envelopeCheck\?\.label/);
-  assert.match(source.app, /function updateLayoutStatus\(\)/);
-  assert.match(source.html, /id="previewLayoutStatus"[\s\S]*layout-signal-text">Form B/);
+  assert.match(source.app, /shortLabel:[\s\S]*Für Fensterumschlag[\s\S]*Für Umschlag ohne Fenster[\s\S]*Empfängeradresse zu lang/);
   assert.doesNotMatch(source.html, /seal-mark/);
   assert.match(source.css, /\.recipient\s*\{[\s\S]*position: absolute;[\s\S]*top: 17\.7mm;[\s\S]*height: 27\.3mm;/);
 });
@@ -418,7 +416,7 @@ test("PWA caches a complete local app shell while leaving authentication online"
   assert.match(source.serviceWorker, /networkFirstAsset\(request\)/);
   assert.match(source.pwaBootstrap, /updateViaCache: "none"/);
   assert.doesNotMatch(source.serviceWorker, /www\.gstatic\.com/);
-  assert.match(source.app, /Offline – Bearbeiten möglich/);
+  assert.match(source.app, /Du kannst deine Briefe weiter bearbeiten und speichern/);
 });
 
 test("login is locally bootstrapped, never submits natively and keeps useful error messages", () => {
@@ -437,7 +435,7 @@ test("login is locally bootstrapped, never submits natively and keeps useful err
 
 test("2026 interface keeps one calm design language across login, registration, workspace and assistant", () => {
   assert.match(source.html, /class="auth-layout"/);
-  assert.match(source.html, /ui-2026\.css\?v=2026-07-24-15/);
+  assert.match(source.html, /ui-2026\.css\?v=2026-11-09-14/);
   assert.match(
     source.ui2026,
     /\.letter-page \.address-window > \.recipient\s*\{[\s\S]*top: 17\.7mm;[\s\S]*height: 27\.3mm;/,
@@ -451,7 +449,7 @@ test("2026 interface keeps one calm design language across login, registration, 
   assert.match(source.ui2026, /#bodyText\s*\{[\s\S]*field-sizing: content;/);
   assert.match(source.html, /<details class="spacing-editor">/);
   assert.match(source.html, /id="reviewDetails"/);
-  assert.match(source.app, /reviewDetails\.dataset\.autoOpened/);
+  assert.match(source.html, /id="reviewIssues"/);
   assert.match(source.app, /setAttribute\("aria-current", "step"\)/);
   assert.match(source.authUi, /classList\.toggle\("auth-register", isRegister\)/);
   assert.match(source.authUi, /login:\s*\{[\s\S]*title: "Willkommen zurück"/);
@@ -474,7 +472,8 @@ test("hosting security headers and CSP work without inline scripts", () => {
   assert.equal(globalHeaders["X-Content-Type-Options"], "nosniff");
   assert.equal(globalHeaders["Referrer-Policy"], "strict-origin-when-cross-origin");
   assert.equal(globalHeaders["Permissions-Policy"], "camera=(), microphone=(), geolocation=()");
-  assert.match(globalHeaders["Content-Security-Policy"], /script-src 'self';/);
+  assert.match(globalHeaders["Content-Security-Policy"], /script-src 'self' 'wasm-unsafe-eval';/);
+  assert.doesNotMatch(globalHeaders["Content-Security-Policy"], /'unsafe-eval'/);
   assert.doesNotMatch(globalHeaders["Content-Security-Policy"], /www\.gstatic\.com/);
   assert.match(globalHeaders["Content-Security-Policy"], /frame-ancestors 'none'/);
   assert.doesNotMatch(source.html, /<script(?![^>]*\bsrc=)[^>]*>/i);
@@ -489,14 +488,14 @@ test("startup defers export libraries and coalesces autosave and preview work", 
   assert.match(source.app, /import\(`\.\/pdf-export\.js\?v=\$\{ASSET_VERSION\}`\)/);
   assert.match(source.app, /function schedulePersist\(\)[\s\S]*AUTOSAVE_DELAY_MS/);
   assert.match(source.app, /function scheduleRender\(\)[\s\S]*requestAnimationFrame/);
-  assert.match(source.app, /function updateOverflowWarning\(\)[\s\S]*cancelAnimationFrame\(overflowFrameId\)/);
+  assert.match(source.app, /function updateOverflowWarning\(\)[\s\S]*paginatedPreview\?\.schedule\(\)/);
   assert.match(source.pwaBootstrap, /requestIdleCallback\(registerServiceWorker, \{ timeout: 2500 \}\)/);
 });
 
 test("project import is size-limited and normalized before state changes", () => {
-  assert.match(source.app, /file\.size > 2 \* 1024 \* 1024/);
+  assert.match(source.app, /file\.size>ARCHIVE_LIMIT/);
   assert.match(source.app, /parsed\.schemaVersion && parsed\.schemaVersion !== 1/);
-  assert.match(source.app, /Object\.assign\(state, normalizeLetterData\(letter\)\)/);
+  assert.match(source.app, /const letter=normalizeLetterData\(parsed\.letter\|\|parsed\)/);
   assert.match(source.app, /if \(!isValidIsoDate\(normalized\.date\)\)/);
 });
 

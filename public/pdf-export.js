@@ -1,8 +1,12 @@
+import { normalizeAddressFields, effectiveSenderLine, senderInformationLines, letterInformationRows } from './address-tools.js';
 import {
   FORM_LAYOUTS,
+  normalizeVerticalSpacing,
+  standardVerticalSpacing,
   PAGE_GEOMETRY,
   fitAddressBlock,
   fitSingleLine,
+  fitInformationBlock,
   isValidIsoDate,
   mmToPt,
   ptToMm,
@@ -10,6 +14,11 @@ import {
   splitParagraphs,
   wrapText,
 } from "./letter-layout.js";
+import { normalizeTypography, normalizeBodyDocument, bodyBlocks, fontStyleKey } from "./letter-text.js";
+import { loadTextFontBytes } from "./text-fonts.js";
+import { normalizeDocumentExtras, letterheadLayout, signatureLayout, fitImage, sniffAssetType } from "./document-assets.js";
+
+import { paginateLetter } from './letter-pagination.js';
 
 const pdfMimeType = "application/pdf";
 const a4SizePt = [mmToPt(PAGE_GEOMETRY.widthMm), mmToPt(PAGE_GEOMETRY.heightMm)];
@@ -24,6 +33,17 @@ const spacingLimits = {
 
 let browserFontBytesPromise;
 let libraryPromise;
+const pageFontKeys = new WeakMap();
+
+function embedLetterFont(document, bytes) {
+  // Optional ligatures can lack a reliable Unicode mapping in a full font.
+  // Keep letters separate for copying, searching and preview measurements.
+  // Fontkit mutates the features object, so each font gets its own options.
+  return document.embedFont(bytes, {
+    subset: false,
+    features: { liga: false, clig: false, dlig: false, hlig: false },
+  });
+}
 
 export class PdfLayoutError extends Error {
   constructor(message, code = "pdf-layout") {
@@ -55,155 +75,119 @@ export async function createPdfArtifact(letterState, options = {}) {
   pdfDocument.setProducer("DIN-Brief Studio");
 
   const fonts = {
-    regular: await pdfDocument.embedFont(fontBytes.regular, { subset: false }),
-    semibold: await pdfDocument.embedFont(fontBytes.semibold, { subset: false }),
+    regular: await embedLetterFont(pdfDocument, fontBytes.regular),
+    semibold: await embedLetterFont(pdfDocument, fontBytes.semibold),
   };
-  assertSupportedCharacters(state, fonts);
+  const typography = normalizeTypography(state);
+  const textFontBytes = typography.font === "sans" ? fontBytes : options.textFontBytes || await loadTextFontBytes(typography.font);
+  const textFonts = typography.font === "sans" ? { ...fonts } : {
+    regular: await embedLetterFont(pdfDocument, textFontBytes.regular),
+    semibold: await embedLetterFont(pdfDocument, textFontBytes.semibold),
+  };
+  const usedStyles = new Set(bodyBlocks(state.bodyDocument).flatMap(block => block.runs.map(fontStyleKey)));
+  for (const style of ["italic", "bolditalic"]) if (usedStyles.has(style)||options.layoutOnly) {
+    if (!textFontBytes[style]) throw new PdfLayoutError("Die kursive Briefschrift ist nicht verfügbar.", "font-load");
+    textFonts[style] = await embedLetterFont(pdfDocument, textFontBytes[style]);
+  }
+  const widths=new Map();
+  const measure=(text,size,run)=>{const key=`${fontStyleKey(run)}:${size}:${text}`;if(!widths.has(key))widths.set(key,(textFonts[fontStyleKey(run)]||textFonts.regular).widthOfTextAtSize(text,size));return widths.get(key);};
+  if(options.layoutOnly) {
+    const pagination=paginateLetter(state,measure,state.signatureImage?signatureLayout(state):null);
+    return {pagination,measure};
+  }
+  assertSupportedCharacters(state, fonts, textFonts);
 
   const diagnostics = { pages: [], commands: [], pageCount: 0 };
   const layout = FORM_LAYOUTS[state.layoutMode] || FORM_LAYOUTS.formB;
   const firstPage = addPage(pdfDocument, diagnostics);
   drawFirstPage(firstPage, state, layout, fonts, libraries.rgb, diagnostics);
-
-  const flow = createFlowWriter({
-    pdfDocument,
-    firstPage,
-    fonts,
-    color: libraries.rgb(0.125, 0.137, 0.153),
-    diagnostics,
-    startTopMm: layout.dateTopMm + 5 + state.verticalSpacing.dateSubject,
-  });
-
-  flow.writeParagraph(state.subject, {
-    bold: true,
-    afterMm: state.verticalSpacing.subjectSalutation,
-    keepWithNextLines: 1,
-    kind: "subject",
-  });
-  flow.writeParagraph(state.salutation, {
-    afterMm: state.verticalSpacing.salutationBody,
-    kind: "salutation",
-  });
-
-  const bodyParagraphs = splitParagraphs(state.bodyText);
-  bodyParagraphs.forEach((paragraph, index) => {
-    flow.writeParagraph(paragraph, {
-      afterMm: index === bodyParagraphs.length - 1 ? state.verticalSpacing.bodyClosing : 4.2,
-      kind: "body",
-    });
-  });
-
-  flow.writeParagraph(state.closing, {
-    afterMm: state.verticalSpacing.closingSignature,
-    keepWithNextLines: 1,
-    kind: "closing",
-  });
-  flow.writeParagraph(state.senderName, { afterMm: 4.2, kind: "signature" });
-
-  const attachments = splitLines(state.attachments);
-  if (attachments.length) {
-    flow.addSpace(8);
-    flow.writeParagraph("Anlagen", { bold: true, afterMm: 2.5, keepWithNextLines: 1, kind: "attachments-title" });
-    attachments.forEach((attachment) => {
-      flow.writeParagraph(attachment, { afterMm: 2.5, kind: "attachment" });
-    });
+  const embedImage = async ref => {
+    const source = options.imageResolver ? await options.imageResolver(ref) : { bytes: await requiredAsset(ref, options), type: ref.type };
+    const image = source.type === "image/png" ? await pdfDocument.embedPng(source.bytes) : await pdfDocument.embedJpg(source.bytes);
+    return { image, width:image.width, height:image.height };
+  };
+  const logo = state.letterhead.enabled && state.letterhead.logo ? await embedImage(state.letterhead.logo) : null;
+  const signature = state.signatureImage ? await embedImage(state.signatureImage) : null;
+  const heading = state.letterhead.enabled ? letterheadLayout(state.letterhead,state.layoutMode,(text,size,bold)=>(bold?fonts.semibold:fonts.regular).widthOfTextAtSize(text,size),logo) : null;
+  if (heading) {
+    for (const row of heading.rows) drawTextTop(firstPage,row.text,{xMm:25,topMm:row.topMm,font:row.bold?fonts.semibold:fonts.regular,fontSizePt:row.fontSizePt,color:libraries.rgb(0.16,0.19,0.26)});
+    if (logo) drawImageTop(firstPage,logo.image,heading.logo);
+    diagnostics.commands.push(...heading.rows.map(row=>({kind:"letterhead",pageIndex:0,text:row.text,topMm:row.topMm,bottomMm:row.topMm+row.fontSizePt*25.4/72})));
   }
 
-  diagnostics.pageCount = pdfDocument.getPageCount();
-  drawPageNumbers(pdfDocument, fonts.regular, libraries.rgb, diagnostics.pageCount);
-  const bytes = await pdfDocument.save({ useObjectStreams: true });
-  return { bytes, diagnostics };
-}
-
-function createFlowWriter({ pdfDocument, firstPage, fonts, color, diagnostics, startTopMm }) {
-  let currentPage = firstPage;
-  let pageIndex = 0;
-  let cursorTopMm = startTopMm;
-  const fontSizePt = 11;
-  const lineHeightMm = ptToMm(fontSizePt * 1.35);
-
-  const newPage = () => {
-    currentPage = addPage(pdfDocument, diagnostics);
-    pageIndex += 1;
-    cursorTopMm = PAGE_GEOMETRY.continuationTopMm;
-  };
-
-  const ensureSpace = (neededMm) => {
-    if (cursorTopMm + neededMm <= PAGE_GEOMETRY.bottomMm) return;
-    newPage();
-  };
-
-  const writeParagraph = (text, options = {}) => {
-    if (!String(text || "").trim()) return;
-    const font = options.bold ? fonts.semibold : fonts.regular;
-    const measure = (value, size) => font.widthOfTextAtSize(value, size);
-    const lines = wrapText(text, PAGE_GEOMETRY.contentWidthMm, fontSizePt, { measure, bold: Boolean(options.bold) });
-    const keepLines = Math.min(lines.length, Math.max(2, 1 + (options.keepWithNextLines || 0)));
-    ensureSpace(keepLines * lineHeightMm);
-
-    lines.forEach((line) => {
-      ensureSpace(lineHeightMm);
-      drawTextTop(currentPage, line, {
-        xMm: PAGE_GEOMETRY.contentLeftMm,
-        topMm: cursorTopMm,
-        font,
-        fontSizePt,
-        color,
-      });
-      diagnostics.commands.push({
-        pageIndex,
-        kind: options.kind || "text",
-        text: line,
-        topMm: roundMm(cursorTopMm),
-        bottomMm: roundMm(cursorTopMm + lineHeightMm),
-      });
-      cursorTopMm += lineHeightMm;
+  const pagination=paginateLetter(state,measure,signature?signatureLayout(state,signature):null);
+  while(pdfDocument.getPageCount()<pagination.pageCount)addPage(pdfDocument,diagnostics);
+  const pages=pdfDocument.getPages();
+  for(const command of pagination.commands){
+    const page=pages[command.pageIndex];
+    if(command.marker)drawTextTop(page,command.marker,{xMm:25+command.indentMm-7,topMm:command.topMm,font:textFonts.regular,fontSizePt:command.fontSizePt,color:libraries.rgb(0.125,0.137,0.153)});
+    const runs=command.runs.map(run=>{
+      const font=textFonts[fontStyleKey(run)]||textFonts.regular;
+      return {...run,font:font.name};
     });
-    cursorTopMm += Number(options.afterMm) || 0;
-  };
+    drawStyledLine(page,command,textFonts,libraries);
+    diagnostics.commands.push({...command,runs,topMm:roundMm(command.topMm),bottomMm:roundMm(command.bottomMm)});
+  }
+  if(signature&&pagination.signature){
+    const rect=pagination.signature;
+    drawImageTop(pages[rect.pageIndex],signature.image,{...rect,xMm:25});
+    diagnostics.commands.push({pageIndex:rect.pageIndex,kind:'signature-image',topMm:rect.topMm,bottomMm:rect.topMm+rect.heightMm});
+  }
 
-  const addSpace = (heightMm) => {
-    cursorTopMm += Number(heightMm) || 0;
-  };
-
-  return { writeParagraph, addSpace };
+  diagnostics.letterPageCount = pdfDocument.getPageCount();
+  if (heading?.footer.length) for (const pdfPage of pdfDocument.getPages()) heading.footer.forEach((text,index)=>drawTextTop(pdfPage,text,{xMm:25,topMm:282+index*3.6,font:fonts.regular,fontSizePt:9,color:libraries.rgb(0.3,0.34,0.4)}));
+  drawPageNumbers(pdfDocument, fonts.regular, libraries.rgb, diagnostics.letterPageCount,Boolean(heading?.footer.length));
+  if (options.includeAttachments ?? state.includeAttachmentFiles) {
+    for (const ref of state.attachmentFiles) {
+      if (ref.type === "application/pdf") {
+        const source = await libraries.PDFDocument.load(await requiredAsset(ref,options));
+        if(source.getPageCount()!==ref.pages)throw new PdfLayoutError(`Die Seitenzahl von „${ref.name}“ stimmt nicht mit der gespeicherten Datei überein.`);
+        const form=source.getForm();
+        if(form.getFields().length){source.registerFontkit(libraries.fontkit);const formFont=await embedLetterFont(source,fontBytes.regular);form.updateFieldAppearances(formFont);form.flatten({updateFieldAppearances:false});}
+        for(const page of await pdfDocument.copyPages(source,source.getPageIndices())){
+          pdfDocument.addPage(page);const size=page.getSize();diagnostics.pages.push({index:diagnostics.pages.length,kind:"attachment",assetId:ref.id,widthMm:ptToMm(size.width),heightMm:ptToMm(size.height)});
+        }
+      } else {
+        const image=await embedImage(ref),rect=fitImage(image.width,image.height,170,257);
+        const page=addPage(pdfDocument,diagnostics);Object.assign(diagnostics.pages.at(-1),{kind:"attachment",assetId:ref.id});
+        drawImageTop(page,image.image,{...rect,xMm:(210-rect.widthMm)/2,topMm:(297-rect.heightMm)/2});
+      }
+    }
+  }
+  diagnostics.pageCount = pdfDocument.getPageCount();
+  diagnostics.attachmentPageCount = diagnostics.pageCount-diagnostics.letterPageCount;
+  const bytes = await pdfDocument.save({ useObjectStreams: true });
+  return { bytes, diagnostics, pagination };
 }
 
 function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
   const grey = rgb(0.467, 0.467, 0.467);
   const dark = rgb(0.125, 0.137, 0.153);
 
-  if (state.showMarks) drawFoldMarks(pdfPage, rgb);
+  if (state.showMarks) drawFoldMarks(pdfPage, rgb, layout);
   if (state.showPunch) drawPunchMark(pdfPage, rgb);
 
   const senderLine = senderWindowLine(state);
   const senderFit = fitSingleLine(senderLine, {
-    widthMm: 85,
+    widthMm: layout.senderWidthMm,
     maxPt: 8,
-    minPt: 6,
+    minPt: 8,
     measure: (text, size) => fonts.regular.widthOfTextAtSize(text, size),
   });
   if (!senderFit.fits) {
     throw new PdfLayoutError("Die Absenderzeile ist zu lang. Bitte kürzen oder auf wesentliche Angaben beschränken.", "sender-overflow");
   }
 
+  const senderTextTopMm = layout.senderTopMm + Math.max(0, (layout.senderHeightMm - ptToMm(senderFit.fontSizePt * 1.2)) / 2);
   drawTextTop(pdfPage, senderLine, {
-    xMm: 20,
-    topMm: layout.senderTopMm + Math.max(0, (layout.senderHeightMm - ptToMm(senderFit.fontSizePt * 1.2)) / 2),
+    xMm: layout.senderLeftMm,
+    topMm: senderTextTopMm,
     font: fonts.regular,
     fontSizePt: senderFit.fontSizePt,
-    color: grey,
+    color: dark,
   });
   if (senderLine) {
-    pdfPage.drawLine({
-      start: { x: mmToPt(20), y: topMmToPdfY(layout.senderTopMm + layout.senderBaselineOffsetMm + 0.9) },
-      end: {
-        x: mmToPt(20) + Math.min(mmToPt(85), senderFit.widthPt),
-        y: topMmToPdfY(layout.senderTopMm + layout.senderBaselineOffsetMm + 0.9),
-      },
-      thickness: 0.25,
-      color: grey,
-    });
+    diagnostics.commands.push({kind:"sender",pageIndex:0,text:senderLine,xMm:layout.senderLeftMm,fontSizePt:senderFit.fontSizePt,topMm:roundMm(senderTextTopMm),bottomMm:roundMm(senderTextTopMm+ptToMm(senderFit.fontSizePt*1.2))});
   }
 
   const addressFit = fitAddressBlock(state.recipient, {
@@ -263,24 +247,9 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
 }
 
 function drawInfoBlock(pdfPage, state, layout, fonts, rgb, diagnostics) {
-  const widthMm = 65;
-  const maxHeightMm = Math.max(18, layout.dateTopMm - layout.infoTopMm - 2);
-  const sourceLines = [
-    ...senderPlainLines(state).map((text) => ({ text, kind: "sender-info" })),
-    ...informationBlockRows(state).map(([label, value]) => ({ text: `${label}  ${value}`, kind: "reference" })),
-  ];
-
-  let fontSizePt = 8;
-  let lineHeightMm = 3.45;
-  let lines = wrapInfoLines(sourceLines, widthMm, fontSizePt, fonts.regular);
-  if (lines.length * lineHeightMm > maxHeightMm) {
-    fontSizePt = 7;
-    lineHeightMm = 3;
-    lines = wrapInfoLines(sourceLines, widthMm, fontSizePt, fonts.regular);
-  }
-  if (lines.length * lineHeightMm > maxHeightMm) {
-    throw new PdfLayoutError("Der Informationsblock enthält zu viele oder zu lange Angaben.", "info-overflow");
-  }
+  const fit=fitInformationBlock(letterInformationRows(state),state.layoutMode,(text,size)=>fonts.regular.widthOfTextAtSize(text,size));
+  const {widthMm,fontSizePt,lineHeightMm,lines}=fit;
+  if(!fit.fits)throw new PdfLayoutError('Kontakt- oder Bezugsangaben sind zu lang. Bitte kürzen, damit sie gut lesbar bleiben.','info-overflow');
 
   lines.forEach((line, index) => {
     const textWidthPt = fonts.regular.widthOfTextAtSize(line.text, fontSizePt);
@@ -302,17 +271,9 @@ function drawInfoBlock(pdfPage, state, layout, fonts, rgb, diagnostics) {
   });
 }
 
-function wrapInfoLines(lines, widthMm, fontSizePt, font) {
-  const measure = (text, size) => font.widthOfTextAtSize(text, size);
-  return lines.flatMap((line) =>
-    wrapText(line.text, widthMm, fontSizePt, { measure }).map((text) => ({ text, kind: line.kind })),
-  );
-}
-
-function drawFoldMarks(pdfPage, rgb) {
+function drawFoldMarks(pdfPage, rgb, layout) {
   const color = rgb(0.69, 0.69, 0.69);
-  drawHorizontalMark(pdfPage, 105, 5, color, 0.25);
-  drawHorizontalMark(pdfPage, 210, 5, color, 0.25);
+  for (const topMm of layout.foldMarksMm) drawHorizontalMark(pdfPage, topMm, 5, color, 0.25);
 }
 
 function drawPunchMark(pdfPage, rgb) {
@@ -329,7 +290,7 @@ function drawHorizontalMark(pdfPage, topMm, widthMm, color, thickness, dashArray
   });
 }
 
-function drawPageNumbers(pdfDocument, font, rgb, pageCount) {
+function drawPageNumbers(pdfDocument, font, rgb, pageCount, hasFooter = false) {
   if (pageCount <= 1) return;
   pdfDocument.getPages().forEach((pdfPage, index) => {
     const label = `Seite ${index + 1} von ${pageCount}`;
@@ -337,7 +298,7 @@ function drawPageNumbers(pdfDocument, font, rgb, pageCount) {
     const width = font.widthOfTextAtSize(label, size);
     pdfPage.drawText(label, {
       x: mmToPt(190) - width,
-      y: mmToPt(10),
+      y: mmToPt(hasFooter ? 4 : 10),
       size,
       font,
       color: rgb(0.42, 0.45, 0.48),
@@ -357,22 +318,48 @@ function drawTextTop(pdfPage, text, options) {
     x: mmToPt(options.xMm),
     y: topMmToPdfY(options.topMm) - options.fontSizePt,
     size: options.fontSizePt,
+    // Each call draws one positioned run, not a paragraph. Advancing the text
+    // cursor here makes some readers insert a newline at a formatting change.
+    lineHeight: 0,
     font: options.font,
     color: options.color,
   });
 }
 
+function drawStyledLine(page,line,fonts,pdf) {
+  if(!line.runs.length)return;
+  let keys=pageFontKeys.get(page);
+  if(!keys){keys=new Map();pageFontKeys.set(page,keys);}
+  const operators=[pdf.pushGraphicsState(),pdf.beginText(),pdf.setFillingColor(pdf.rgb(0.125,0.137,0.153)),pdf.setTextMatrix(1,0,0,1,mmToPt(line.runs[0].xMm),topMmToPdfY(line.topMm)-line.fontSizePt)];
+  // A styled word is one text line. Keep its cursor continuous across font
+  // changes so PDF readers do not infer extra spaces between its letters.
+  for(const run of line.runs){
+    const font=fonts[fontStyleKey(run)]||fonts.regular;
+    if(!keys.has(font.ref))keys.set(font.ref,page.node.newFontDictionary(font.name,font.ref));
+    operators.push(pdf.setFontAndSize(keys.get(font.ref),line.fontSizePt),pdf.showText(font.encodeText(run.text)));
+  }
+  operators.push(pdf.endText(),pdf.popGraphicsState());page.pushOperators(...operators);
+}
+
+function drawImageTop(page,image,rect) { page.drawImage(image,{x:mmToPt(rect.xMm),y:mmToPt(297-rect.topMm-rect.heightMm),width:mmToPt(rect.widthMm),height:mmToPt(rect.heightMm)}); }
+async function requiredAsset(ref,options) {
+  if(!options.assetResolver)throw new PdfLayoutError(`Die Datei „${ref.name}“ ist für die Ausgabe nicht verfügbar.`);
+  const bytes=new Uint8Array(await options.assetResolver(ref));
+  if(bytes.length!==ref.size || sniffAssetType(bytes)!==ref.type)throw new PdfLayoutError(`Die Datei „${ref.name}“ ist beschädigt.`);
+  return bytes;
+}
+
 async function resolveLibraries(options) {
   if (options.PDFDocument && options.rgb && options.fontkit) {
-    return { PDFDocument: options.PDFDocument, rgb: options.rgb, fontkit: options.fontkit };
+    const pdfLib=globalThis.PDFLib||await import('pdf-lib');
+    return { ...pdfLib, PDFDocument: options.PDFDocument, rgb: options.rgb, fontkit: options.fontkit };
   }
   if (globalThis.PDFLib?.PDFDocument && globalThis.PDFLib?.rgb && globalThis.fontkit) {
-    return { PDFDocument: globalThis.PDFLib.PDFDocument, rgb: globalThis.PDFLib.rgb, fontkit: globalThis.fontkit };
+    return { ...globalThis.PDFLib, fontkit: globalThis.fontkit };
   }
   if (!libraryPromise) {
     libraryPromise = Promise.all([import("pdf-lib"), import("@pdf-lib/fontkit")]).then(([pdfLib, fontkitModule]) => ({
-      PDFDocument: pdfLib.PDFDocument,
-      rgb: pdfLib.rgb,
+      ...pdfLib,
       fontkit: fontkitModule.default || fontkitModule,
     }));
   }
@@ -381,13 +368,7 @@ async function resolveLibraries(options) {
 
 async function resolveFontBytes(options) {
   if (options.fontBytes?.regular && options.fontBytes?.semibold) return options.fontBytes;
-  if (!browserFontBytesPromise) {
-    browserFontBytesPromise = Promise.all([
-      fetch(new URL("./assets/fonts/source-sans-3-400.ttf", import.meta.url)).then(assertFontResponse),
-      fetch(new URL("./assets/fonts/source-sans-3-600.ttf", import.meta.url)).then(assertFontResponse),
-    ]).then(([regular, semibold]) => ({ regular, semibold }));
-  }
-  return browserFontBytesPromise;
+  return loadTextFontBytes("sans");
 }
 
 async function assertFontResponse(response) {
@@ -397,7 +378,7 @@ async function assertFontResponse(response) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-function assertSupportedCharacters(state, fonts) {
+function assertSupportedCharacters(state, fonts, textFonts) {
   const regularSet = new Set(fonts.regular.getCharacterSet());
   const semiboldSet = new Set(fonts.semibold.getCharacterSet());
   const regularTexts = [
@@ -406,17 +387,16 @@ function assertSupportedCharacters(state, fonts) {
     ...senderPlainLines(state),
     ...informationBlockRows(state).flat(),
     standardDateLine(state),
-    state.salutation,
-    state.bodyText,
-    state.closing,
-    state.senderName,
-    state.attachments,
   ];
-  const boldTexts = [state.subject, "Anlagen"];
+  const boldTexts = [];
   const unsupported = [
     ...unsupportedCharacters(regularTexts.join("\n"), regularSet),
     ...unsupportedCharacters(boldTexts.join("\n"), semiboldSet),
   ];
+  for (const [text, style] of [[state.subject, "semibold"], ["Anlagen", "semibold"], [state.salutation, "regular"], [state.closing, "regular"], [state.senderName, "regular"], [state.attachments, "regular"], ...bodyBlocks(state.bodyDocument).flatMap(block => block.runs.map(run => [run.text, fontStyleKey(run)]))]) {
+    unsupported.push(...unsupportedCharacters(text, new Set((textFonts[style] || textFonts.regular).getCharacterSet())));
+  }
+  if(state.letterhead.enabled)for(const [key,style] of [['title','semibold'],['subtitle','regular'],['contact','regular'],['footer','regular']])unsupported.push(...unsupportedCharacters(state.letterhead[key],new Set(fonts[style].getCharacterSet())));
   if (unsupported.length) {
     const shown = [...new Set(unsupported)].slice(0, 8).join(" ");
     throw new PdfLayoutError(
@@ -439,6 +419,7 @@ function normalizeState(letterState) {
   const layoutMode = source.layoutMode === "formA" ? "formA" : "formB";
   return {
     layoutMode,
+    ...normalizeDocumentExtras(source),
     showMarks: source.showMarks !== false,
     showPunch: source.showPunch !== false,
     senderName: stringValue("senderName"),
@@ -457,37 +438,19 @@ function normalizeState(letterState) {
     subject: stringValue("subject"),
     salutation: stringValue("salutation"),
     bodyText: stringValue("bodyText"),
+    bodyDocument: normalizeBodyDocument(source.bodyDocument, stringValue("bodyText")),
+    bodyFont: normalizeTypography(source).font,
+    bodyFontSize: normalizeTypography(source).fontSizePt,
     closing: stringValue("closing"),
+    ...normalizeAddressFields(source),
     verticalSpacing: normalizeVerticalSpacing(source.verticalSpacing, layoutMode),
   };
 }
 
-function normalizeVerticalSpacing(value, layoutMode) {
-  const source = value && typeof value === "object" ? value : {};
-  const fallback = standardVerticalSpacing(layoutMode);
-  return Object.fromEntries(
-    spacingKeys.map((key) => {
-      const [min, max] = spacingLimits[key];
-      const parsed = Number.parseFloat(String(source[key] ?? fallback[key]).replace(",", "."));
-      const nextValue = Number.isFinite(parsed) ? parsed : fallback[key];
-      return [key, roundMm(Math.min(max, Math.max(min, nextValue)))];
-    }),
-  );
-}
 
-function standardVerticalSpacing(layoutMode) {
-  const layout = FORM_LAYOUTS[layoutMode] || FORM_LAYOUTS.formB;
-  return {
-    dateSubject: roundMm(layout.contentTopMm - (layout.dateTopMm + 5)),
-    subjectSalutation: 8,
-    salutationBody: 4.2,
-    bodyClosing: 8,
-    closingSignature: 20,
-  };
-}
 
 function senderWindowLine(state) {
-  return state.senderWindowLine || [state.senderName, state.senderStreet, state.senderCity].filter(Boolean).join(" · ");
+  return effectiveSenderLine(state);
 }
 
 function hasInformationBlockData(state) {
@@ -504,7 +467,7 @@ function informationBlockRows(state) {
 }
 
 function senderPlainLines(state) {
-  return [state.senderStreet, state.senderCity, state.senderContact].filter(Boolean);
+  return senderInformationLines(state);
 }
 
 function standardDateLine(state) {

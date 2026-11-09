@@ -1,0 +1,133 @@
+{
+  "layoutMode": "formB",
+  "senderName": "Mara Kraft",
+  "senderStreet": "Stiftstraße 12",
+  "senderCity": "12345 Fürth",
+  "senderWindowLine": "Mara Kraft · Stiftstraße 12 · 12345 Fürth",
+  "recipient": "Stiftung für Schriftkultur\nFrau Hoffmann\nSchriftstraße 8\n54321 Musterstadt",
+  "subject": "Schriftliche Auskunft und Unterschrift",
+  "salutation": "Sehr geehrte Frau Hoffmann,",
+  "closing": "Mit freundlichen Grüßen",
+  "date": "2026-11-09",
+  "place": "Fürth",
+  "bodyFont": "sans",
+  "bodyFontSize": 12,
+  "bodyDocument": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "schriftlich Pflicht Hälfte Kraft offen treffen Kaffee effizient"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "schriftlich Pflicht Hälfte Kraft offen treffen Kaffee effizient",
+            "marks": [
+              {
+                "type": "strong"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "schriftlich Pflicht Hälfte Kraft offen treffen Kaffee effizient",
+            "marks": [
+              {
+                "type": "em"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "schriftlich Pflicht Hälfte Kraft offen treffen Kaffee effizient",
+            "marks": [
+              {
+                "type": "strong"
+              },
+              {
+                "type": "em"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "ÄÖÜ äöü ß ẞ · Straße · Grüße · § 12 · 19,50 € · „Auskunft“"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Černý · Świętojańska · Łódź · André · fi fl ff ffi ffl ft"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "schrif"
+          },
+          {
+            "type": "text",
+            "text": "tlich",
+            "marks": [
+              {
+                "type": "strong"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": " ist auch über Formatwechsel vollständig lesbar."
+          }
+        ]
+      }
+    ]
+  },
+  "bodyText": "schriftlich Pflicht Hälfte Kraft offen treffen Kaffee effizient\n\nschriftlich Pflicht Hälfte Kraft offen treffen Kaffee effizient\n\nschriftlich Pflicht Hälfte Kraft offen treffen Kaffee effizient\n\nschriftlich Pflicht Hälfte Kraft offen treffen Kaffee effizient\n\nÄÖÜ äöü ß ẞ · Straße · Grüße · § 12 · 19,50 € · „Auskunft“\n\nČerný · Świętojańska · Łódź · André · fi fl ff ffi ffl ft\n\nschriftlich ist auch über Formatwechsel vollständig lesbar.",
+  "showMarks": true,
+  "showPunch": true,
+  "attachments": "Schriftliche Auskunft\nUnterschrift und Haftpflicht",
+  "letterhead": {
+    "enabled": true,
+    "title": "Mara Kraft",
+    "subtitle": "Beispielbrief zum Kopieren",
+    "contact": "",
+    "footer": "Schriftliche Auskunft · Stiftung · Straße · Fürth",
+    "logo": null
+  },
+  "verticalSpacing": {
+    "dateSubject": 8.46,
+    "subjectSalutation": 8,
+    "salutationBody": 4.2,
+    "bodyClosing": 11.2,
+    "closingSignature": 22
+  }
+}

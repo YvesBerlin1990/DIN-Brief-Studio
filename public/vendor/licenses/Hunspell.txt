@@ -1,0 +1,6 @@
+Hunspell 1.6.2 is available under the LGPL, GPL or MPL tri-license. This distribution uses the MPL 1.1 option.
+Unmodified Hunspell source: https://github.com/hunspell/hunspell/tree/v1.6.2
+WASM build source: https://github.com/kwonoj/docker-hunspell-wasm/tree/fc6a952
+Bindings: hunspell-asm 4.0.2, https://registry.npmjs.org/hunspell-asm/-/hunspell-asm-4.0.2.tgz
+
+The German dictionary is distributed separately in its original editable .aff and .dic source format under the GPL-3.0 option. Its copyright notice and the full GPL-3.0 license are included alongside those files.

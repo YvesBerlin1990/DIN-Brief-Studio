@@ -1,0 +1,17 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true; }
+    function active(uid) { return !firestore.exists(/databases/(default)/documents/users/$(uid)/control/account); }
+    match /users/{uid}/{area}/{allPaths=**} {
+      allow list: if owner(uid) && area in ['assets','payloads'];
+    }
+    match /users/{uid}/{area}/{hash} {
+      allow get, list, delete: if owner(uid) && area in ['assets','payloads'];
+      allow create: if owner(uid) && active(uid) && area in ['assets','payloads'] && hash.matches('[a-f0-9]{64}')
+        && request.resource.metadata.sha256 == hash
+        && request.resource.size > 0
+        && (area == 'assets' ? request.resource.size <= 20971520 && request.resource.contentType in ['application/pdf','image/png','image/jpeg'] : request.resource.size <= 8388608 && request.resource.contentType == 'application/gzip');
+    }
+  }
+}

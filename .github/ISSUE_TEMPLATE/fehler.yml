@@ -1,0 +1,44 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie erwartet.
+title: "[Fehler] "
+body:
+  - type: markdown
+    attributes:
+      value: Bitte keine echten Briefe, Anschriften, Passwörter oder Kontodaten hochladen. Screenshots vorher bereinigen.
+  - type: input
+    id: version
+    attributes:
+      label: Programmversion
+      placeholder: Zum Beispiel 0.10.1
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows-Version
+      placeholder: Zum Beispiel Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Wie entsteht der Fehler?
+      description: Bitte die Schritte bis zum Problem beschreiben.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was sollte passieren?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Was passiert stattdessen?
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Bereinigter Screenshot oder ergänzende Hinweise

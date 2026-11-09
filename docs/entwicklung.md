@@ -1,0 +1,68 @@
+# Entwicklung und Prüfabläufe
+
+Das Repository enthält die gemeinsame Oberfläche und die Windows-Anwendung. Die aktuelle installierbare Ausgabe liegt unter [GitHub Releases](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest).
+
+## Voraussetzungen
+
+- Node.js 24 mit npm.
+- Windows 11 x64 für Desktop-App und Installer.
+- Git zum Laden des Repositorys.
+- Microsoft Edge für die lokalen Bedienungsprüfungen und Screenshots.
+
+## Starten
+
+```powershell
+git clone https://github.com/YvesBerlin1990/DIN-Brief-Studio.git
+cd DIN-Brief-Studio
+npm ci
+npm run build
+npm run desktop
+```
+
+Die Browser-Vorschau startet mit `npm run serve` unter http://127.0.0.1:4173. Sie dient der Entwicklung und ist keine automatisch veröffentlichte Webversion.
+
+## Prüfen
+
+| Befehl | Zweck |
+| --- | --- |
+| `npm run build` | Lokale Bibliotheken, Texteditor und Wörterbuch vorbereiten; Syntax und Fachprüfungen ausführen. |
+| `npm run test:library-layout` | Neue Briefübersicht, Briefauszug, Suche, viele Briefe und mehrere Fenstergrößen prüfen. |
+| `npm run test:navigation` | Öffnen, Ablegen, Fassungen, Papierkorb und Sicherungen prüfen. |
+| `npm run test:templates` | Vorlagen, Textbausteine und Briefköpfe prüfen. |
+| `npm run test:standards` | Briefformen, lange Anschriften und Nummernübernahme prüfen. |
+| `npm run test:pagination` | Mehrseitige Vorschau und Umbruch prüfen. |
+| `npm run test:pdf-copy` | PDF-Text und Schriftstile prüfen. |
+| `npm run audit:ui` | Lesbarkeit in unterschiedlichen Fenstergrößen prüfen. |
+
+Die Bedienungsprüfungen benötigen die laufende Browser-Vorschau. Die zusätzlichen Varianten mit `:packaged` verwenden eine zuvor mit `npm run desktop:pack` erstellte Windows-Ausgabe. Sie arbeiten mit getrennten Testprofilen. Die echte Ablage der installierten App wird nicht verwendet.
+
+## Windows-Installer erstellen
+
+```powershell
+npm run desktop:dist
+```
+
+Die Ausgabe entsteht vorübergehend unter `release/`. Nach Prüfung nur den aktuellen Installer veröffentlichen und abgelöste Installer sowie abgeschlossene Testablagen entfernen. Es werden keine Versionsarchive geführt. Signierung und automatische Updates sind noch offen.
+
+## Screenshots erneuern
+
+Bei laufender Browser-Vorschau erstellt `npm run docs:screenshots` die drei aktuellen Bilder unter `docs/screenshots/`. Das Programm verwendet einen isolierten Browserkontext und ausschließlich fiktive Briefdaten. Die bestehenden Bilder werden ersetzt.
+
+## Optionales Konto
+
+[Einrichtung und lokale Prüfungen des Abgleichs](firebase-sync.md) beschreibt Firebase, Emulatoren und Zugriffsregeln. Die automatische Prüfung führt keine Anmeldung an echten Konten, keine Datenübertragung zu produktiven Konten und kein Hosting-Deployment durch.
+
+## Dateistruktur
+
+```text
+desktop/            Windows-Fenster, sichere Anmeldung und lokale Datenbank
+public/             Oberfläche, Briefberechnung, PDF und Word
+ui/                 Texteditor und Rechtschreibprüfung
+tests/              Fachprüfungen und fiktive Beispieldaten
+tools/              Erstellung, Bedienungsprüfungen und Screenshots
+docs/               Anleitung, Einrichtung und aktuelle Screenshots
+tmp/                Nur vorübergehende Prüfdateien (nicht in Git)
+release/            Nur vorübergehende Windows-Ausgabe (nicht in Git)
+```
+
+Die lokale Desktop-Projektablage des Projektinhabers hat zusätzlich die Bereiche Programm, Entwicklung und Unterlagen. Diese übergeordnete Ablage und portable Werkzeuge sind keine Voraussetzung für einen normalen Git-Klon.

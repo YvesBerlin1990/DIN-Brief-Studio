@@ -1,15 +1,136 @@
 {
+  "name": "din-brief-studio",
+  "version": "0.10.1",
+  "private": true,
+  "description": "DIN-Briefe lokal erstellen, verwalten und exportieren",
+  "author": "DIN-Brief Studio",
+  "main": "desktop/main.cjs",
   "type": "module",
   "scripts": {
     "vendor": "node tools/copy-pdf-vendor.mjs",
-    "lint": "node --check server.mjs && node --check public/app.js && node --check public/pwa-bootstrap.js && node --check public/auth-ui.js && node --check public/auth-client.js && node --check public/account-storage.js && node --check public/letter-layout.js && node --check public/pdf-export.js && node --check public/docx-export.js && node --check public/service-worker.js && node --check tools/copy-pdf-vendor.mjs",
-    "test": "node --test tests/regression.test.mjs",
-    "build": "npm run vendor && npm run lint && npm test",
+    "lint": "node tools/check-syntax.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "npm run vendor && npm run text:build && npm run lint && npm test",
     "serve": "node server.mjs",
-    "deploy": "npm run build && firebase deploy --only hosting --project din-brief-studio"
+    "desktop": "electron .",
+    "desktop:icons": "node tools/create-app-icons.mjs",
+    "desktop:pack": "npm run build && npm run desktop:icons && electron-builder --win --x64 --dir",
+    "desktop:dist": "npm run build && npm run desktop:icons && electron-builder --win nsis --x64",
+    "deploy": "npm run build && firebase deploy --only hosting --project din-brief-studio",
+    "test:desktop": "node tools/desktop-smoke.cjs",
+    "test:desktop:packaged": "node tools/desktop-smoke.cjs --packaged",
+    "audit:ui": "node tools/readability-audit.cjs",
+    "test:navigation": "node tools/navigation-library-smoke.cjs",
+    "test:navigation:packaged": "node tools/navigation-library-smoke.cjs --packaged",
+    "test:addresses": "node tools/address-editor-smoke.cjs",
+    "test:addresses:packaged": "node tools/address-editor-smoke.cjs --packaged",
+    "audit:functions": "node tools/feature-audit.cjs",
+    "text:build": "node tools/build-text-tools.mjs",
+    "test:text": "node tools/text-tools-smoke.cjs",
+    "test:text:packaged": "node tools/text-tools-smoke.cjs --packaged",
+    "test:recovery": "node tools/recovery-smoke.cjs",
+    "test:recovery:packaged": "node tools/recovery-smoke.cjs --packaged",
+    "test:assets": "node tools/assets-smoke.cjs",
+    "test:assets:packaged": "node tools/assets-smoke.cjs --packaged",
+    "test:filing": "node tools/addresses-filing-smoke.cjs",
+    "test:filing:packaged": "node tools/addresses-filing-smoke.cjs --packaged",
+    "test:sync": "node tools/sync-smoke.cjs",
+    "test:sync:packaged": "node tools/sync-smoke.cjs --packaged",
+    "test:sync:rules": "node tools/cloud-integration.mjs",
+    "test:accounts": "node tools/account-management.cjs",
+    "audit:accounts": "node tools/account-readability.cjs",
+    "test:creation": "node tools/creation-usability-smoke.cjs",
+    "test:creation:packaged": "node tools/creation-usability-smoke.cjs --packaged",
+    "test:templates": "node tools/templates-smoke.cjs",
+    "test:templates:packaged": "node tools/templates-smoke.cjs --packaged",
+    "test:pagination": "node tools/pagination-smoke.cjs",
+    "test:pagination:packaged": "node tools/pagination-smoke.cjs --packaged",
+    "test:pdf-copy": "node tools/pdf-copy-smoke.cjs",
+    "test:pdf-copy:packaged": "node tools/pdf-copy-smoke.cjs --packaged",
+    "test:standards": "node tools/standard-letters-smoke.cjs",
+    "test:standards:packaged": "node tools/standard-letters-smoke.cjs --packaged",
+    "test:library-layout": "node tools/library-layout-smoke.cjs",
+    "test:library-layout:packaged": "node tools/library-layout-smoke.cjs --packaged",
+    "docs:screenshots": "node tools/capture-screenshots.cjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "1.1.1",
     "pdf-lib": "1.17.1"
+  },
+  "devDependencies": {
+    "dictionary-de": "3.0.0",
+    "electron": "45.2.3",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "hunspell-asm": "4.0.2",
+    "playwright-core": "1.56.1",
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.25.12",
+    "prosemirror-schema-list": "1.6.0",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.42.9"
+  },
+  "build": {
+    "appId": "de.dinbrief.studio",
+    "productName": "DIN-Brief Studio",
+    "artifactName": "DIN-Brief-Studio-${version}-Windows-${arch}-Setup.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "de_DE"
+      ],
+      "language": "1031"
+    },
+    "extraResources": [
+      {
+        "from": "public/vendor/licenses",
+        "to": "Lizenzen/Programme"
+      },
+      {
+        "from": "public/assets/dictionaries",
+        "to": "Lizenzen/Woerterbuch"
+      },
+      {
+        "from": "public/assets/fonts",
+        "to": "Lizenzen/Schriften",
+        "filter": [
+          "*-OFL.txt"
+        ]
+      },
+      {
+        "from": "public/vendor/NOTICE.md",
+        "to": "Lizenzen/Hinweise.md"
+      }
+    ]
+  },
+  "engines": {
+    "node": ">=24 <25"
   }
 }

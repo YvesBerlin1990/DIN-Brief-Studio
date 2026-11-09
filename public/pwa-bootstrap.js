@@ -1,6 +1,6 @@
-const SERVICE_WORKER_VERSION = "2026-07-24-15";
+const SERVICE_WORKER_VERSION = "2026-11-09-14";
 
-if ("serviceWorker" in navigator) {
+if (location.protocol !== "studio:" && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     const registerServiceWorker = () => {
       navigator.serviceWorker

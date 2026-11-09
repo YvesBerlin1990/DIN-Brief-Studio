@@ -3,10 +3,10 @@ setlocal
 
 cd /d "%~dp0"
 
-set "CODEX_NODE=C:\Users\yvesk\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe"
+set "PROJECT_NODE=%~dp0..\Werkzeuge\node\node.exe"
 set "NODE_CMD="
 
-if exist "%CODEX_NODE%" set "NODE_CMD=%CODEX_NODE%"
+if exist "%PROJECT_NODE%" set "NODE_CMD=%PROJECT_NODE%"
 
 if not defined NODE_CMD (
   where node >nul 2>nul
@@ -15,7 +15,7 @@ if not defined NODE_CMD (
 
 if not defined NODE_CMD (
   echo Node.js wurde nicht gefunden.
-  echo Bitte installiere Node.js oder starte die App aus Codex heraus.
+  echo Bitte installiere Node.js und starte diese Datei erneut.
   pause
   exit /b 1
 )

@@ -1,131 +1,97 @@
-# DIN-Brief Studio
+<p align="center"><img src="public/app-icon-192.png" width="76" height="76" alt="DIN-Brief Studio" /></p>
 
-Lokale Web-App zum Erstellen einfacher DIN-Briefe für A4-Druck und Fensterumschlag.
+<h1 align="center">DIN-Brief Studio</h1>
 
-## Struktur
+<p align="center">Private Briefe schreiben, ordentlich ablegen und als PDF ausgeben.<br />Für Windows. Lokal nutzbar. Mit freiwilligem Konto und Synchronisierung.</p>
 
-```text
-public/                 Website-Dateien für App und Firebase Hosting
-server.mjs              Lokaler Entwicklungsserver
-DIN-Brief-Studio-*.vbs  Starten/Beenden ohne Konsolenfenster
-DIN-Brief-Studio-*.bat  Start mit sichtbarer Konsole
-docs/                   Hosting- und Projektdokumentation
-tools/recipe-import/    Separates Importwerkzeug für Rezeptdateien
-```
+<p align="center">
+  <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><img src="docs/badges/version.svg" alt="Version 0.10.1" /></a>
+  <img src="docs/badges/windows.svg" alt="Windows 11 x64" />
+  <img src="docs/badges/lokal.svg" alt="Lokal ohne Pflichtkonto nutzbar" />
+  <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/actions/workflows/pruefen.yml"><img src="https://github.com/YvesBerlin1990/DIN-Brief-Studio/actions/workflows/pruefen.yml/badge.svg?branch=main" alt="Automatische Prüfungen" /></a>
+</p>
 
-## Start
+<p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/windows-vorschau.md">Anleitung</a> · <a href="docs/entwicklung.md">Entwicklung</a> · <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/issues/new/choose">Fehler oder Vorschlag melden</a></p>
 
-Beim ersten Start beziehungsweise nach Änderungen:
+![Meine Briefe: helle Ablage auf kühlem Grau mit lesbarem Briefauszug](docs/screenshots/meine-briefe.png)
+
+## Briefe für den privaten Alltag
+
+DIN-Brief Studio hilft bei Schreiben an Vermieter, Versicherungen, Unternehmen, Ämter und Gerichte. Du beginnst mit einem leeren Brief, einer passenden Vorlage oder der Schreibhilfe. Die drei Schritte **Briefangaben**, **Schreiben** und **Fertigstellen** führen bis zur Ausgabe.
+
+Dieses Repository enthält die aktuelle **Windows-App** und ihre gemeinsame Oberfläche. Sie löst die frühere Webversion als Hauptanwendung ab. Eine lokale Browser-Vorschau bleibt für die Entwicklung verfügbar.
+
+## Was die App kann
+
+| Bereich | Möglichkeiten |
+| --- | --- |
+| **Meine Briefe** | Suchen, filtern, sortieren, Entwürfe wiederfinden, Erinnerungen, Papierkorb und frühere Fassungen. In breiten Fenstern mit einem lesbaren Briefauszug. |
+| **Schreiben** | Direkt auf dem Brief bearbeiten, Schrift und Größe wählen, fett und kursiv schreiben sowie Aufzählungen und nummerierte Listen verwenden. |
+| **Rechtschreibung** | Deutsche Prüfung auf dem PC und eigenes Wörterbuch. |
+| **Vorlagen** | 30 Briefvorlagen für private Anliegen. Textbausteine und eigene Briefköpfe haben getrennte Bereiche. |
+| **Wiederkehrende Angaben** | Kunden-, Vertrags- und Aktenzeichen gezielt in passende Vorlagenfelder einsetzen. |
+| **Eigener Briefkopf** | Name, Kontakt, Logo, Fußzeile und eine Unterschrift als Bild verwenden. |
+| **Anlagen** | Anlagen auflisten sowie PDF- und Bilddateien an die PDF-Ausgabe anhängen. |
+| **A4-Ausgabe** | Form A und B, Fensteranschrift, Falt- und Lochmarken sowie eine mehrseitige Vorschau mit derselben Seitenberechnung wie die PDF. |
+| **Speichern und Ausgeben** | Automatisch lokal speichern, PDF, bearbeitbare Word-Datei, Briefdatei und vollständige Datensicherung erstellen. |
+| **Optionaler Abgleich** | Mit einem Konto ausgewählte Daten zwischen PCs synchronisieren und unterschiedliche Fassungen vergleichen. |
+
+## Installieren
+
+1. Die [aktuelle Windows-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest) öffnen.
+2. Den Installer **DIN-Brief-Studio-0.10.1-Windows-x64-Setup.exe** herunterladen und starten.
+3. DIN-Brief Studio über das Startmenü öffnen und einen Brief beginnen.
+
+Die Ausgabe ist für **Windows 11 mit 64-Bit-Prozessor** vorbereitet. Node.js oder andere Entwicklungsprogramme brauchst du zur normalen Nutzung nicht. Schreiben, Rechtschreibprüfung und lokale Ausgabe funktionieren ohne Internetverbindung.
+
+Der Installer ist noch nicht digital signiert. Automatische Programmupdates sind noch nicht enthalten. In diesem privaten Repository setzt der Download Zugriff auf das GitHub-Projekt voraus; die App selbst verlangt kein Konto.
+
+## Ruhig schreiben, den Brief im Blick behalten
+
+Die Bearbeitung findet auf einer gemeinsamen Schreibfläche statt. Schrift, Formatierung, Rechtschreibprüfung und Ansicht bleiben erreichbar. Zusätzliche Briefangaben lassen sich bei Bedarf öffnen.
+
+![Schreibbereich mit Briefvorschau und klarer Werkzeugleiste](docs/screenshots/schreiben.png)
+
+## Vorlagen übersichtlich auswählen
+
+**Briefvorlagen**, **Textbausteine** und **eigene Briefköpfe** sind voneinander getrennt. Vor dem Verwenden siehst du eine Vorschau. Der Text eines geöffneten Briefs wird erst nach einer Bestätigung ersetzt; der vorherige Stand bleibt als frühere Fassung erhalten.
+
+![Vorlagen für den privaten Gebrauch mit einer Vorschau](docs/screenshots/vorlagen.png)
+
+Die Gerichtsvorlagen sind für Begleit- und Mitteilungsschreiben in bestehenden Verfahren gedacht. Hinweise auf besondere Formulare und Einreichungswege stehen bei den passenden Vorlagen.
+
+## Deine Daten
+
+Briefe werden auf dem eigenen PC gespeichert. Für das Schreiben und lokale Speichern ist keine Anmeldung erforderlich. Eine vollständige Sicherungsdatei hilft beim Umzug auf einen anderen PC.
+
+Mit dem freiwilligen Konto wählst du aus, welche Daten online abgeglichen werden. Dafür verwendet die App Firebase. Der Abgleich ist nicht Ende-zu-Ende verschlüsselt. [Einrichtung und technische Beschreibung](docs/firebase-sync.md).
+
+## Briefaufbau und Prüfungen
+
+A4-Seiten haben **210 × 297 mm**. Die angebotenen Briefformen orientieren sich an den öffentlich dokumentierten Grundmaßen von DIN 5008 und den Anschriftvorgaben der Deutschen Post. Vorschau, lange Anschriften, beide Schriftfamilien und das Kopieren von PDF-Text werden geprüft. Grußformel und Name bleiben beim letzten Textabschnitt.
+
+Die vollständige kostenpflichtige Norm wurde nicht geprüft. Ein Probedruck mit dem eigenen Drucker und Umschlag bleibt sinnvoll. Word berechnet seine Seitenumbrüche selbst.
+
+Automatische Prüfungen laufen bei Änderungen auf Windows und Linux. Der Windows-Installer wird dabei ebenfalls erstellt. Die aktuelle Testbasis umfasst **116 Fachprüfungen**, ergänzt durch Bedienungsprüfungen und eine Lesbarkeitsprüfung mit 215 Ansichten. Linux ist eine Prüfplattform für den Quellcode; eine Linux-Desktop-Ausgabe wird nicht angeboten.
+
+## Aus dem Quellcode starten
+
+Voraussetzungen: **Node.js 24**, npm und für die Desktop-App Windows 11 x64.
 
 ```powershell
-npm install
+git clone https://github.com/YvesBerlin1990/DIN-Brief-Studio.git
+cd DIN-Brief-Studio
+npm ci
 npm run build
+npm run desktop
 ```
 
-Ohne schwarzes Fenster:
+Für die Browser-Vorschau: `npm run serve`, anschließend `http://127.0.0.1:4173` öffnen. Mit `npm run desktop:dist` entsteht der Windows-Installer unter `release/`.
 
-```text
-DIN-Brief-Studio-starten.vbs
-```
+[Entwicklung und Prüfabläufe](docs/entwicklung.md) · [Funktionsstand](docs/funktionsvergleich.md) · [Mithelfen](CONTRIBUTING.md)
 
-Zum Beenden des Hintergrundservers:
+## Lizenzen
 
-```text
-DIN-Brief-Studio-beenden.vbs
-```
+Für das Gesamtprojekt ist derzeit keine eigene Open-Source-Lizenz festgelegt. Die Hinweise und Lizenztexte der verwendeten Bibliotheken, Schriften und des Wörterbuchs sind unter [Drittanbieter-Hinweise](THIRD_PARTY_NOTICES.md) verlinkt.
 
-Alternativ mit sichtbarem Konsolenfenster:
-
-```powershell
-npm run serve
-```
-
-Danach im Browser öffnen:
-
-```text
-http://127.0.0.1:4173
-```
-
-## Qualität und Deployment
-
-```powershell
-npm run lint
-npm run build
-npm run deploy
-```
-
-`build` führt bei dieser statischen App die Syntaxprüfung und Regressionstests aus.
-`deploy` veröffentlicht anschließend Firebase Hosting für das Projekt
-`din-brief-studio`.
-
-## Online-Version
-
-```text
-https://din-brief-studio.web.app
-```
-
-Firebase Hosting ist in `firebase.json` auf den Ordner `public/` begrenzt.
-
-## Funktionen
-
-- Ruhiges, responsives 2026-Interface für Desktop, Tablet und Smartphone
-- Einheitliches Bedienkonzept für Anmeldung, Editor, Vorschau, Prüfung und Dialoge
-- Startauswahl direkt nach der Anmeldung: geführter Brief-Assistent, vorhandenen Entwurf fortsetzen oder leer beginnen
-- Sechsstufiger Assistent für Anliegen, Absender, Empfänger, Bezugsdaten, Inhalt und Abschluss
-- Übergabe des Assistenten-Entwurfs an die normale Bearbeitungsmaske
-- Dokumentzentrierter 3-Schritt-Workflow für die weitere Bearbeitung
-- Große A4-Livevorschau als Arbeitsmittelpunkt
-- DIN-Form A/B mit Faltmarken und separater Lochmarke
-- Geometrische Prüfung von Absenderzeile und Anschriftfeld
-- Unicode-fähiger PDF-Export mit eingebetteten lokalen Schriften und echtem Mehrseitenumbruch
-- DOCX-Export mit dynamisch eingepasster Anschrift sowie optionalen Falt- und Lochmarken
-- Brief als `.dinbrief.json` speichern und laden
-- Absenderprofile und Empfänger-Adressbuch im Dialog
-- Referenzfelder für Kunden-, Vertrags- und Zeichenangaben
-- Anlagenzeilen
-- Textbausteine im Schreibdialog
-- Live-Prüfung für Pflichtangaben, ungültige Daten, offene Platzhalter, Anschriftfeld und Seitenzahl
-- Kontogetrennte Speicherung im Browser
-- Offlinefähige App-Oberfläche nach dem ersten erfolgreichen Online-Aufruf
-- Sofortige Aktualisierung von Oberfläche und Skripten bei einer neuen App-Version
-
-## Speicherung und Datenschutz
-
-Briefe, Profile, Empfänger und eigene Textbausteine werden ausschließlich im
-Browser gespeichert. Die Schlüssel sind an die Firebase-Benutzer-ID gebunden,
-damit zwei Konten am selben Browser nicht dieselben Briefdaten sehen. Beim
-ersten Start der neuen Version werden vorhandene, bisher ungetrennte lokale
-Daten einmalig dem zuerst angemeldeten Konto zugeordnet und die alten globalen
-Schlüssel entfernt.
-
-Die Firebase-Konfiguration im Browser enthält erwartungsgemäß einen öffentlichen
-Web-API-Schlüssel. Er ist kein Servergeheimnis. Für das Projekt sollten in der
-Google Cloud Console passende API-Beschränkungen und ausschließlich benötigte
-Firebase-Dienste aktiviert bleiben.
-
-Die App-Oberfläche und lokale PDF-/DOCX-Erstellung funktionieren nach dem ersten
-vollständigen Laden auch offline. Anmeldung, Registrierung und erneute
-Authentifizierung benötigen weiterhin eine Internetverbindung.
-
-## Drucken
-
-In der App `Brief als PDF herunterladen` wählen. Die App erzeugt direkt eine A4-PDF-Datei,
-ohne den Browser-Druckdialog zu benutzen.
-
-Für Papierausdrucke `Drucken` wählen. Im Druckdialog:
-
-- Papierformat: A4
-- Skalierung: 100 %
-- Ränder: keine oder Standard, je nach Drucker
-- Hintergrundgrafiken: aus
-
-Die App nutzt Form B als Standard:
-
-- DIN-lang-Umschlag: 220 x 110 mm
-- typisches Sichtfenster: 90 x 45 mm
-- Anschriftfeld im Brief: 85 x 45 mm
-- Fensterbereich: 85 x 45 mm, 20 mm von links, 45 mm von oben
-- Empfängeranschrift: 25 mm von links, 62,7 mm von oben
-- Absenderzeile: einzeilig, 8 pt, direkt über dem Empfänger
-- Falzmarken: 105 mm und 210 mm
-- Lochmarke: 148,5 mm
+<sub>Alle Namen, Anschriften und Briefinhalte in den Screenshots sind erfunden.</sub>

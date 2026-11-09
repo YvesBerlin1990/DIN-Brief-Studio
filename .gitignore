@@ -1,4 +1,6 @@
 node_modules/
+release/
+build/
 .git.invalid-empty/
 .codex/
 .agents/
@@ -12,3 +14,12 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
+
+firestore-debug*.log
+storage-debug*.log
+
+# Nur Quellcode veröffentlichen, keine Installer oder echten Arbeitsdaten.
+*.exe
+*.exe.blockmap
+**/arbeitsbereich.sqlite*
+**/anmeldung.geschuetzt

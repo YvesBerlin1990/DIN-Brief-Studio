@@ -1,3 +1,5 @@
+import { normalizeTypography, normalizeBodyDocument, bodyBlocks, wrapStyledRuns } from './letter-text.js';
+
 export const POINTS_PER_MM = 72 / 25.4;
 
 export const PAGE_GEOMETRY = Object.freeze({
@@ -11,19 +13,26 @@ export const PAGE_GEOMETRY = Object.freeze({
 
 export const FORM_LAYOUTS = Object.freeze({
   formA: Object.freeze({
-    senderTopMm: 19.3,
-    senderHeightMm: 12.7,
-    senderBaselineOffsetMm: 7.2,
+    addressWindowTopMm: 27,
+    senderLeftMm: 25,
+    senderWidthMm: 80,
+    senderTopMm: 39.7,
+    senderHeightMm: 5,
+    senderBaselineOffsetMm: 3.6,
     addressLeftMm: 25,
-    addressTopMm: 49.7,
+    addressTopMm: 44.7,
     addressWidthMm: 80,
     addressHeightMm: 27.3,
-    dateTopMm: 77,
+    dateTopMm: 67,
     infoTopMm: 32,
-    contentTopMm: 92,
+    contentTopMm: 80.46,
+    foldMarksMm: Object.freeze([87, 192]),
   }),
   formB: Object.freeze({
-    senderTopMm: 45,
+    addressWindowTopMm: 45,
+    senderLeftMm: 25,
+    senderWidthMm: 80,
+    senderTopMm: 57.7,
     senderHeightMm: 5,
     senderBaselineOffsetMm: 3.6,
     addressLeftMm: 25,
@@ -33,8 +42,21 @@ export const FORM_LAYOUTS = Object.freeze({
     dateTopMm: 85,
     infoTopMm: 50,
     contentTopMm: 98.46,
+    foldMarksMm: Object.freeze([105, 210]),
   }),
 });
+
+const spacingLimits={dateSubject:[2,36],subjectSalutation:[2,30],salutationBody:[2,24],bodyClosing:[4,42],closingSignature:[8,60]};
+export function standardVerticalSpacing(layoutMode){
+  const layout=FORM_LAYOUTS[layoutMode]||FORM_LAYOUTS.formB;
+  return {dateSubject:Math.round((layout.contentTopMm-layout.dateTopMm-5)*100)/100,subjectSalutation:8,salutationBody:4.2,bodyClosing:11.2,closingSignature:22};
+}
+export function normalizeVerticalSpacing(value,layoutMode){
+  let source=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+  const fallback=standardVerticalSpacing(layoutMode),legacy={...fallback,dateSubject:10};
+  if(layoutMode==='formA'&&Object.keys(legacy).every(key=>Math.abs(Number(source[key])-legacy[key])<0.001))source={...source,dateSubject:fallback.dateSubject};
+  return Object.fromEntries(Object.entries(spacingLimits).map(([key,[min,max]])=>{const parsed=Number.parseFloat(String(source[key]??fallback[key]).replace(',','.'));const next=Number.isFinite(parsed)?parsed:fallback[key];return [key,Math.round(Math.min(max,Math.max(min,next))*100)/100];}));
+}
 
 const LEGACY_EXAMPLE_CONTENT = Object.freeze({
   senderName: "Max Mustermann",
@@ -56,6 +78,7 @@ const PLACEHOLDER_FIELDS = [
   "senderWindowLine",
   "senderStreet",
   "senderCity",
+  "senderCountry",
   "senderContact",
   "customerId",
   "contractId",
@@ -130,7 +153,7 @@ export function wrapText(text, widthMm, fontSizePt, options = {}) {
       continue;
     }
 
-    const words = trimmed.split(/\s+/u);
+    const words = trimmed.split(/[^\S\u00a0\u202f]+/u);
     let current = "";
     for (const word of words) {
       const candidate = current ? `${current} ${word}` : word;
@@ -161,19 +184,21 @@ export function wrapText(text, widthMm, fontSizePt, options = {}) {
 }
 
 export function fitAddressBlock(recipient, options = {}) {
+  const postalAddress=splitLines(recipient).join('\n');
   const widthMm = options.widthMm ?? 80;
   const heightMm = options.heightMm ?? 27.3;
   const maxPt = options.maxPt ?? 11;
   const minPt = options.minPt ?? 8;
   const lineHeightFactor = options.lineHeightFactor ?? 1.25;
+  const maxLines = options.maxLines ?? 6;
   const measure = options.measure || defaultMeasureTextPt;
 
   for (let fontSizePt = maxPt; fontSizePt >= minPt - 0.001; fontSizePt -= 0.25) {
     const roundedSize = Math.round(fontSizePt * 100) / 100;
-    const lines = wrapText(recipient, widthMm, roundedSize, { measure });
+    const lines = wrapText(postalAddress, widthMm, roundedSize, { measure });
     const lineHeightMm = ptToMm(roundedSize * lineHeightFactor);
     const usedHeightMm = lines.length * lineHeightMm;
-    if (lines.length > 0 && usedHeightMm <= heightMm + 0.01) {
+    if (lines.length > 0 && lines.length <= maxLines && usedHeightMm <= heightMm + 0.01) {
       return {
         fits: true,
         lines,
@@ -184,7 +209,7 @@ export function fitAddressBlock(recipient, options = {}) {
     }
   }
 
-  const lines = wrapText(recipient, widthMm, minPt, { measure });
+  const lines = wrapText(postalAddress, widthMm, minPt, { measure });
   const lineHeightMm = ptToMm(minPt * lineHeightFactor);
   return {
     fits: false,
@@ -196,9 +221,9 @@ export function fitAddressBlock(recipient, options = {}) {
 }
 
 export function fitSingleLine(text, options = {}) {
-  const widthMm = options.widthMm ?? 85;
+  const widthMm = options.widthMm ?? 80;
   const maxPt = options.maxPt ?? 8;
-  const minPt = options.minPt ?? 6;
+  const minPt = options.minPt ?? 8;
   const measure = options.measure || defaultMeasureTextPt;
   const maxWidthPt = mmToPt(widthMm);
   const measuredAtMax = measure(text, maxPt, false);
@@ -211,32 +236,37 @@ export function fitSingleLine(text, options = {}) {
   return { fits: widthPt <= maxWidthPt + 0.1, fontSizePt, widthPt };
 }
 
+export function fitInformationBlock(rows,layoutMode,measure=defaultMeasureTextPt) {
+  const layout=FORM_LAYOUTS[layoutMode]||FORM_LAYOUTS.formB;
+  const fontSizePt=8,lineHeightMm=3.45,widthMm=65,heightMm=Math.max(18,layout.dateTopMm-layout.infoTopMm-2);
+  const lines=rows.flatMap(row=>wrapText(row.text,widthMm,fontSizePt,{measure}).map(text=>({...row,text})));
+  return {fontSizePt,lineHeightMm,widthMm,heightMm,topMm:layout.infoTopMm,leftMm:125,lines,usedHeightMm:lines.length*lineHeightMm,fits:lines.length*lineHeightMm<=heightMm+0.001};
+}
+
 export function estimateFlowPageCount(state, options = {}) {
   const layout = FORM_LAYOUTS[state?.layoutMode] || FORM_LAYOUTS.formB;
-  const fontSizePt = 11;
-  const lineHeightMm = ptToMm(fontSizePt * 1.35);
+  const fontSizePt = normalizeTypography(state).fontSizePt;
+  const lineHeightMm = ptToMm(fontSizePt * normalizeTypography(state).lineHeightFactor);
   const measure = options.measure || defaultMeasureTextPt;
   const spacing = state?.verticalSpacing || {};
   const blocks = [
-    [state?.subject, true, Number(spacing.subjectSalutation) || 8],
-    [state?.salutation, false, Number(spacing.salutationBody) || 4.2],
-    ...splitParagraphs(state?.bodyText).map((paragraph, index, paragraphs) => [
-      paragraph,
-      false,
-      index === paragraphs.length - 1 ? Number(spacing.bodyClosing) || 8 : 4.2,
-    ]),
-    [state?.closing, false, Number(spacing.closingSignature) || 20],
-    [state?.senderName, false, 4.2],
+    { runs:[{text:state?.subject || '',bold:true}], afterMm:Number(spacing.subjectSalutation)||8 },
+    { runs:[{text:state?.salutation || ''}], afterMm:Number(spacing.salutationBody)||4.2 },
+    ...bodyBlocks(normalizeBodyDocument(state?.bodyDocument,state?.bodyText||'')).map((block,index,blocks)=>({
+      ...block,afterMm:index===blocks.length-1?Number(spacing.bodyClosing)||8:block.list&&blocks[index+1]?.list?1.5:4.2,
+    })),
+    { runs:[{text:state?.closing||''}], afterMm:Number(spacing.closingSignature)||20 },
+    { runs:[{text:state?.senderName||''}], afterMm:4.2 },
   ];
   if (splitLines(state?.attachments).length) {
-    blocks.push(["Anlagen", true, 4.2], ...splitLines(state.attachments).map((line) => [line, false, 4.2]));
+    blocks.push({runs:[{text:'Anlagen',bold:true}],afterMm:4.2},...splitLines(state.attachments).map(line=>({runs:[{text:line}],afterMm:4.2})));
   }
 
   let pageCount = 1;
   let cursorTopMm = layout.dateTopMm + 5 + (Number(spacing.dateSubject) || 8);
-  for (const [text, bold, afterMm] of blocks) {
-    if (!text) continue;
-    const lines = wrapText(text, PAGE_GEOMETRY.contentWidthMm, fontSizePt, { bold, measure });
+  for (const block of blocks) {
+    if (!block.runs.some(run=>run.text)) continue;
+    const lines = wrapStyledRuns(block.runs, mmToPt(PAGE_GEOMETRY.contentWidthMm-(block.indentMm||0)), fontSizePt, (text,size,run)=>measure(text,size,run.bold));
     for (const line of lines) {
       if (cursorTopMm + lineHeightMm > PAGE_GEOMETRY.bottomMm) {
         pageCount += 1;
@@ -244,7 +274,7 @@ export function estimateFlowPageCount(state, options = {}) {
       }
       if (line || lines.length === 1) cursorTopMm += lineHeightMm;
     }
-    cursorTopMm += afterMm;
+    cursorTopMm += block.afterMm;
   }
   return pageCount;
 }
