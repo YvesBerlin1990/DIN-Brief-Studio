@@ -8,7 +8,7 @@
   <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><img src="docs/badges/version.svg" alt="Version 0.10.2" /></a>
   <img src="docs/badges/windows.svg" alt="Windows 11 x64" />
   <img src="docs/badges/lokal.svg" alt="Lokal ohne Pflichtkonto nutzbar" />
-  <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/actions/workflows/pruefen.yml"><img src="https://github.com/YvesBerlin1990/DIN-Brief-Studio/actions/workflows/pruefen.yml/badge.svg?branch=main" alt="Automatische Prüfungen" /></a>
+  <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/actions/workflows/pruefen.yml"><img src="docs/badges/pruefungen.svg" alt="Prüfungen zur veröffentlichten Version bestanden" title="Geprüfter Stand der aktuellen Veröffentlichung; aktuelle Läufe per Klick ansehen" /></a>
 </p>
 
 <p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/windows-vorschau.md">Anleitung</a> · <a href="docs/entwicklung.md">Entwicklung</a> · <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/issues/new/choose">Fehler oder Vorschlag melden</a></p>
