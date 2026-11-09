@@ -72,11 +72,11 @@ A4-Seiten haben **210 × 297 mm**. Die angebotenen Briefformen orientieren sich 
 
 Die vollständige kostenpflichtige Norm wurde nicht geprüft. Ein Probedruck mit dem eigenen Drucker und Umschlag bleibt sinnvoll. Word berechnet seine Seitenumbrüche selbst.
 
-Automatische Prüfungen laufen bei Änderungen auf Windows und Linux und prüfen auch bekannte Sicherheitsmeldungen der Abhängigkeiten. Der Windows-Installer wird dabei ebenfalls erstellt. Die aktuelle Testbasis umfasst **116 Fachprüfungen**, ergänzt durch Bedienungsprüfungen und eine Lesbarkeitsprüfung mit 215 Ansichten. Linux ist eine Prüfplattform für den Quellcode; eine Linux-Desktop-Ausgabe wird nicht angeboten.
+Automatische Prüfungen laufen bei Änderungen am Code auf Windows und Linux und prüfen auch bekannte Sicherheitsmeldungen der Abhängigkeiten. Der Windows-Installer wird dabei ebenfalls erstellt. Die aktuelle Testbasis umfasst **116 Fachprüfungen**, ergänzt durch Bedienungsprüfungen und eine Lesbarkeitsprüfung mit 215 Ansichten. Linux ist eine Prüfplattform für den Quellcode; eine Linux-Desktop-Ausgabe wird nicht angeboten.
 
 ## Aus dem Quellcode starten
 
-Voraussetzungen: **Node.js 24**, npm und für die Desktop-App Windows 11 x64.
+Voraussetzungen: **Node.js 24**, npm, Git und **Python 3** für die Fachprüfungen. Für die Desktop-App wird Windows 11 x64 benötigt.
 
 ```powershell
 git clone https://github.com/YvesBerlin1990/DIN-Brief-Studio.git

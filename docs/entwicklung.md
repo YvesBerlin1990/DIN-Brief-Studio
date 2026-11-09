@@ -7,6 +7,7 @@ Das Repository enthält die gemeinsame Oberfläche und die Windows-Anwendung. Di
 - Node.js 24 mit npm.
 - Windows 11 x64 für Desktop-App und Installer.
 - Git zum Laden des Repositorys.
+- Python 3 für die Fachprüfungen; es werden nur Module der Standardbibliothek benötigt.
 - Microsoft Edge für die lokalen Bedienungsprüfungen und Screenshots.
 
 ## Starten
