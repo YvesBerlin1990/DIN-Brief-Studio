@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: Programmversion
-      placeholder: Zum Beispiel 0.10.1
+      placeholder: Zum Beispiel 0.10.2
     validations:
       required: true
   - type: input

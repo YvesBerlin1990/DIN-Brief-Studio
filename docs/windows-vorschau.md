@@ -1,10 +1,10 @@
 # DIN-Brief Studio für Windows
 
-Version 0.10.1 gestaltet „Meine Briefe“ großzügiger und übersichtlicher. Ein kühler grauer Hintergrund, die helle Briefliste und ein sanft blauer Briefauszug geben der Übersicht mehr Struktur. Die App bleibt lokal ohne Pflichtkonto nutzbar.
+Version 0.10.2 aktualisiert verwendete Hilfsbibliotheken. „Meine Briefe“ bleibt großzügig und übersichtlich gegliedert. Ein kühler grauer Hintergrund, die helle Briefliste und ein sanft blauer Briefauszug geben der Übersicht mehr Struktur. Die App bleibt lokal ohne Pflichtkonto nutzbar.
 
 ## Installieren und starten
 
-1. Den Installer `DIN-Brief-Studio-0.10.1-Windows-x64-Setup.exe` aus der [aktuellen GitHub-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest) herunterladen und öffnen.
+1. Den Installer `DIN-Brief-Studio-0.10.2-Windows-x64-Setup.exe` aus der [aktuellen GitHub-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest) herunterladen und öffnen.
 2. Den Installationsort auswählen und die Installation abschließen.
 3. DIN-Brief Studio über das Startmenü öffnen.
 

@@ -435,7 +435,7 @@ test("login is locally bootstrapped, never submits natively and keeps useful err
 
 test("2026 interface keeps one calm design language across login, registration, workspace and assistant", () => {
   assert.match(source.html, /class="auth-layout"/);
-  assert.match(source.html, /ui-2026\.css\?v=2026-11-09-14/);
+  assert.match(source.html, /ui-2026\.css\?v=2026-11-09-15/);
   assert.match(
     source.ui2026,
     /\.letter-page \.address-window > \.recipient\s*\{[\s\S]*top: 17\.7mm;[\s\S]*height: 27\.3mm;/,

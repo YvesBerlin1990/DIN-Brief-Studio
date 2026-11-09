@@ -36,6 +36,8 @@ jobs:
           cache: npm
       - name: Abhängigkeiten installieren
         run: npm ci
+      - name: Bekannte Abhängigkeitslücken prüfen
+        run: npm audit --audit-level=moderate
       - name: Erstellen, Syntax und Fachprüfungen
         run: npm run build
       - name: Windows-Symbole erzeugen

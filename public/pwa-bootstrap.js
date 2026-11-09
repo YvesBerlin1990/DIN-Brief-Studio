@@ -1,4 +1,4 @@
-const SERVICE_WORKER_VERSION = "2026-11-09-14";
+const SERVICE_WORKER_VERSION = "2026-11-09-15";
 
 if (location.protocol !== "studio:" && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {

@@ -1,6 +1,6 @@
 # Aktueller Funktionsstand
 
-Version 0.10.1 · 9. November 2026
+Version 0.10.2 · 9. November 2026
 
 Die Windows-App dient privaten Briefen einschließlich Schreiben an Ämter und Gerichte. Sie ist lokal ohne Konto nutzbar; das Konto und die Synchronisierung sind freiwillig. Ein separates Adressbuch ist nicht vorgesehen.
 

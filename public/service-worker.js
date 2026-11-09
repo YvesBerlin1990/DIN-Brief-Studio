@@ -1,4 +1,4 @@
-const CACHE_VERSION = "2026-11-09-14";
+const CACHE_VERSION = "2026-11-09-15";
 const APP_CACHE = `din-brief-studio-app-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `din-brief-studio-runtime-${CACHE_VERSION}`;
 const APP_SHELL = [

@@ -66,3 +66,7 @@ release/            Nur vorübergehende Windows-Ausgabe (nicht in Git)
 ```
 
 Die lokale Desktop-Projektablage des Projektinhabers hat zusätzlich die Bereiche Programm, Entwicklung und Unterlagen. Diese übergeordnete Ablage und portable Werkzeuge sind keine Voraussetzung für einen normalen Git-Klon.
+
+## Vorbereitete Abhängigkeiten
+
+Nanoid 3.3.18 und Minimatch 11.0.1 sind festgelegt, um die gemeldeten Sicherheitslücken älterer Versionen zu vermeiden. Die älteren Hunspell-Bindings erwarten noch einen direkt aufrufbaren Nanoid-Import. tools/prepare-dependencies.mjs passt ausschließlich diesen Import in den festgelegten Hunspell-/Loader-Versionen an. Der Schritt läuft nach npm ci sowie vor dem Build, ist wiederholbar und meldet unerwartete Versions- oder Quelländerungen als Fehler. Die Rechtschreibprüfung wird mit dem tatsächlichen Wörterbuch geprüft.

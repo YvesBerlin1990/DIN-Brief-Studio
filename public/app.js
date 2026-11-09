@@ -43,7 +43,7 @@ import {
   stripLegacyExampleContent,
 } from "./letter-layout.js";
 
-const ASSET_VERSION = "2026-11-09-14";
+const ASSET_VERSION = "2026-11-09-15";
 const AUTOSAVE_DELAY_MS = 280;
 const appStorage = await createWorkspaceStorage(globalThis.desktopBridge);
 const cloudConfiguration = await cloudConfig();
