@@ -1,13 +1,19 @@
 const {chromium,_electron}=require('playwright-core');
 const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict');
+const {startBlank}=require('./navigation-test-helpers.cjs');
 const root=path.resolve(__dirname,'..');
+// Prüft die Adresseingabe des aktuellen Schreibbereichs: Empfänger/Absender-Reiter, Eingabehilfe
+// (Adressbaukasten) mit Abbrechen, Prüfung und Rückgängig, eigene Absenderzeile, Bezüge und Neuladen.
+// Das frühere Adressbuch und die Schnellauswahl gibt es bewusst nicht mehr.
 async function workflow(page){
+  page.setDefaultTimeout(12000);
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const close=id=>page.locator('#'+id+' [data-close-dialog]').first().click();
-  await page.locator('#chooseManual').click();
+  await page.locator('#libraryPage').waitFor();await startBlank(page);
   assert.equal(await page.locator('#addressRecipientPane').isVisible(),true);
   assert.equal(await page.locator('#senderStreet').isVisible(),false);
-  assert.equal(await page.locator('#quickRecipient').isVisible(),false);
+  assert.equal(await page.locator('#quickRecipientField').isVisible(),false);
+  assert.equal(await page.locator('#openAddressBook').count(),0);
   await page.locator('#addressRecipientTab').focus();await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#addressSenderTab').evaluate(el=>document.activeElement===el&&el.getAttribute('aria-selected')==='true'&&el.tabIndex===0),true);
   await page.keyboard.press('Home');assert.equal(await page.locator('#recipient').isVisible(),true);
@@ -34,28 +40,20 @@ async function workflow(page){
   assert.equal(await page.locator('#senderWindowLine').inputValue(),'Mara Weber · Brunnenstraße 18 · 10119 Berlin');
   await page.locator('#senderWindowOptions summary').click();await page.locator('#senderWindowLine').fill('Eigener Absender');await page.locator('#senderStreet').fill('Postfach 123');
   assert.equal(await page.locator('#senderWindowLine').inputValue(),'Eigener Absender');assert.equal(await page.locator('#senderWindowModeLabel').textContent(),'Eigener Text');
-  await page.locator('#openAddressBook').click();assert.equal(await page.locator('#bookSenderPane').isVisible(),true);
-  await page.locator('#senderProfileName').fill('Privat');await page.locator('#saveSenderProfile').click();const senderId=await page.locator('#senderProfile').inputValue();
-  assert.equal(await page.locator('#deleteSenderProfile').isEnabled(),true);await close('addressDialog');
-  await page.locator('#senderStreet').fill('Anderer Weg 8');assert.equal(await page.locator('#quickSender').inputValue(),'');
-  await page.locator('#quickSender').selectOption(senderId);assert.equal(await page.locator('#senderStreet').inputValue(),'Postfach 123');assert.equal(await page.locator('#senderWindowLine').inputValue(),'Eigener Absender');
-  await page.locator('#addressContinue').click();assert.equal(await page.locator('#subject').evaluate(el=>document.activeElement===el),true);
-  await page.locator('[data-open-dialog="detailsDialog"]').click();await page.locator('#customerId').fill('KD-123');await page.locator('#contractId').fill('VT-42');await page.locator('#saveDetails').click();
-  await page.locator('[data-step="addresses"]').click();await page.locator('#addressRecipientTab').click();await page.locator('#openAddressBook').click();assert.equal(await page.locator('#bookRecipientPane').isVisible(),true);
-  await page.locator('#recipientEntryName').fill('Meine Versicherung');await page.locator('#saveRecipientEntry').click();const recipientId=await page.locator('#recipientEntry').inputValue();await close('addressDialog');
-  assert.equal(await page.locator('#quickRecipient').inputValue(),recipientId);await page.locator('#recipient').fill('Andere Firma');assert.equal(await page.locator('#quickRecipient').inputValue(),'');
-  await page.locator('[data-step="letter"]').click();await page.locator('[data-open-dialog="detailsDialog"]').click();await page.locator('#customerId').fill('ANDERS');await page.locator('#saveDetails').click();
-  await page.locator('[data-step="addresses"]').click();await page.locator('#quickRecipient').selectOption(recipientId);assert.equal(await page.locator('#recipient').inputValue(),address);assert.equal(await page.locator('#customerId').inputValue(),'KD-123');assert.equal(await page.locator('#contractId').inputValue(),'VT-42');
-  await page.locator('#openAddressBook').click();await page.locator('#recipientEntrySearch').fill('muller');assert.equal(await page.locator('#recipientEntry option').count(),2);await close('addressDialog');
+  await page.locator('#openBriefDetails').click();await page.locator('#customerId').fill('KD-123');await page.locator('#contractId').fill('VT-42');await page.locator('#saveDetails').click();
+  await page.locator('#addressContinue').click();assert.equal(await page.locator('#writingTools').isVisible(),true);
+  await page.locator('[data-step="addresses"]').click();await page.locator('#openBriefDetails').click();assert.equal(await page.locator('#customerId').inputValue(),'KD-123');assert.equal(await page.locator('#contractId').inputValue(),'VT-42');await page.locator('#cancelDetails').click();
   await page.locator('#addressSenderTab').click();await page.locator('#senderWindowOptions').evaluate(el=>{el.open=true;});await page.locator('#senderWindowAutomatic').check();assert.match(await page.locator('#senderWindowLine').inputValue(),/Postfach 123/);
-  await page.evaluate(()=>globalThis.studioFlush());await page.reload();await page.locator('#addressRecipientTab').waitFor();
+  await page.evaluate(()=>globalThis.studioFlush());await page.reload();await page.locator('#libraryPage').waitFor();
+  await page.locator('#resumeActiveDocument').click();await page.locator('[data-step="addresses"]').click();await page.locator('#addressRecipientTab').click();
   assert.equal(await page.locator('#recipient').inputValue(),address);assert.equal(await page.locator('#senderWindowAutomatic').isChecked(),true);
   assert.deepEqual(errors,[]);
-  return {tabsAndKeyboard:'passed',helperPrefill:'passed',cancelAndEscape:'passed',validationAndEnter:'passed',undo:'passed',freeFormPreserved:'passed',customSender:'passed',quickAddressesAndReferences:'passed',addressBookSearch:'passed',continueAndFocus:'passed',reload:'passed',errors};
+  return {tabsAndKeyboard:'passed',helperPrefill:'passed',cancelAndEscape:'passed',validationAndEnter:'passed',undo:'passed',freeFormPreserved:'passed',customSender:'passed',references:'passed',continueAndFocus:'passed',reload:'passed',errors};
 }
 async function main(){
   const packaged=process.argv.includes('--packaged');let result;
   if(packaged){
+    await fs.mkdir(path.join(root,'tmp'),{recursive:true});
     const directory=await fs.mkdtemp(path.join(root,'tmp/address-editor-'));
     const app=await _electron.launch({executablePath:path.join(root,'release/win-unpacked/DIN-Brief Studio.exe'),env:{...process.env,DIN_BRIEF_TEST_PROFILE:directory}});
     try{result=await workflow(await app.firstWindow());}finally{await app.close();}
