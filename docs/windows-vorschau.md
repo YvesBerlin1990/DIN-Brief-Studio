@@ -4,7 +4,7 @@ Version 0.10.2 aktualisiert verwendete Hilfsbibliotheken. „Meine Briefe“ ble
 
 ## Installieren und starten
 
-1. Den Installer `DIN-Brief-Studio-0.10.2-Windows-x64-Setup.exe` aus der [aktuellen GitHub-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio-Releases/releases/latest) herunterladen und öffnen.
+1. Den Installer `DIN-Brief-Studio-0.10.2-Windows-x64-Setup.exe` aus der [aktuellen GitHub-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest) herunterladen und öffnen.
 2. Den Installationsort auswählen und die Installation abschließen.
 3. DIN-Brief Studio über das Startmenü öffnen.
 

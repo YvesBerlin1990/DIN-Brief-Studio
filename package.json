@@ -87,7 +87,7 @@
       {
         "provider": "github",
         "owner": "YvesBerlin1990",
-        "repo": "DIN-Brief-Studio-Releases",
+        "repo": "DIN-Brief-Studio",
         "releaseType": "release"
       }
     ],

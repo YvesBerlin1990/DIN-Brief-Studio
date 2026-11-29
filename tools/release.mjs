@@ -4,7 +4,7 @@
 //
 // Ablauf (Windows, PowerShell, Projektordner):
 //   1. Version erhöhen:            npm version patch   (oder minor/major)
-//   2. Token setzen (nur Sitzung): $env:GH_TOKEN = "<Fine-grained-Token für DIN-Brief-Studio-Releases>"
+//   2. Token setzen (nur Sitzung): $env:GH_TOKEN = "<Fine-grained-Token für DIN-Brief-Studio>"
 //   3. Veröffentlichen:            npm run release
 // Optional: npm run release -- --ohne-tests  (überspringt npm run test:windows)
 import { spawnSync } from 'node:child_process';

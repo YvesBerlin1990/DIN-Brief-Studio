@@ -43,9 +43,9 @@ test("Fehler beim Suchen (z. B. offline) lassen die App weiterlaufen", async () 
   assert.equal((await updates.check()).status, "error");
 });
 
-test("Release-Ziel ist das öffentliche Release-Repository, lokale Builds veröffentlichen nie", async () => {
+test("Updates kommen aus dem öffentlichen App-Repository, lokale Builds veröffentlichen nie", async () => {
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-  assert.deepEqual(pkg.build.publish, [{ provider: "github", owner: "YvesBerlin1990", repo: "DIN-Brief-Studio-Releases", releaseType: "release" }]);
+  assert.deepEqual(pkg.build.publish, [{ provider: "github", owner: "YvesBerlin1990", repo: "DIN-Brief-Studio", releaseType: "release" }]);
   assert.ok(pkg.dependencies["electron-updater"]);
   assert.match(pkg.scripts["desktop:pack"], /--publish never/);
   assert.match(pkg.scripts["desktop:dist"], /--publish never/);

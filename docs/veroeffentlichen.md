@@ -2,13 +2,13 @@
 
 DIN-Brief Studio aktualisiert sich selbst: Die installierte App sucht beim Start und danach alle 6 Stunden nach einer neuen Version. Sie lädt sie im Hintergrund und installiert sie still beim nächsten Beenden. Ohne Internetverbindung läuft die App unverändert weiter. Unter **Hilfe → Nach Updates suchen** lässt sich gezielt prüfen, **Hilfe → Über DIN-Brief Studio** zeigt die installierte Version.
 
-Die Updates kommen aus dem **öffentlichen** Repository `YvesBerlin1990/DIN-Brief-Studio-Releases`. Dort liegen nur Installer und die Update-Beschreibung `latest.yml`, kein Quellcode. Der Quellcode bleibt in diesem privaten Repository. So braucht die App keinen Zugangsschlüssel. Veröffentlicht wird lokal unter Windows, ohne GitHub-Actions-Minuten.
+Die Updates kommen aus den Releases des **öffentlichen** Repositorys `YvesBerlin1990/DIN-Brief-Studio`. Dort werden neben dem Quellcode die Installer und die Update-Beschreibung `latest.yml` bereitgestellt. So braucht die installierte App keinen Zugangsschlüssel. Veröffentlicht wird lokal unter Windows, ohne GitHub-Actions-Minuten.
 
 ## Einmalig einrichten
 
-1. **Release-Repository anlegen:** Auf GitHub als `YvesBerlin1990` ein neues Repository `DIN-Brief-Studio-Releases` erstellen, Sichtbarkeit **Public**, mit README (z. B. „Installer für DIN-Brief Studio“). Der Name muss genau so lauten, weil die App ihn fest kennt (`package.json` → `build.publish`).
+1. **Release-Ziel prüfen:** Das bestehende Repository `YvesBerlin1990/DIN-Brief-Studio` muss auf GitHub öffentlich sein. Es enthält den Quellcode und die Windows-Veröffentlichungen. Das Ziel ist in `package.json` → `build.publish` festgelegt.
 2. **Token erstellen:** GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → „Generate new token“.
-   - Repository access: **Only select repositories** → `DIN-Brief-Studio-Releases`
+   - Repository access: **Only select repositories** → `DIN-Brief-Studio`
    - Permissions: **Contents: Read and write** (sonst nichts)
    - Ablaufdatum nach Wunsch. Den Token nicht ins Repository schreiben und nicht weitergeben.
 

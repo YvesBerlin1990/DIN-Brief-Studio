@@ -5,13 +5,13 @@
 <p align="center">Private Briefe schreiben, ordentlich ablegen und als PDF ausgeben.<br />Für Windows. Lokal nutzbar, ohne Konto.</p>
 
 <p align="center">
-  <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio-Releases/releases/latest"><img src="docs/badges/version.svg" alt="Version 0.10.2" /></a>
+  <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><img src="docs/badges/version.svg" alt="Version 0.10.2" /></a>
   <img src="docs/badges/windows.svg" alt="Windows 11 x64" />
   <img src="docs/badges/lokal.svg" alt="Lokal ohne Pflichtkonto nutzbar" />
   <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/actions/workflows/pruefen.yml"><img src="docs/badges/pruefungen.svg" alt="Prüfungen zur veröffentlichten Version bestanden" title="Geprüfter Stand der aktuellen Veröffentlichung; aktuelle Läufe per Klick ansehen" /></a>
 </p>
 
-<p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio-Releases/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/windows-vorschau.md">Anleitung</a> · <a href="docs/entwicklung.md">Entwicklung</a> · <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/issues/new/choose">Fehler oder Vorschlag melden</a></p>
+<p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/windows-vorschau.md">Anleitung</a> · <a href="docs/entwicklung.md">Entwicklung</a> · <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/issues/new/choose">Fehler oder Vorschlag melden</a></p>
 
 ![Meine Briefe: helle Ablage auf kühlem Grau mit lesbarem Briefauszug](docs/screenshots/meine-briefe.png)
 
@@ -37,13 +37,13 @@ Dieses Repository enthält die **Windows-App** (.exe) und ihre Oberfläche. Sie 
 
 ## Installieren
 
-1. Die [aktuelle Windows-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio-Releases/releases/latest) öffnen.
+1. Die [aktuelle Windows-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest) öffnen.
 2. Den Installer **DIN-Brief-Studio-0.10.2-Windows-x64-Setup.exe** herunterladen und starten.
 3. DIN-Brief Studio über das Startmenü öffnen und einen Brief beginnen.
 
 Die Ausgabe ist für **Windows 11 mit 64-Bit-Prozessor** vorbereitet. Node.js oder andere Entwicklungsprogramme brauchst du zur normalen Nutzung nicht. Schreiben, Rechtschreibprüfung und lokale Ausgabe funktionieren ohne Internetverbindung.
 
-Neue Versionen lädt die App automatisch im Hintergrund und installiert sie beim Beenden; unter „Hilfe“ lässt sich auch gezielt nach Updates suchen. Installer und Updates liegen im öffentlichen Release-Repository, der Quellcode bleibt privat. Der Installer ist noch nicht digital signiert, Windows kann deshalb beim ersten Start eine SmartScreen-Warnung zeigen. Die App selbst verlangt kein Konto.
+Neue Versionen lädt die App automatisch im Hintergrund und installiert sie beim Beenden; unter „Hilfe“ lässt sich auch gezielt nach Updates suchen. Installer und Updates liegen in den Releases dieses öffentlichen Repositorys. Der Installer ist noch nicht digital signiert, Windows kann deshalb beim ersten Start eine SmartScreen-Warnung zeigen. Die App selbst verlangt kein Konto.
 
 ## Ruhig schreiben, den Brief im Blick behalten
 
