@@ -78,9 +78,9 @@ async function main() {
     await page.waitForFunction(() => document.querySelectorAll('.document-row').length === 4);
     await leaveLibrary(page);
     await electron.evaluate(({ shell, BrowserWindow }) => {
-      globalThis.auditNative = { external: [] };
+      globalThis.auditNative = { external: [], previews: [] };
       shell.openExternal = async url => { globalThis.auditNative.external.push(url); };
-      shell.openPath = async filename => { globalThis.auditNative.preview = filename; return ''; };
+      shell.openPath = async filename => { globalThis.auditNative.previews.push(filename); return ''; };
       const contents = BrowserWindow.getAllWindows()[0].webContents;
       contents.on('will-navigate', event => event.preventDefault());
       contents.print = (settings, callback) => { globalThis.auditNative.print = settings; callback(true); };
@@ -95,14 +95,15 @@ async function main() {
     await page.locator('#shareWhatsapp').click({ noWaitAfter: true });
     await page.locator('#openPreview').click();
     await page.waitForFunction(() => document.getElementById('status').textContent === 'PDF-Vorschau geöffnet');
+    // Drucken öffnet inzwischen die fertige PDF im PDF-Programm (Drucker und Seiten wählt man dort).
     await page.locator('#printLetter').click();
+    await page.waitForFunction(() => document.getElementById('status').textContent.startsWith('Fertige PDF geöffnet'));
     const native = await electron.evaluate(() => globalThis.auditNative);
     assert.equal(native.external.length, 2);
     assert.ok(native.external.some(url => url.startsWith('mailto:') && decodeURIComponent(url).includes('KD-42')));
     assert.ok(native.external.some(url => url.startsWith('https://wa.me/') && decodeURIComponent(url).includes('KD-42')));
-    assert.equal(native.print.pageSize, 'A4');
-    assert.equal(native.print.margins.marginType, 'none');
-    assert.equal((await fs.readFile(native.preview)).subarray(0,5).toString(), '%PDF-');
+    assert.equal(native.previews.length, 2);
+    for (const preview of native.previews) assert.equal((await fs.readFile(preview)).subarray(0,5).toString(), '%PDF-');
     await page.locator('[data-step="addresses"]').click();
     // Visual layout is captured in the browser audit; the hidden Windows test
     // exercises native functions without requiring the window to be shown.

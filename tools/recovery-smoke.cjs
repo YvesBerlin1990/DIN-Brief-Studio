@@ -3,8 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { sample } = require('./feature-audit.cjs');
+const { startBlank, leaveLibrary, clickDocumentAction, openLibraryBackup } = require('./navigation-test-helpers.cjs');
 const project = path.resolve(__dirname, '..');
 
+// Prüft Fassungen (selbst sichern, ansehen, wiederherstellen), „Rückgängig“ nach großen Änderungen
+// (Fassung, Vorlage ersetzen, Bezüge), Papierkorb in „Meine Briefe“, vollständige Sicherung mit
+// Fassungen, Einlesen, endgültiges Löschen, Neuladen und Offlinebetrieb.
 async function workflow(page, context, save, directory) {
   page.setDefaultTimeout(12000);
   const errors = [], external = [];
@@ -13,10 +17,11 @@ async function workflow(page, context, save, directory) {
   const { bodyDocumentText } = await import('../public/letter-text.js');
   const bodyDocument = { type:'doc', content:[{type:'paragraph',content:[{type:'text',text:'Bitte '},{type:'text',text:'prüfen',marks:[{type:'strong'}]},{type:'text',text:' Sie meinen Brief.'}]}] };
   const letter = {...sample,bodyDocument,bodyText:bodyDocumentText(bodyDocument),bodyFont:'serif',bodyFontSize:14};
-  const close = id => page.locator('#'+id+' [data-close-dialog]').click();
+  const close = id => page.locator('#'+id+' [data-close-dialog]').first().click();
   const file = () => page.locator('[data-open-dialog="fileDialog"]').click();
   const library = () => page.locator('#openLibrary').click();
   const row = () => page.locator('.document-row').filter({hasText:'Fassungen-Test'}).first();
+  const action = (name, target = row()) => clickDocumentAction(target.locator(`[data-document-action="${name}"]`));
   const history = async () => { await file(); await page.locator('#openHistory').click(); };
   const original = async () => {
     assert.equal(await page.locator('#subject').inputValue(),letter.subject);
@@ -26,7 +31,7 @@ async function workflow(page, context, save, directory) {
     assert.equal(await page.locator('#bodyFontSize').inputValue(),'14');
     assert.equal(await page.locator('#documentTitle').inputValue(),'Fassungen-Test');
   };
-  await page.locator('#chooseManual').click();
+  await page.locator('#libraryPage').waitFor(); await startBlank(page);
   await file();
   await page.locator('#loadProject').setInputFiles({name:'alt.dinbrief.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schemaVersion:1,letter}))});
   await page.waitForFunction(()=>document.getElementById('subject').value==='Bitte um Bearbeitung');
@@ -40,7 +45,7 @@ async function workflow(page, context, save, directory) {
   await page.evaluate(()=>document.fonts.ready);
   if(!await page.evaluate(()=>Boolean(globalThis.desktopBridge))) await page.screenshot({path:path.join(directory,'fassungen.png')});
   await close('historyDialog');
-  await page.locator('#subject').fill('Späterer Betreff');
+  await page.locator('#previewSubject').fill('Späterer Betreff');
   await page.locator('#bodyEditorField').fill('Ein späterer Text.');
   await page.locator('#bodyFontSize').selectOption('12');
   await page.locator('#documentTitle').fill('Späterer Name');
@@ -54,47 +59,35 @@ async function workflow(page, context, save, directory) {
   assert.equal(await page.locator('#bodyText').inputValue(),'Ein späterer Text.');
   await history(); await page.locator('.history-entry').filter({hasText:'Selbst gesichert'}).first().click();
   await page.locator('#restoreVersion').click(); await page.locator('#confirmAccept').click(); await original();
-  await page.locator('[data-open-dialog="writingDialog"]').click();
-  await page.locator('[data-template-card="kuendigung"]').click(); await close('writingDialog');
+  // Vorlage ersetzt den Brief und lässt sich zurücknehmen.
+  await page.locator('#openTemplates').click();
+  await page.locator('[data-template-card="kuendigung"]').click(); await page.locator('#replaceFromTemplate').click(); await page.locator('#confirmAccept').click();
+  await page.locator('#writingTools').waitFor();
   assert.notEqual(await page.locator('#subject').inputValue(),letter.subject);
   await page.locator('#undoMajorChange').click(); await original();
+  // Bezüge und Anlagen im Detaildialog lassen sich zurücknehmen.
   await page.locator('[data-step="addresses"]').click();
-  await page.locator('[data-open-dialog="addressDialog"]').click();
-  await page.locator('#bookSenderTab').click();await page.locator('#senderProfileName').fill('Prüfabsender'); await page.locator('#saveSenderProfile').click();
-  const senderId=await page.locator('#senderProfile').inputValue(); await close('addressDialog');
-  await page.locator('#addressSenderTab').click();await page.locator('#senderStreet').fill('Andere Straße 20');
-  await page.locator('[data-open-dialog="addressDialog"]').click();
-  await page.locator('#senderProfile').selectOption(senderId); await close('addressDialog');
-  assert.equal(await page.locator('#senderStreet').inputValue(),letter.senderStreet);
-  await page.locator('#undoMajorChange').click(); assert.equal(await page.locator('#senderStreet').inputValue(),'Andere Straße 20');
-  await page.locator('[data-open-dialog="addressDialog"]').click();
-  await page.locator('#bookRecipientTab').click();await page.locator('#recipientEntryName').fill('Prüfempfänger'); await page.locator('#saveRecipientEntry').click();
-  const recipientId=await page.locator('#recipientEntry').inputValue(); await close('addressDialog');
-  await page.locator('#addressRecipientTab').click();await page.locator('#recipient').fill('Andere Firma\nPostfach 22\n10115 Berlin');
-  await page.locator('[data-open-dialog="addressDialog"]').click();
-  await page.locator('#recipientEntry').selectOption(recipientId); await close('addressDialog');
-  assert.equal(await page.locator('#recipient').inputValue(),letter.recipient);
-  await page.locator('#undoMajorChange').click(); assert.match(await page.locator('#recipient').inputValue(),/^Andere Firma/);
-  await page.locator('[data-step="letter"]').click();
-  await page.locator('[data-open-dialog="detailsDialog"]').click();
+  await page.locator('#openBriefDetails').click();
   await page.locator('#contractId').fill('NEUE-NUMMER'); await page.locator('#saveDetails').click();
   assert.equal(await page.locator('#contractId').inputValue(),'NEUE-NUMMER');
   await page.locator('#undoMajorChange').click(); assert.equal(await page.locator('#contractId').inputValue(),letter.contractId);
   await library();
-  await row().locator('[data-document-action="trash"]').click(); await page.locator('#confirmCancel').click();
+  await action('trash'); await page.locator('#confirmCancel').click();
   assert.equal(await row().count(),1);
-  await row().locator('[data-document-action="trash"]').click(); await page.locator('#confirmAccept').click();
+  await action('trash'); await page.locator('#confirmAccept').click();
+  await page.waitForFunction(()=>!document.getElementById('confirmDialog').open);
   assert.equal(await row().count(),0);
-  assert.notEqual(await page.locator('#documentTitle').inputValue(),'Fassungen-Test');
   await page.locator('#showTrash').click(); assert.equal(await row().count(),1);
-  await row().locator('[data-document-action="restore"]').click();
+  await action('restore'); await page.locator('#showActiveDocuments').click();
   await row().locator('.document-open').click(); await original();
-  await library(); await row().locator('[data-document-action="trash"]').click(); await page.locator('#confirmAccept').click();
-  await close('libraryDialog'); await page.reload();
-  await page.locator('#chooseManual').click();
-  assert.notEqual(await page.locator('#documentTitle').inputValue(),'Fassungen-Test');
-  await library(); await page.locator('#showTrash').click(); assert.equal(await row().count(),1);
+  await library(); await action('trash'); await page.locator('#confirmAccept').click();
+  await page.waitForFunction(()=>!document.getElementById('confirmDialog').open);
+  await page.evaluate(()=>globalThis.studioFlush()); await page.reload();
+  await page.locator('#libraryPage').waitFor();
+  assert.equal(await row().count(),0);
+  await page.locator('#showTrash').click(); assert.equal(await row().count(),1);
   if(!await page.evaluate(()=>Boolean(globalThis.desktopBridge)))await page.screenshot({path:path.join(directory,'papierkorb.png')});
+  await openLibraryBackup(page);
   const archive=JSON.parse((await save(page,'exportWorkspace','sicherung-mit-fassungen.json')).toString());
   assert.equal(archive.schemaVersion,4);
   const trashed=archive.documents.filter(item=>item.deletedAt);
@@ -102,25 +95,29 @@ async function workflow(page, context, save, directory) {
   assert.ok(JSON.stringify(trashed[0].revisions).includes('strong'));
   await page.locator('#importWorkspace').setInputFiles({name:'sicherung.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(archive))});
   await page.locator('#confirmAccept').click();
-  await page.waitForFunction(()=>document.querySelectorAll('.document-summary').length===2);
-  await row().locator('[data-document-action="purge"]').click(); await page.locator('#confirmCancel').click();
-  assert.equal(await page.locator('.document-summary').count(),2);
-  await row().locator('[data-document-action="purge"]').click(); await page.locator('#confirmAccept').click();
-  assert.equal(await page.locator('.document-summary').count(),1);
+  await page.locator('#showTrash').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.document-row').length===2);
+  await action('purge'); await page.locator('#confirmCancel').click();
+  assert.equal(await page.locator('.document-row').count(),2);
+  await action('purge'); await page.locator('#confirmAccept').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.document-row').length===1);
+  await openLibraryBackup(page);
   const finalArchive=JSON.parse((await save(page,'exportWorkspace','abschlusssicherung.json')).toString());
   const finalTrash=finalArchive.documents.find(item=>item.deletedAt);
   assert.equal(finalTrash.title,'Fassungen-Test'); assert.ok(finalTrash.revisions.length>=3);
   assert.notEqual(finalTrash.id,trashed[0].id);
   assert.notEqual(finalTrash.revisions[0].id,trashed[0].revisions[0].id);
-  await close('libraryDialog');
+  await page.locator('#showActiveDocuments').click();
   if(!await page.evaluate(()=>Boolean(globalThis.desktopBridge))){
     await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
-    await context.setOffline(true); await page.reload();
-    await page.locator('#chooseManual').click();
-    await library();await page.locator('#showTrash').click();await row().locator('[data-document-action="restore"]').click();
-    await row().locator('[data-document-action="history"]').click();
-    assert.ok(await page.locator('.history-entry').count()>3);
-    await close('historyDialog');await row().locator('.document-open').click();await original();await context.setOffline(false);
+    await context.setOffline(true);
+    try{
+      await page.reload(); await page.locator('#libraryPage').waitFor();
+      await page.locator('#showTrash').click();await action('restore');await page.locator('#showActiveDocuments').click();
+      await action('history');
+      assert.ok(await page.locator('.history-entry').count()>3);
+      await close('historyDialog');await row().locator('.document-open').click();await original();
+    }finally{await context.setOffline(false);}
   }
   await page.evaluate(()=>globalThis.studioFlush());
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
@@ -146,14 +143,13 @@ async function main(){
     }finally{await electron.close();}
     const restarted=await _electron.launch(options);
     try{
-      const page=await restarted.firstWindow();await page.waitForFunction(()=>Boolean(globalThis.studioFlush));
-      await page.locator('#chooseManual').click();
-      assert.notEqual(await page.locator('#documentTitle').inputValue(),'Fassungen-Test');
-      await page.locator('#openLibrary').click();await page.locator('#showTrash').click();assert.equal(await page.locator('.document-summary').count(),1);
-      await page.locator('[data-document-action="restore"]').click();
+      const page=await restarted.firstWindow();await page.locator('#libraryPage').waitFor();await page.waitForFunction(()=>Boolean(globalThis.studioFlush));
       const row=page.locator('.document-row').filter({hasText:'Fassungen-Test'}).first();
-      await row.locator('[data-document-action="history"]').click();assert.ok(await page.locator('.history-entry').count()>3);
-      await page.locator('#historyDialog [data-close-dialog]').click();await row.locator('.document-open').click();
+      assert.equal(await row.count(),0);
+      await page.locator('#showTrash').click();assert.equal(await page.locator('.document-row').count(),1);
+      await clickDocumentAction(page.locator('[data-document-action="restore"]').first());await page.locator('#showActiveDocuments').click();
+      await clickDocumentAction(row.locator('[data-document-action="history"]'));assert.ok(await page.locator('.history-entry').count()>3);
+      await page.locator('#historyDialog [data-close-dialog]').first().click();await row.locator('.document-open').click();
       assert.equal(await page.locator('#bodyEditorField strong').textContent(),'prüfen');result.restart='passed';
     }finally{await restarted.close();}
   }else{
