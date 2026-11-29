@@ -22,11 +22,19 @@ npm version patch
 
 Erhöht die Version (z. B. 0.10.2 → 0.10.3) und legt einen Commit samt Tag an. Für größere Änderungen `npm version minor`.
 
+Danach den aktuellen Veröffentlichungsbranch samt Tag pushen:
+
 ```powershell
-$env:GH_TOKEN = "hier-den-Token-einfügen"
+git push --follow-tags origin HEAD
 ```
 
-Setzt den Token nur für dieses PowerShell-Fenster.
+Quellcode und Releases liegen im selben Repository. Der Tag muss deshalb vor dem Upload vorhanden sein, damit GitHub die Veröffentlichung dem richtigen Commit zuordnet.
+
+```powershell
+$env:GH_TOKEN = [System.Net.NetworkCredential]::new('', (Read-Host 'GitHub-Token' -AsSecureString)).Password
+```
+
+Fragt den Token verdeckt ab und setzt ihn nur für dieses PowerShell-Fenster. Der Wert steht nicht im Befehlsverlauf.
 
 ```powershell
 npm run release
@@ -35,12 +43,14 @@ npm run release
 Das Skript `tools/release.mjs`:
 
 1. prüft, dass Windows läuft, der Token gesetzt ist, keine offenen Änderungen bestehen und die Version neuer ist als die zuletzt veröffentlichte,
-2. führt `npm run test:windows` aus (Build und alle Prüfungen mit der echten .exe); bei Fehlern wird **nichts** veröffentlicht,
-3. erstellt den Installer aus genau dieser geprüften App und lädt ihn zusammen mit `latest.yml` als neue Veröffentlichung hoch.
+2. führt `npm run test:windows` aus (Build und alle Prüfungen mit der echten .exe); auch das Update-Ziel in `resources/app-update.yml` wird geprüft,
+3. erstellt den Installer aus dieser App zunächst ohne Upload,
+4. entpackt das App-Paket aus dem fertigen Installer und prüft dessen `resources/app-update.yml`, das Release-Ziel, `latest.yml`, die SHA-512-Prüfsumme und die Blockmap,
+5. lädt genau die geprüften Dateien hoch und bestätigt Version und alle drei Dateien über die öffentliche GitHub-API. Bei einem Fehler wird vor dem Upload angehalten.
 
-Danach Commit und Tag pushen (`git push --follow-tags`). Alle installierten Apps erhalten das Update automatisch.
+Der Build-Hook `tools/prepare-update-config.cjs` schreibt die Update-Konfiguration auch bei `--dir`-Builds. So ist sie bereits vorhanden, wenn der Installer später mit `--prepackaged` erstellt wird. `npm run test:installer` prüft einen bereits gebauten Installer separat.
 
-Mit `npm run release -- --ohne-tests` werden die Prüfungen übersprungen. Das ist nur für Notfälle gedacht.
+Mit `npm run release -- --ohne-tests` werden die Windows-Bedienungsprüfungen übersprungen, wenn sie für diesen App-Stand bereits bestanden sind. Der Build und die Prüfung des fertigen Installers laufen weiterhin.
 
 ## Hinweise
 

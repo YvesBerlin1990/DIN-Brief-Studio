@@ -9,6 +9,7 @@
 // Optional: npm run release -- --ohne-tests  (überspringt npm run test:windows)
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import yaml from 'js-yaml';
 
 const fail = message => { console.error(`\n${message}`); process.exit(1); };
 const run = (command, args) => spawnSync(command, args, { stdio: 'inherit', shell: true }).status === 0;
@@ -42,7 +43,29 @@ if (!process.argv.includes('--ohne-tests')) {
   if (!run('npm', ['run', 'test:windows'])) fail('Prüfungen fehlgeschlagen. Es wurde nichts veröffentlicht.');
 } else if (!run('npm', ['run', 'desktop:pack'])) fail('Erstellen fehlgeschlagen.');
 
-console.log('\n== Installer erstellen und veröffentlichen ==');
-if (!run('npx', ['--no-install', 'electron-builder', '--win', 'nsis', '--x64', '--prepackaged', 'release/win-unpacked', '--publish', 'always'])) fail('Veröffentlichen fehlgeschlagen.');
+// --prepackaged führt den Build-Hook nicht erneut aus. Deshalb muss die
+// Update-Konfiguration bereits in der geprüften App enthalten sein.
+let updateConfig;
+try { updateConfig = yaml.load(readFileSync('release/win-unpacked/resources/app-update.yml', 'utf8')); }
+catch { fail('In der gepackten Windows-App fehlt eine lesbare resources/app-update.yml. Es wurde nichts veröffentlicht.'); }
+if (updateConfig?.provider !== 'github' || updateConfig.owner !== target.owner || updateConfig.repo !== target.repo) {
+  fail('Die Update-Konfiguration der gepackten Windows-App zeigt auf ein anderes Release-Ziel. Es wurde nichts veröffentlicht.');
+}
+
+console.log('\n== Installer ohne Upload erstellen ==');
+if (!run('npx', ['--no-install', 'electron-builder', '--win', 'nsis', '--x64', '--prepackaged', 'release/win-unpacked', '--publish', 'never'])) fail('Installer-Erstellung fehlgeschlagen. Es wurde nichts veröffentlicht.');
+console.log('\n== Update-Konfiguration im fertigen Installer prüfen ==');
+if (!run('npm', ['run', 'test:installer'])) fail('Installer-Prüfung fehlgeschlagen. Es wurde nichts veröffentlicht.');
+const installer = `release/DIN-Brief-Studio-${pkg.version}-Windows-x64-Setup.exe`;
+console.log('\n== Geprüfte Dateien unverändert veröffentlichen ==');
+if (!run('npx', ['--no-install', 'electron-builder', 'publish', '--policy', 'always', '--version', pkg.version, '--files', installer, `${installer}.blockmap`, 'release/latest.yml'])) fail('Veröffentlichen fehlgeschlagen.');
+// Die eigenständige Publish-CLI kann Fehler protokollieren, ohne einen
+// Fehlercode zurückzugeben. Deshalb das öffentliche Ergebnis kontrollieren.
+const publishedResponse = await fetch(`https://api.github.com/repos/${target.owner}/${target.repo}/releases/latest?pruefung=${Date.now()}`, { headers: { 'User-Agent': 'DIN-Brief-Studio-Release', 'Cache-Control': 'no-cache' } }).catch(() => null);
+const published = publishedResponse?.ok ? await publishedResponse.json() : null;
+const expectedAssets = [installer.split('/').at(-1), `${installer.split('/').at(-1)}.blockmap`, 'latest.yml'];
+if (!published || String(published.tag_name).replace(/^v/, '') !== pkg.version || published.draft || published.prerelease || !expectedAssets.every(name => published.assets?.some(asset => asset.name === name && asset.state === 'uploaded'))) {
+  fail('Die Veröffentlichung konnte mit allen drei Dateien nicht öffentlich bestätigt werden. Bitte den Release-Status prüfen.');
+}
 console.log(`\nVersion ${pkg.version} ist veröffentlicht: https://github.com/${target.owner}/${target.repo}/releases`);
 console.log('Installierte Apps laden das Update beim nächsten Start und installieren es beim Beenden.');

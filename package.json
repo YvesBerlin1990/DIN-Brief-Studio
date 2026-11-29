@@ -20,6 +20,7 @@
     "test:desktop": "node tools/desktop-smoke.cjs",
     "test:desktop:packaged": "node tools/desktop-smoke.cjs --packaged",
     "test:windows": "node tools/windows-check.mjs",
+    "test:installer": "node tools/check-installer-update.cjs",
     "audit:ui": "node tools/readability-audit.cjs",
     "test:navigation": "node tools/navigation-library-smoke.cjs",
     "test:navigation:packaged": "node tools/navigation-library-smoke.cjs --packaged",
@@ -83,6 +84,7 @@
       "package.json"
     ],
     "asar": true,
+    "afterPack": "tools/prepare-update-config.cjs",
     "publish": [
       {
         "provider": "github",

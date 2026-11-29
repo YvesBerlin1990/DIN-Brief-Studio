@@ -3,7 +3,8 @@
 // Aufruf:  npm run test:windows            (mit neuem Build)
 //          npm run test:windows -- --ohne-build   (vorhandene release/win-unpacked verwenden)
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import yaml from 'js-yaml';
 
 if (process.platform !== 'win32') {
   console.error('Diese Prüfung startet die Windows-App und läuft nur unter Windows.');
@@ -17,6 +18,15 @@ if (!process.argv.includes('--ohne-build')) {
 }
 if (!existsSync('release/win-unpacked/DIN-Brief Studio.exe')) {
   console.error('release/win-unpacked/DIN-Brief Studio.exe fehlt. Bitte ohne --ohne-build starten.');
+  process.exit(1);
+}
+try {
+  const target = JSON.parse(readFileSync('package.json', 'utf8')).build.publish[0];
+  const config = yaml.load(readFileSync('release/win-unpacked/resources/app-update.yml', 'utf8'));
+  if (config?.provider !== 'github' || config.owner !== target.owner || config.repo !== target.repo) throw new Error('Falsches Update-Ziel.');
+  console.log('Update-Konfiguration der gepackten Windows-App geprüft.');
+} catch {
+  console.error('resources/app-update.yml fehlt oder enthält ein falsches Update-Ziel. Bitte die Windows-App neu erstellen.');
   process.exit(1);
 }
 

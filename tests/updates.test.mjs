@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { EventEmitter } from "node:events";
 
 const require = createRequire(import.meta.url);
@@ -47,8 +49,31 @@ test("Updates kommen aus dem öffentlichen App-Repository, lokale Builds veröff
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.deepEqual(pkg.build.publish, [{ provider: "github", owner: "YvesBerlin1990", repo: "DIN-Brief-Studio", releaseType: "release" }]);
   assert.ok(pkg.dependencies["electron-updater"]);
+  assert.equal(pkg.build.afterPack, "tools/prepare-update-config.cjs");
   assert.match(pkg.scripts["desktop:pack"], /--publish never/);
   assert.match(pkg.scripts["desktop:dist"], /--publish never/);
   const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
   assert.match(main, /enabled: app\.isPackaged && !process\.env\.DIN_BRIEF_TEST_PROFILE/);
+});
+
+test("Auch der Verzeichnis-Build enthält eine lesbare Update-Konfiguration ohne Zugangsschlüssel", async () => {
+  const prepare = require("../tools/prepare-update-config.cjs");
+  const yaml = require("js-yaml");
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  const directory = await mkdtemp(join(tmpdir(), "din-brief-update-test-"));
+  try {
+    await prepare({
+      electronPlatformName: "win32", appOutDir: directory, targets: [],
+      packager: {
+        config: { publish: [{ ...pkg.build.publish[0], token: "NICHT-IN-DIE-APP-UEBERNEHMEN" }] },
+        appInfo: { updaterCacheDirName: "din-brief-studio-updater" },
+        getResourcesDir: output => join(output, "resources"),
+      },
+    });
+    const config = yaml.load(await readFile(join(directory, "resources/app-update.yml"), "utf8"));
+    assert.deepEqual(config, {
+      provider: "github", owner: "YvesBerlin1990", repo: "DIN-Brief-Studio",
+      updaterCacheDirName: "din-brief-studio-updater",
+    });
+  } finally { await rm(directory, { recursive: true, force: true }); }
 });
