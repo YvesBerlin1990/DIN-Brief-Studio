@@ -10,7 +10,6 @@ import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb } from "pdf-lib";
 
 import { accountStorageKey, migrateLegacyAccountStorage } from "../public/account-storage.js";
-import { mapAuthErrorCode } from "../public/auth-client.js";
 import { createDocxPackage, documentXml } from "../public/docx-export.js";
 import {
   estimateFlowPageCount,
@@ -30,8 +29,6 @@ const publicDir = resolve(projectRoot, "public");
 const source = {
   app: await readFile(resolve(publicDir, "app.js"), "utf8"),
   templatesUi: await readFile(resolve(publicDir, "templates-ui.js"), "utf8"),
-  authClient: await readFile(resolve(publicDir, "auth-client.js"), "utf8"),
-  authUi: await readFile(resolve(publicDir, "auth-ui.js"), "utf8"),
   css: await readFile(resolve(publicDir, "styles.css"), "utf8"),
   docx: await readFile(resolve(publicDir, "docx-export.js"), "utf8"),
   firebase: await readFile(resolve(projectRoot, "firebase.json"), "utf8"),
@@ -276,7 +273,7 @@ test("account storage isolates users and migrates legacy data only once", () => 
     false,
   );
   assert.equal(storage.getItem(accountStorageKey("letter", "user-b")), null);
-  assert.match(source.app, /loadAccountData\(user\.uid\)/);
+  assert.match(source.app, /loadLocalData\(LOCAL_SCOPE\)/);
 });
 
 test("assistant remains available and covers six guided steps before applying", () => {
@@ -412,36 +409,19 @@ test("retired web version registers no service worker and ships only the shutdow
   assert.match(source.app, /Du kannst deine Briefe weiter bearbeiten und speichern/);
 });
 
-test("account and cloud sync stay hidden and inactive until explicitly re-enabled", () => {
-  assert.match(source.app, /const CLOUD_SYNC_ENABLED = false;/);
-  assert.match(source.app, /const cloudAuth = CLOUD_SYNC_ENABLED \? await createCloudAuth\(/);
-  assert.match(source.app, /if \(CLOUD_SYNC_ENABLED\) \{\s*syncManager = createSyncManager\(/);
-  assert.match(source.app, /enterWorkspace\(CLOUD_SYNC_ENABLED \? [^)]*: LOCAL_USER\)/);
-  assert.match(source.html, /<button class="icon-btn account-action"[^>]*data-open-dialog="accountDialog"[^>]*\bhidden>/);
+test("the local app starts without login, cloud entry points or account dialogs", () => {
+  assert.match(source.app, /enterLocalWorkspace\(\);/);
+  assert.match(source.html, /Nur auf diesem PC · ohne Konto/);
+  assert.match(source.html, /class="local-app local-loading" aria-busy="true"/);
+  assert.match(source.css, /body\.local-loading \.workspace\s*\{\s*display: none;/);
 });
 
-test("login is locally bootstrapped, never submits natively and keeps useful error messages", () => {
-  assert.match(source.app, /from "\.\/auth-client\.js"/);
-  assert.doesNotMatch(source.app, /www\.gstatic\.com\/firebasejs/);
-  assert.match(source.html, /id="authSubmitButton"[^>]*aria-busy="true"[^>]*disabled/);
-  assert.match(source.authUi, /form\?\.addEventListener\([\s\S]*"submit"[\s\S]*event\.preventDefault\(\)/);
-  assert.match(source.app, /document\.documentElement\.dataset\.authReady = "true"/);
-  assert.match(source.authClient, /accounts:signInWithPassword/);
-  assert.match(source.authClient, /accounts:signUp/);
-  assert.match(source.authClient, /identitytoolkit\.googleapis\.com/);
-  assert.equal(mapAuthErrorCode("INVALID_LOGIN_CREDENTIALS"), "auth/invalid-credential");
-  assert.equal(mapAuthErrorCode("EMAIL_EXISTS"), "auth/email-already-in-use");
-  assert.equal(mapAuthErrorCode("TOO_MANY_ATTEMPTS_TRY_LATER"), "auth/too-many-requests");
-});
-
-test("2026 interface keeps one calm design language across login, registration, workspace and assistant", () => {
-  assert.match(source.html, /class="auth-layout"/);
+test("2026 interface keeps one calm design language across workspace and assistant", () => {
   assert.match(source.html, /ui-2026\.css\?v=2026-11-09-15/);
   assert.match(
     source.ui2026,
     /\.letter-page \.address-window > \.recipient\s*\{[\s\S]*top: 17\.7mm;[\s\S]*height: 27\.3mm;/,
   );
-  assert.match(source.ui2026, /\.auth-layout\s*\{/);
   assert.match(source.ui2026, /\.studio-topbar\s*\{/);
   assert.match(source.ui2026, /\.step-inspector\s*\{/);
   assert.match(source.ui2026, /\.assistant-dialog\s*\{/);
@@ -452,19 +432,6 @@ test("2026 interface keeps one calm design language across login, registration, 
   assert.match(source.html, /id="reviewDetails"/);
   assert.match(source.html, /id="reviewIssues"/);
   assert.match(source.app, /setAttribute\("aria-current", "step"\)/);
-  assert.match(source.authUi, /classList\.toggle\("auth-register", isRegister\)/);
-  assert.match(source.authUi, /login:\s*\{[\s\S]*title: "Willkommen zurück"/);
-  assert.match(source.authUi, /register:\s*\{[\s\S]*title: "Konto erstellen"/);
-  assert.match(source.authUi, /cardCopy\.textContent = content\.copy/);
-  assert.match(source.authUi, /trust\.textContent = content\.trust/);
-  assert.match(source.app, /const authModeContent = \{[\s\S]*title: "Willkommen zurück"[\s\S]*title: "Konto erstellen"/);
-  assert.match(source.app, /elements\.authCardCopy\.textContent = content\.copy/);
-  assert.match(source.app, /elements\.authTrust\.textContent = content\.trust/);
-  assert.match(source.ui2026, /\.auth-brand\s*\{[^}]*width: 248px;/);
-  assert.match(source.ui2026, /\.auth-title\s*\{[^}]*font-size: clamp\(1\.75rem, 2\.6vw, 2\.05rem\);/);
-  assert.match(source.html, /<li><span aria-hidden="true">✓<\/span> Brief-Assistent<\/li>/);
-  assert.match(source.ui2026, /\.auth-benefits\s*\{[^}]*display: flex;[^}]*gap: 10px 24px;/);
-  assert.doesNotMatch(source.html, /<li><span aria-hidden="true">0[123]<\/span>/);
 });
 
 test("security headers and CSP work without inline scripts", () => {

@@ -50,6 +50,7 @@ for (const [label, script] of checks) {
   console.log(`\n== ${label} (${script}) ==`);
   const started = Date.now();
   results.push({ label, ok: npm(script), seconds: Math.round((Date.now() - started) / 1000) });
+  if (!results.at(-1).ok) break;
 }
 console.log('\n== Ergebnis ==');
 for (const { label, ok, seconds } of results) console.log(`${ok ? 'OK    ' : 'FEHLER'}  ${label} (${seconds} s)`);

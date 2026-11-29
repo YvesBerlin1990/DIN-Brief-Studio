@@ -27,4 +27,4 @@ Voraussetzung: Node.js und einmalig `npm install -g firebase-tools`. Du meldest 
    .\abschalten.ps1 -Endgueltig
    ```
 
-Firestore, Storage und die Anmeldung im Firebase-Projekt bleiben unberührt. Sie gehören zum (derzeit ausgeblendeten) optionalen Konto der Windows-App.
+Firestore, Storage und die Anmeldung im Firebase-Projekt bleiben unberührt. Sie dokumentieren das frühere Kontosystem; die aktuelle Windows-App arbeitet dauerhaft ohne Anmeldung und Firebase.

@@ -122,9 +122,12 @@ body {
   background: var(--accent);
 }
 
-body.auth-pending .workspace {
+body.local-loading .workspace {
   display: none;
 }
+
+.local-loading-message { display: none; }
+body.local-loading .local-loading-message { display: block; margin: 3rem; text-align: center; }
 
 body.authenticated .auth-screen {
   display: none;

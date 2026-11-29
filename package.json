@@ -1,6 +1,6 @@
 {
   "name": "din-brief-studio",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "DIN-Briefe lokal erstellen, verwalten und exportieren",
   "author": "DIN-Brief Studio",
@@ -36,7 +36,6 @@
     "test:assets:packaged": "node tools/checks/assets-smoke.cjs --packaged",
     "test:filing": "node tools/checks/addresses-filing-smoke.cjs",
     "test:filing:packaged": "node tools/checks/addresses-filing-smoke.cjs --packaged",
-    "test:sync:rules": "node tools/checks/cloud-integration.mjs",
     "test:creation": "node tools/checks/creation-usability-smoke.cjs",
     "test:creation:packaged": "node tools/checks/creation-usability-smoke.cjs --packaged",
     "test:templates": "node tools/checks/templates-smoke.cjs",
@@ -81,7 +80,17 @@
     "files": [
       "desktop/**/*",
       "public/**/*",
-      "package.json"
+      "package.json",
+      "!desktop/secure-session.cjs",
+      "!public/auth-client.js",
+      "!public/auth-ui.js",
+      "!public/cloud-auth.js",
+      "!public/cloud-config.js",
+      "!public/cloud-transport.js",
+      "!public/sync-manager.js",
+      "!public/sync-data.js",
+      "!public/account-ui.js",
+      "!public/account-sync.css"
     ],
     "asar": true,
     "afterPack": "tools/build/prepare-update-config.cjs",

@@ -5,6 +5,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { PDFDocument } = require('pdf-lib');
 const { sample } = require('./feature-audit.cjs');
+const { verifyLocalOnly } = require('./local-only-check.cjs');
 const project = path.resolve(__dirname, '../..');
 
 async function main() {
@@ -20,6 +21,7 @@ async function main() {
     let page = await electron.firstWindow();
     page.on('pageerror', e => errors.push(e.message));
     await page.locator('#libraryPage').waitFor();
+    await verifyLocalOnly(electron, page, packaged);
     await startBlank(page);
     const legacyFile = path.join(profile, 'alter-brief.dinbrief.json');
     await fs.writeFile(legacyFile, JSON.stringify({ schemaVersion: 1, app: 'DIN-Brief Studio', letter: sample }));

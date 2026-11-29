@@ -2,13 +2,6 @@ import {fillTemplateFields,findKnownTemplateFields} from './template-fields.js';
 import { createPaginatedPreview, beginInlineEditing } from './paginated-preview.js';
 import {createTemplatesPage} from "./templates-ui.js";
 import {templates,templatePresentation,templateCategories,templateGuidance,templateReviewDate} from "./letter-templates.js";
-import {
-  createUserWithEmailAndPassword,
-  createAuthClient,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut,
-} from "./auth-client.js";
 import { accountStorageKey, migrateLegacyAccountStorage } from "./account-storage.js";
 import { createWorkspaceStorage } from "./workspace-storage.js";
 import { createDocument, readLibrary, parseWorkspaceArchive, importDocument, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash } from "./document-library.js";
@@ -23,12 +16,7 @@ import { createAddressTools } from "./address-ui.js";
 import { normalizeFiling, hasMeaningfulFiling, setDocumentFiling, queryDocuments, reminderLabel, reminderState, FILING_STATUSES, activityDate } from "./document-filing.js";
 import { createFilingTools } from "./filing-ui.js";
 import {isLibraryPlaceholder,renderLibraryRows,renderLibraryPreview} from "./library-view.js";
-import { cloudConfig } from './cloud-config.js';
-import { createCloudAuth } from './cloud-auth.js';
-import { createSyncManager } from './sync-manager.js';
-import { createAccountUI } from './account-ui.js';
-import { canonicalJson } from './sync-data.js';
-import { syncErrorMessage } from './cloud-transport.js';
+import { migrateLocalWorkspaces } from './local-migration.js';
 import {
   FORM_LAYOUTS,
   normalizeVerticalSpacing,
@@ -46,25 +34,12 @@ import {
 const ASSET_VERSION = "2026-11-09-15";
 const AUTOSAVE_DELAY_MS = 280;
 const appStorage = await createWorkspaceStorage(globalThis.desktopBridge);
-// Konto und Online-Abgleich sind vorübergehend ausgeblendet. Mit true werden beide wieder aktiv.
-const CLOUD_SYNC_ENABLED = false;
-const cloudConfiguration = CLOUD_SYNC_ENABLED ? await cloudConfig() : null;
-const cloudAuth = CLOUD_SYNC_ENABLED ? await createCloudAuth(cloudConfiguration, {nativeApi: globalThis.desktopBridge}) : null;
-const assetStore = await createAssetStore(globalThis.desktopBridge, () => currentUserId || "local");
+const assetStore = await createAssetStore(globalThis.desktopBridge, () => currentScope || "local");
 const LETTERHEADS_KEY = "din-brief-studio.letterheads.v1";
 const LIBRARY_KEY = "din-brief-studio.library.v1";
 const ACTIVE_DOCUMENT_KEY = "din-brief-studio.activeDocument.v1";
-const LOCAL_USER = { uid: "local", email: "Auf diesem Gerät" };
+const LOCAL_SCOPE = "local";
 const PERSONAL_WORDS_KEY = "din-brief-studio.personalWords.v1";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyBCruoAgro_CitMWZk4DsMj5MoRYSQxUps",
-  authDomain: "din-brief-studio.firebaseapp.com",
-  projectId: "din-brief-studio",
-  storageBucket: "din-brief-studio.firebasestorage.app",
-  messagingSenderId: "759256404614",
-  appId: "1:759256404614:web:767c5514d86cf80e407707",
-};
 
 const STORAGE_KEY = "din-brief-studio.v2";
 const SENDER_PROFILES_KEY = "din-brief-studio.senderProfiles.v1";
@@ -72,6 +47,11 @@ const RECIPIENTS_KEY = "din-brief-studio.recipients.v1";
 const SNIPPETS_KEY = "din-brief-studio.snippets.v1";
 const INSPECTOR_WIDTH_KEY = "din-brief-studio.inspectorWidth.v1";
 const LEGACY_MIGRATION_KEY = "din-brief-studio.accountMigration.v1";
+let localMigration = { copied: 0 };
+let localMigrationFailed = false;
+try { localMigration = await migrateLocalWorkspaces(appStorage, assetStore); }
+catch { localMigrationFailed = true; }
+
 
 const inspectorWidthLimits = {
   min: 280,
@@ -196,19 +176,6 @@ const elements = Object.fromEntries(
     "saveProject",
     "loadProject",
     "resetLetter",
-    "authForm",
-    "authTitle",
-    "authCardCopy",
-    "authEmail",
-    "authPassword",
-    "authPasswordConfirm",
-    "authSubmitButton",
-    "showLogin",
-    "showRegister",
-    "logoutButton",
-    "authMessage",
-    "authTrust",
-    "accountEmail",
     "setToday",
     "senderProfile",
     "saveSenderProfile",
@@ -319,33 +286,13 @@ let letterheads = [];
 let documentExtras;
 let addressTools;
 let filingTools;
-let syncManager;
-let accountTools;
-let selectedSyncConflict = '';
 let libraryDueOnly=false;
 let fileImportsInProgress = 0;
 let lastProofState = "";
 let senderProfiles = [];
 let recipients = [];
 let snippets = defaultSnippets();
-const auth = createAuthClient(firebaseConfig);
-const authModeContent = {
-  login: {
-    title: "Willkommen zurück",
-    copy: "Melde dich an und arbeite direkt an deinem letzten Brief weiter oder beginne einen neuen Entwurf.",
-    submit: "Anmelden",
-    trust: "Deine Entwürfe werden lokal gespeichert und deinem angemeldeten Konto zugeordnet.",
-  },
-  register: {
-    title: "Konto erstellen",
-    copy: "Erstelle dein persönliches Konto, damit deine lokalen Briefentwürfe auf diesem Gerät eindeutig zugeordnet bleiben.",
-    submit: "Konto erstellen",
-    trust: "Deine Entwürfe bleiben lokal und werden ausschließlich deinem neuen Konto zugeordnet.",
-  },
-};
-let currentUserId = "";
-let welcomedUserId = "";
-let authMode = document.body.classList.contains("auth-register") ? "register" : "login";
+let currentScope = "";
 let activeStep = "addresses";
 let writingToolsVisible = false;
 let writingZoomStarted = false;
@@ -497,10 +444,6 @@ elements.shareWhatsapp.addEventListener("click", shareByWhatsapp);
 elements.saveProject.addEventListener("click", saveProjectFile);
 elements.loadProject.addEventListener("change", loadProjectFile);
 elements.resetLetter.addEventListener("click", resetLetter);
-elements.authForm.addEventListener("submit", submitAuthForm);
-elements.showLogin.addEventListener("click", () => setAuthMode("login"));
-elements.showRegister.addEventListener("click", () => setAuthMode("register"));
-elements.logoutButton.addEventListener("click", logout);
 elements.setToday.addEventListener("click", setDateToday);
 elements.senderProfile.addEventListener("change", applySenderProfile);
 elements.saveSenderProfile.addEventListener("click", saveSenderProfile);
@@ -548,44 +491,25 @@ window.addEventListener("afterprint", () => {
 });
 
 window.addEventListener("resize", () => {
-  if (currentUserId) updateOverflowWarning();
+  if (currentScope) updateOverflowWarning();
 });
 window.addEventListener("pagehide", flushScheduledPersist);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") flushScheduledPersist();
 });
 
-onAuthStateChanged(auth, (user) => enterWorkspace(CLOUD_SYNC_ENABLED ? cloudAuth.currentUser || user || LOCAL_USER : LOCAL_USER));
-
-function enterWorkspace(user) {
-  user ||= LOCAL_USER;
-  document.body.classList.add("authenticated");
-  document.body.classList.remove("auth-pending");
-  elements.accountEmail.textContent = user.email;
-  elements.logoutButton.hidden = user.uid === "local";
-  elements.authMessage.textContent = "";
-  if(currentUserId === user.uid) {accountTools?.refresh();return;}
-  document.querySelectorAll('dialog[open]').forEach(dialog=>{if(dialog.id!=='accountDialog')dialog.close();});
-  if (user) {
-    currentUserId = user.uid;
-    templatesOrigin='library';templatesTargetId='';
-    templatesUI?.reset();
-    loadAccountData(user.uid);
-    render();
-    if (welcomedUserId !== user.uid) {
-      welcomedUserId = user.uid;
-      showLibrary({reset:true,persistCurrent:false});
-    }
-    if (!CLOUD_SYNC_ENABLED && user.uid === LOCAL_USER.uid) setTimeout(() => { void rescueAccountWorkspaces(); }, 0);
-  } else {
-    currentUserId = "";
-    welcomedUserId = "";
-    state = structuredClone(initialData);
-    senderProfiles = [];
-    recipients = [];
-    snippets = defaultSnippets();
-    hydrateForm();
-    hydrateCollections();
+function enterLocalWorkspace() {
+  currentScope = LOCAL_SCOPE;
+  loadLocalData(LOCAL_SCOPE);
+  render();
+  showLibrary({reset:true,persistCurrent:false});
+  document.body.classList.remove('local-loading');
+  document.body.removeAttribute('aria-busy');
+  if (localMigrationFailed) {
+    elements.status.textContent = "Eine frühere Ablage konnte nicht vollständig übernommen werden. Die Originaldaten bleiben auf diesem PC erhalten.";
+    elements.status.classList.add('warning');
+  } else if (localMigration.copied) {
+    elements.status.textContent = localMigration.copied + " frühere Briefe in die lokale Ablage übernommen";
   }
 }
 
@@ -664,60 +588,15 @@ filingTools=createFilingTools({getDocuments:()=>documents,getActiveDocumentId:()
   setStatus:message=>{elements.status.textContent=message;},
 });
 addressTools.sync();filingTools.refresh();
-if (CLOUD_SYNC_ENABLED) {
-syncManager = createSyncManager({
-  config: cloudConfiguration, auth: cloudAuth, storage: appStorage, getScope: () => currentUserId,
-  getEntities: syncEntities, applyEntity: applySyncedEntity, copyConflict: copySyncedConflict, chooseConflict: chooseSyncedConflict,
-  getAsset: (id,owner)=>assetStore.get(id,owner), putAsset:(bytes,owner)=>assetStore.put(bytes,owner),
-  inspectAsset:(bytes,name)=>documentExtras.inspect(bytes,name), beforeSync:prepareForCloudSync,
-  onChange:()=>accountTools?.refresh(),
-});
-accountTools = createAccountUI({auth:cloudAuth,manager:syncManager,getDocuments:()=>documents,getScope:()=>currentUserId,
-  beforeAccountChange:async()=>{await globalThis.studioFlush();await syncManager.pauseForAccountChange();},
-  goLocal:logout,copyWorkspace:copyWorkspaceToScope,confirm:requestConfirmation,onConflict:openSyncConflict,refreshWorkspace:()=>{hydrateCollections();render();syncManager.observe();},
-});
-cloudAuth.subscribe(user=>{enterWorkspace(user||LOCAL_USER);accountTools.refresh();});
-syncManager.setAccount(cloudAuth.currentUser?.uid);
-window.addEventListener('online',()=>{if(syncManager.settings.enabled)void syncManager.syncNow();});
-for(const [id,choice] of [['syncKeepLocal','local'],['syncKeepOther','other'],['syncKeepBoth','both']])document.getElementById(id).addEventListener('click',async()=>{
-  try{await syncManager.resolve(selectedSyncConflict,choice);document.getElementById('syncConflictDialog').close();accountTools.refresh();}
-  catch(error){elements.status.textContent=error.code?.startsWith('sync/')?syncErrorMessage(error):error.message||'Die Fassung konnte nicht übernommen werden.';}
-});
-}
+
 globalThis.studioTextUndo = () => textEditors.undoFromMenu();
 globalThis.studioTextRedo = () => textEditors.redoFromMenu();
 setupSpacingKeyboardShortcuts();
 setupStageResizer();
-setAuthMode(authMode);
 setActiveStep(activeStep,{openEditor:false});
 setApplicationView("library");
 updateConnectionStatus();
-markAuthenticationReady();
-
-function setAuthMode(mode) {
-  authMode = mode;
-  const isRegister = mode === "register";
-  const content = authModeContent[mode];
-  document.body.classList.toggle("auth-register", isRegister);
-  elements.showLogin.classList.toggle("active", !isRegister);
-  elements.showRegister.classList.toggle("active", isRegister);
-  elements.showLogin.setAttribute("aria-pressed", String(!isRegister));
-  elements.showRegister.setAttribute("aria-pressed", String(isRegister));
-  elements.authTitle.textContent = content.title;
-  elements.authCardCopy.textContent = content.copy;
-  elements.authSubmitButton.textContent = content.submit;
-  elements.authTrust.textContent = content.trust;
-  elements.authPassword.autocomplete = isRegister ? "new-password" : "current-password";
-  elements.authPasswordConfirm.required = isRegister;
-  elements.authMessage.textContent = "";
-}
-
-function markAuthenticationReady() {
-  document.documentElement.dataset.authReady = "true";
-  elements.authSubmitButton.disabled = false;
-  elements.authSubmitButton.removeAttribute("aria-busy");
-  elements.authMessage.textContent = "";
-}
+enterLocalWorkspace();
 
 function setApplicationView(view) {
   applicationView=['editor','templates'].includes(view)?view:'library';
@@ -731,7 +610,7 @@ function setApplicationView(view) {
   document.getElementById('openLibrary').toggleAttribute('aria-current',applicationView==='library');
   document.getElementById('openTemplates').toggleAttribute('aria-current',catalog);
   if(!editor)document.getElementById(catalog?'openTemplates':'openLibrary').setAttribute('aria-current','page');
-  if(editor&&currentUserId)updateOverflowWarning();
+  if(editor&&currentScope)updateOverflowWarning();
 }
 
 async function showTemplates(tab='letters',headDraft=null) {
@@ -765,12 +644,12 @@ async function useTemplate(kind,value,newDocument,templateValues={}) {
 async function saveTemplateCollection(kind,next) {
   const key=kind==='snippet'?SNIPPETS_KEY:LETTERHEADS_KEY,previous=kind==='snippet'?snippets:letterheads;
   if(kind==='letterhead')next=normalizeLetterheads(next);
-  try{appStorage.setItem(accountStorageKey(key,currentUserId),JSON.stringify(next));await appStorage.flush();if(kind==='snippet')snippets=next;else letterheads=next;syncManager?.observe();documentExtras?.sync();}
-  catch(error){try{appStorage.setItem(accountStorageKey(key,currentUserId),JSON.stringify(previous));}catch{}throw error;}
+  try{appStorage.setItem(accountStorageKey(key,currentScope),JSON.stringify(next));await appStorage.flush();if(kind==='snippet')snippets=next;else letterheads=next;documentExtras?.sync();}
+  catch(error){try{appStorage.setItem(accountStorageKey(key,currentScope),JSON.stringify(previous));}catch{}throw error;}
 }
 
 function showLibrary({reset=false,persistCurrent=true}={}) {
-  if(persistCurrent&&currentUserId)persist();
+  if(persistCurrent&&currentScope)persist();
   if(reset){libraryView='active';libraryDueOnly=false;filingTools?.resetFilters();}
   setApplicationView('library');
   renderDocumentLibrary();
@@ -815,7 +694,7 @@ function setActiveStep(step,{openEditor=true}={}) {
     if (previousStep !== "letter") focusWritingField(state.subject.trim() ? "bodyText" : "subject");
   }
 
-  if (currentUserId) updateOverflowWarning();
+  if (currentScope) updateOverflowWarning();
 }
 
 function setInspectorVisible(visible) {
@@ -1020,94 +899,7 @@ function cancelDetailsEditing() {
   elements.status.textContent = "Änderungen an den Briefdetails verworfen";
 }
 
-async function submitAuthForm(event) {
-  event.preventDefault();
-  if (!CLOUD_SYNC_ENABLED) return;
-  if (authMode === "register") {
-    await registerWithEmail();
-    return;
-  }
-  await loginWithEmail();
-}
-
-async function loginWithEmail() {
-  await runAuthAction(async () => {
-    await globalThis.studioFlush();await syncManager.pauseForAccountChange();
-    await cloudAuth.signIn(elements.authEmail.value.trim(), elements.authPassword.value);
-    syncManager.setAccount(cloudAuth.currentUser?.uid);
-  }, "Anmeldung fehlgeschlagen");
-}
-
-async function registerWithEmail() {
-  if (elements.authPassword.value !== elements.authPasswordConfirm.value) {
-    elements.authMessage.textContent = "Die Passwörter stimmen nicht überein.";
-    return;
-  }
-  await runAuthAction(async () => {
-    await globalThis.studioFlush();await syncManager.pauseForAccountChange();
-    await cloudAuth.register(elements.authEmail.value.trim(), elements.authPassword.value);
-    syncManager.setAccount(cloudAuth.currentUser?.uid);await cloudAuth.sendVerification();
-  }, "Registrierung fehlgeschlagen");
-}
-
-async function logout() {
-  await globalThis.studioFlush();await syncManager?.pauseForAccountChange();
-  await cloudAuth?.signOut();syncManager?.setAccount('');
-  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
-  await signOut(auth);
-}
-
-async function runAuthAction(action, fallbackMessage) {
-  elements.authMessage.textContent = "";
-  elements.authSubmitButton.disabled = true;
-  elements.showLogin.disabled = true;
-  elements.showRegister.disabled = true;
-  try {
-    await action();
-    elements.authPassword.value = "";
-    elements.authPasswordConfirm.value = "";
-  } catch (error) {
-    elements.authMessage.textContent = authErrorMessage(error, fallbackMessage);
-  } finally {
-    elements.authSubmitButton.disabled = false;
-    elements.showLogin.disabled = false;
-    elements.showRegister.disabled = false;
-  }
-}
-
-function authErrorMessage(error, fallbackMessage) {
-  const code = error?.code || "";
-  if (code === "auth/operation-not-allowed") {
-    return "E-Mail/Passwort muss in Firebase Authentication aktiviert werden.";
-  }
-  if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
-    return "E-Mail oder Passwort ist nicht korrekt.";
-  }
-  if (code === "auth/email-already-in-use") {
-    return "Für diese E-Mail existiert bereits ein Konto.";
-  }
-  if (code === "auth/weak-password") {
-    return "Das Passwort muss mindestens 6 Zeichen lang sein.";
-  }
-  if (code === "auth/invalid-email") {
-    return "Bitte eine gültige E-Mail-Adresse eingeben.";
-  }
-  if (code === "auth/missing-password") {
-    return "Bitte gib dein Passwort ein.";
-  }
-  if (code === "auth/too-many-requests") {
-    return "Zu viele Anmeldeversuche. Bitte warte einen Moment und versuche es erneut.";
-  }
-  if (code === "auth/user-disabled") {
-    return "Dieses Benutzerkonto wurde deaktiviert.";
-  }
-  if (code === "auth/network-request-failed") {
-    return "Die Anmeldung konnte den Server nicht erreichen. Bitte prüfe deine Internetverbindung und versuche es erneut.";
-  }
-  return fallbackMessage;
-}
-
-function loadAccountData(userId) {
+function loadLocalData(userId) {
   documentExtras?.reset();
   historySessionDocumentId = "";
   textEditors?.resetHistory();
@@ -1145,7 +937,7 @@ function loadData(userId) {
   }
 }
 
-function loadCollection(key, fallback, userId = currentUserId) {
+function loadCollection(key, fallback, userId = currentScope) {
   try {
     if (!userId) return structuredClone(fallback);
     const stored = appStorage.getItem(accountStorageKey(key, userId));
@@ -1158,9 +950,9 @@ function loadCollection(key, fallback, userId = currentUserId) {
 
 function saveCollection(key, value) {
   try {
-    if (!currentUserId) return;
-    appStorage.setItem(accountStorageKey(key, currentUserId), JSON.stringify(value));
-    syncManager?.observe();
+    if (!currentScope) return;
+    appStorage.setItem(accountStorageKey(key, currentScope), JSON.stringify(value));
+
   } catch {
     elements.status.textContent = "Speichern im Browser nicht möglich";
   }
@@ -1377,8 +1169,8 @@ function persist() {
   }
   const cleanState = Object.fromEntries(Object.entries(state).filter(([key]) => key !== "signatureData"));
   try {
-    if (!currentUserId) return;
-    appStorage.setItem(accountStorageKey(STORAGE_KEY, currentUserId), JSON.stringify(cleanState));
+    if (!currentScope) return;
+    appStorage.setItem(accountStorageKey(STORAGE_KEY, currentScope), JSON.stringify(cleanState));
     const active = documents.find(item => item.id === activeDocumentId);
     if (active && !active.deletedAt) {
       updateDocument(active, cleanState, { forceHistory: historySessionDocumentId !== active.id });
@@ -1407,7 +1199,7 @@ function render() {
   documentExtras?.sync();
   if(applicationView==='templates')templatesUI?.refresh();
   addressTools?.sync();filingTools?.refresh();
-  accountTools?.refresh();
+
   elements.letterPage.classList.toggle("form-a", state.layoutMode === "formA");
   elements.letterPage.classList.toggle("form-b", state.layoutMode !== "formA");
   elements.letterPage.classList.toggle("marks-on", state.showMarks);
@@ -2156,9 +1948,9 @@ async function loadProjectFile(event) {
   fileImportsInProgress++;
   try {
     if(file.size>ARCHIVE_LIMIT)throw new Error('Die Briefdatei ist zu groß (maximal 128 MB).');
-    const owner=currentUserId;
+    const owner=currentScope;
     const {letter,prepared,filing,title}=await prepareProjectImport(JSON.parse(await file.text()));
-    if(owner!==currentUserId)throw new Error('Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.');
+    if(owner!==currentScope)throw new Error('Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.');
     await assetStore.importAssets(prepared,owner);
     persist();const imported=createDocument(letter,title);imported.filing=filing;documents.push(imported);activateLibraryDocument(imported);
     elements.status.textContent='Briefdatei geladen';
@@ -2300,7 +2092,7 @@ async function resetLetter() {
 }
 
 function openStartChoice() {
-  if (!currentUserId || elements.startDialog.open || elements.assistantDialog.open) return;
+  if (!currentScope || elements.startDialog.open || elements.assistantDialog.open) return;
   elements.continueDraft.hidden = !hasCurrentDocumentContent();
   elements.startDialog.showModal();
 }
@@ -2343,7 +2135,7 @@ function replaceWithBlankLetter() {
 }
 
 function beginAssistant() {
-  if (!currentUserId) return;
+  if (!currentScope) return;
   if (elements.startDialog.open) elements.startDialog.close();
 
   hydrateSelect(elements.assistantSenderProfile, senderProfiles, "Neuen Absender eingeben");
@@ -2716,10 +2508,10 @@ async function downloadBlob(blob, filename) {
 }
 
 function saveDocumentLibrary() {
-  if (!currentUserId) return;
-  appStorage.setItem(accountStorageKey(LIBRARY_KEY, currentUserId), JSON.stringify(documents));
-  appStorage.setItem(accountStorageKey(ACTIVE_DOCUMENT_KEY, currentUserId), activeDocumentId);
-  syncManager?.observe();
+  if (!currentScope) return;
+  appStorage.setItem(accountStorageKey(LIBRARY_KEY, currentScope), JSON.stringify(documents));
+  appStorage.setItem(accountStorageKey(ACTIVE_DOCUMENT_KEY, currentScope), activeDocumentId);
+
 }
 
 function updateDocumentTitle() {
@@ -2877,14 +2669,14 @@ async function importWorkspaceText(text) {
     if (text.length > ARCHIVE_LIMIT) throw new Error("Die Datei ist zu groß (maximal 128 MB).");
     const parsed = JSON.parse(text);
     if(!isObjectRecord(parsed))throw new Error("Unbekanntes Dateiformat.");
-    const owner=currentUserId;
+    const owner=currentScope;
     if (parsed.kind === "din-brief-workspace") {
       const archive = parseWorkspaceArchive(text);
       const prepared=await assetStore.prepareImport(archive.assets,workspaceAssetRefs(archive.documents,archive.letterheads),(bytes,name)=>documentExtras.inspect(bytes,name));
       const trashCount = archive.documents.filter(item => item.deletedAt).length;
       const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${archive.documents.length - trashCount} ${archive.documents.length - trashCount === 1 ? "Brief" : "Briefe"} und ${trashCount} ${trashCount === 1 ? "Brief" : "Briefe"} im Papierkorb werden mit ihren früheren Fassungen hinzugefügt. Gespeicherte Adressen, Textbausteine und eigene Wörter werden ebenfalls übernommen. Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
       if (!accepted) return;
-      if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut einlesen.");
+      if(owner!==currentScope)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut einlesen.");
       await assetStore.importAssets(prepared,owner);
       persist();
       documents.push(...archive.documents.map(item => importDocument(item, normalizeLetterData)));
@@ -2899,7 +2691,7 @@ async function importWorkspaceText(text) {
       elements.status.textContent = "Daten aus der Sicherung hinzugefügt";
     } else {
       const {letter,prepared,filing,title}=await prepareProjectImport(parsed);
-      if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.");
+      if(owner!==currentScope)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.");
       await assetStore.importAssets(prepared,owner);
       persist();const item=createDocument(letter,title);item.filing=filing;documents.push(item);activateLibraryDocument(item);setApplicationView("editor");
       elements.status.textContent = "Brief als neues Dokument geöffnet";
@@ -3044,10 +2836,10 @@ document.addEventListener('drop', event => {
 });
 window.addEventListener('beforeunload',event=>{if(!globalThis.desktopBridge&&applicationView==='templates'&&templatesUI.dirty()){event.preventDefault();event.returnValue='';}});
 
-function assetExportOptions() { const owner=currentUserId;return {assetResolver:ref=>assetStore.get(ref.id,owner),imageResolver:ref=>assetStore.exportImage(ref,owner)}; }
+function assetExportOptions() { const owner=currentScope;return {assetResolver:ref=>assetStore.get(ref.id,owner),imageResolver:ref=>assetStore.exportImage(ref,owner)}; }
 function syncAddressFields(){Object.assign(state,normalizeAddressFields(state));if(elements.senderWindowLine.value!==state.senderWindowLine)elements.senderWindowLine.value=state.senderWindowLine;setTextIfChanged(elements.previewSenderLine,state.senderWindowLine);}
 function hasCurrentDocumentContent(){return hasMeaningfulDraft(state)||hasMeaningfulFiling(documents.find(item=>item.id===activeDocumentId)?.filing);}
-async function pruneDocumentAssets() { await documentExtras?.whenIdle();persist();await appStorage.flush();if(!fileImportsInProgress&&!syncManager?.isBusy())await assetStore.prune(new Set([...workspaceAssetRefs(documents,letterheads),...(templatesUI?.draftAssetRefs()||[])].map(ref=>ref.id))); }
+async function pruneDocumentAssets() { await documentExtras?.whenIdle();persist();await appStorage.flush();if(!fileImportsInProgress)await assetStore.prune(new Set([...workspaceAssetRefs(documents,letterheads),...(templatesUI?.draftAssetRefs()||[])].map(ref=>ref.id))); }
 function hasDocumentExtrasForOutput() {return Boolean(state.letterhead.enabled||state.signatureImage||(state.includeAttachmentFiles&&state.attachmentFiles.length));}
 async function openRenderedPdf(mode) {
   const popup=globalThis.desktopBridge?null:window.open("","_blank");
@@ -3058,131 +2850,6 @@ async function openRenderedPdf(mode) {
     else throw new Error("Der Browser hat das Öffnen blockiert. Bitte die PDF speichern.");
     elements.status.textContent=mode==="print"?"Fertige PDF geöffnet. Bitte im PDF-Programm Drucker und Seiten wählen.":"PDF-Vorschau geöffnet";
   }catch(error){popup?.close();showExportError(error,mode==="print"?"Drucken konnte nicht vorbereitet werden":"Vorschau konnte nicht geöffnet werden");}
-}
-
-function syncEntities() {
-  return [
-    ...documents.map(data=>({kind:'document',data:{...data,letter:normalizeLetterData(data.id===activeDocumentId?state:data.letter),revisions:(data.revisions||[]).map(version=>({...version,letter:normalizeLetterData(version.letter)}))}})), ...senderProfiles.map(data=>({kind:'sender',data})),
-    ...recipients.map(data=>({kind:'recipient',data})), ...snippets.map(data=>({kind:'snippet',data})),
-    ...letterheads.map(data=>({kind:'letterhead',data})), {kind:'words',data:{id:'personal',words:personalWords}},
-  ];
-}
-
-async function prepareForCloudSync({resolving=false}={}) {
-  if(applicationView==='templates'&&(templatesUI.dirty()||templatesUI.isBusy()))throw new Error('Bitte die Vorlagenänderung zuerst speichern oder verwerfen.');
-  const busyDialog=document.querySelector('#addressDialog[open],#addressBuilderDialog[open],#detailsDialog[open],#assistantDialog[open],#historyDialog[open],#filingDialog[open],#confirmDialog[open]');
-  if(busyDialog||(!resolving&&document.getElementById('syncConflictDialog').open))throw Object.assign(new Error('Bitte die Bearbeitung im geöffneten Fenster zuerst abschließen.'),{code:'sync/busy'});
-  await globalThis.studioFlush();
-}
-
-async function applySyncedEntity(kind,data,id) {
-  if(kind==='document') {
-    const previousActiveId=activeDocumentId;
-    const existing=documents.find(item=>item.id===id);
-    if(data)documents=[...documents.filter(item=>item.id!==id),structuredClone(data)];
-    else if(existing)moveToTrash(existing);
-    let active=documents.find(item=>item.id===activeDocumentId&&!item.deletedAt);
-    if(!active){active=documents.find(item=>!item.deletedAt)||createDocument(structuredClone(initialData),'Neuer Brief');if(!documents.includes(active))documents.push(active);activeDocumentId=active.id;}
-    if(id===previousActiveId||activeDocumentId!==previousActiveId){
-      state=normalizeLetterData(active.letter);historySessionDocumentId='';textEditors?.resetHistory();addressTools?.reset();documentExtras?.reset();hydrateForm();
-    }
-    saveDocumentLibrary();updateDocumentTitle();render();renderDocumentLibrary();
-  }else {
-    const replace=list=>data?[...list.filter(item=>item.id!==id),structuredClone(data)]:list.filter(item=>item.id!==id);
-    if(kind==='sender'){senderProfiles=replace(senderProfiles);saveCollection(SENDER_PROFILES_KEY,senderProfiles);}
-    if(kind==='recipient'){recipients=replace(recipients);saveCollection(RECIPIENTS_KEY,recipients);}
-    if(kind==='snippet'){snippets=replace(snippets);saveCollection(SNIPPETS_KEY,snippets);}
-    if(kind==='letterhead'){letterheads=replace(letterheads);saveCollection(LETTERHEADS_KEY,letterheads);}
-    if(kind==='words'){personalWords=data?.words||[];saveCollection(PERSONAL_WORDS_KEY,personalWords);spellingTools?.setPersonalWords(personalWords);}
-    hydrateCollections();render();
-  }
-  await appStorage.flush();
-}
-
-async function copySyncedConflict(kind,data,originalId,copyId=crypto.randomUUID()) {
-  const copy=structuredClone(data);copy.id=copyId;
-  if(kind==='document'){copy.title=(copy.title+' – andere Fassung').slice(0,120);copy.createdAt=new Date().toISOString();}
-  else copy.name=(copy.name+' – andere Fassung').slice(0,240);
-  await applySyncedEntity(kind,copy,copy.id);return copy.id;
-}
-
-async function chooseSyncedConflict(kind,id,otherId,remoteDeleted) {
-  if(remoteDeleted){await applySyncedEntity(kind,null,id);return;}
-  const entries=syncEntities(),other=entries.find(item=>item.kind===kind&&item.data.id===otherId)?.data;
-  if(!other)throw new Error('Die andere Fassung wurde inzwischen entfernt. Bitte erneut abgleichen.');
-  const local=entries.find(item=>item.kind===kind&&item.data.id===id)?.data;
-  const replacement={...structuredClone(other),id};
-  if(kind==='document')replacement.title=local?.title||other.title.replace(/ – andere Fassung$/,'');
-  else replacement.name=local?.name||other.name.replace(/ – andere Fassung$/,'');
-  if(local){const kept={...structuredClone(local),id:otherId};if(kind==='document')kept.title=(local.title+' – lokale Fassung').slice(0,120);else kept.name=(local.name+' – lokale Fassung').slice(0,240);await applySyncedEntity(kind,kept,otherId);}
-  await applySyncedEntity(kind,replacement,id);
-}
-
-function openSyncConflict(key,entry) {
-  selectedSyncConflict=key;
-  const entries=syncEntities(),local=entries.find(item=>item.kind===entry.kind&&item.data.id===entry.id)?.data,other=entries.find(item=>item.kind===entry.kind&&item.data.id===entry.conflict.otherId)?.data;
-  const describe=data=>{
-    if(!data)return 'Auf diesem PC entfernt.';
-    if(entry.kind==='document'){
-      const letter=normalizeLetterData(data.letter),f=normalizeFiling(data.filing);
-      return [data.title,['Absender',letter.senderName,letter.senderStreet,letter.senderCity,letter.senderCountry,letter.senderContact].filter(Boolean).join('\n'),`Absenderzeile: ${letter.senderWindowLine}`,`Empfänger:\n${letter.recipient}`,`Betreff: ${letter.subject}`,letter.date?`Datum: ${formatDate(letter.date)}`:'',letter.salutation,letter.bodyText,letter.closing,`Schrift: ${letter.bodyFont==='serif'?'Source Serif 4':'Source Sans 3'}, ${letter.bodyFontSize} Punkt`,letter.attachments?`Anlagenliste:\n${letter.attachments}`:'',letter.attachmentFiles.length?`Dateien: ${letter.attachmentFiles.map(ref=>ref.name).join(', ')}`:'',letter.letterhead.enabled?`Briefkopf: ${letter.letterhead.title}\n${letter.letterhead.footer}`:'',letter.signatureImage?`Unterschrift als Bild: ${letter.signatureImage.name}`:'',`Gruppe: ${f.group||'Ohne Gruppe'}\nStand: ${FILING_STATUSES[f.status]}`,f.reminderDate?`Erinnerung: ${formatDate(f.reminderDate)}\n${f.reminderNote}`:''].filter(Boolean).join('\n\n');
-    }
-    if(entry.kind==='letterhead')return [data.name,data.letterhead.title,data.letterhead.subtitle,data.letterhead.contact,data.letterhead.footer,data.letterhead.logo?`Logo: ${data.letterhead.logo.name}`:''].filter(Boolean).join('\n\n');
-    const labels={name:'Name in der Auswahl',senderName:'Name des Absenders',senderStreet:'Straße oder Postfach',senderCity:'Postleitzahl und Ort',senderCountry:'Land',senderContact:'Kontakt',senderWindowLine:'Absenderzeile',recipient:'Empfängeranschrift',customerId:'Kundennummer',contractId:'Vertragsnummer',text:'Text'};
-    return Object.entries(labels).filter(([name])=>data[name]).map(([name,label])=>`${label}: ${data[name]}`).join('\n\n');
-  };
-  document.getElementById('syncConflictName').textContent=entry.conflict.title||'Unterschiedliche Fassungen';
-  document.getElementById('syncLocalPreview').textContent=describe(local);
-  document.getElementById('syncOtherPreview').textContent=entry.conflict.remoteDeleted?'Auf dem anderen PC entfernt.':describe(other);
-  document.getElementById('syncKeepBoth').hidden=Boolean(entry.conflict.remoteDeleted||entry.conflict.localDeleted);
-  document.getElementById('syncConflictDialog').showModal();
-}
-
-// Solange das Konto ausgeblendet ist: Briefe früher angemeldeter Konten einmalig in die lokale Ablage übernehmen.
-// Die Kontodaten selbst bleiben unverändert erhalten.
-const ACCOUNT_RESCUE_KEY = "din-brief-studio.accountRescue.v1";
-async function rescueAccountWorkspaces() {
-  try {
-    const done = new Set(JSON.parse(appStorage.getItem(ACCOUNT_RESCUE_KEY) || "[]"));
-    const prefix = `${LIBRARY_KEY}.account.`;
-    const scopes = (appStorage.keys?.() || []).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)).filter(uid => uid && uid !== LOCAL_USER.uid && !done.has(uid));
-    if (!scopes.length) return;
-    let copied = 0;
-    for (const uid of scopes) {
-      const before = documents.length;
-      await copyWorkspaceToScope(uid, LOCAL_USER.uid);
-      copied += Math.max(0, documents.length - before);
-      done.add(uid);
-      appStorage.setItem(ACCOUNT_RESCUE_KEY, JSON.stringify([...done]));
-    }
-    await appStorage.flush();
-    if (copied) { renderDocumentLibrary(); elements.status.textContent = `${copied} ${copied === 1 ? "Brief" : "Briefe"} aus deinem früheren Konto in die lokale Ablage übernommen`; }
-  } catch {
-    elements.status.textContent = "Briefe aus dem früheren Konto konnten nicht übernommen werden. Sie bleiben gespeichert.";
-  }
-}
-
-async function copyWorkspaceToScope(from,to) {
-  fileImportsInProgress++;
-  const resumeOwner=cloudAuth?.currentUser?.uid;
-  try{
-  await syncManager?.pauseForAccountChange();
-  await globalThis.studioFlush();
-  const read=(key,fallback,scope)=>{try{return JSON.parse(appStorage.getItem(accountStorageKey(key,scope))||JSON.stringify(fallback));}catch{return structuredClone(fallback);}};
-  const sourceDocuments=readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,from))).filter(item=>hasMeaningfulDraft(item.letter)||hasMeaningfulFiling(item.filing)||item.revisions.length||item.deletedAt||letterAssetRefs(item.letter).length||item.letter.letterhead?.enabled),sourceHeads=normalizeLetterheads(read(LETTERHEADS_KEY,[],from));
-  for(const ref of workspaceAssetRefs(sourceDocuments,sourceHeads))await assetStore.put(await assetStore.get(ref.id,from),to);
-  const targetDocuments=readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,to)));targetDocuments.push(...sourceDocuments.map(item=>importDocument(item)));
-  appStorage.setItem(accountStorageKey(LIBRARY_KEY,to),JSON.stringify(targetDocuments));
-  const addCopies=(key,source)=>{
-    const target=read(key,[],to);
-    for(const value of source){const plain=item=>{const copy={...item};delete copy.id;return canonicalJson(copy);};if(!target.some(item=>plain(item)===plain(value)))target.push({...structuredClone(value),id:crypto.randomUUID()});}
-    appStorage.setItem(accountStorageKey(key,to),JSON.stringify(target));return target;
-  };
-  const senders=addCopies(SENDER_PROFILES_KEY,read(SENDER_PROFILES_KEY,[],from)),receivers=addCopies(RECIPIENTS_KEY,read(RECIPIENTS_KEY,[],from)),texts=addCopies(SNIPPETS_KEY,read(SNIPPETS_KEY,[],from)),heads=addCopies(LETTERHEADS_KEY,sourceHeads);
-  const words=[...new Set([...read(PERSONAL_WORDS_KEY,[],to),...read(PERSONAL_WORDS_KEY,[],from)])];appStorage.setItem(accountStorageKey(PERSONAL_WORDS_KEY,to),JSON.stringify(words));
-  if(to===currentUserId){documents=targetDocuments;senderProfiles=senders;recipients=receivers;snippets=texts;letterheads=heads;personalWords=words;spellingTools?.setPersonalWords(words);hydrateCollections();render();syncManager?.observe();}
-  await appStorage.flush();
-  }finally{fileImportsInProgress--;if(resumeOwner===cloudAuth?.currentUser?.uid)syncManager?.setAccount(resumeOwner);}
 }
 
 function splitLines(value) {

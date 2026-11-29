@@ -1,6 +1,6 @@
 # DIN-Brief Studio für Windows
 
-Mit DIN-Brief Studio schreibst du private Briefe, findest gespeicherte Entwürfe wieder und erstellst PDF- oder Word-Dateien. Die App arbeitet lokal ohne Konto. Die Oberfläche verwendet Tintenblau, Ocker und warmes Papierweiß.
+Mit DIN-Brief Studio schreibst du private Briefe, findest gespeicherte Entwürfe wieder und erstellst PDF- oder Word-Dateien. Die App arbeitet dauerhaft lokal ohne Konto oder Anmeldung. Die Oberfläche verwendet Tintenblau, Ocker und warmes Papierweiß.
 
 ## Installieren und aktualisieren
 
@@ -102,8 +102,12 @@ Bearbeitbare Briefdateien enthalten auch private Ablagenotizen. Zum Weitergeben 
 
 ## Lokale Nutzung und Hilfe
 
-Konto und Online-Abgleich sind vorübergehend ausgeblendet. Briefe bleiben in der lokalen Ablage. Für den Wechsel auf einen anderen PC verwendest du eine vollständige Sicherung. Die technische Dokumentation dazu liegt unter [Konto und Abgleich](firebase-sync.md).
+Anmeldung und Online-Abgleich gehören nicht zur lokalen App. Briefe bleiben in der lokalen Ablage. Für den Wechsel auf einen anderen PC verwendest du eine vollständige Sicherung. Die technische Dokumentation dazu liegt unter [Konto und Abgleich](firebase-sync.md).
 
 Unter **Hilfe** findest du Updatesuche, Versionsangabe und Lizenzen. Für Fehler oder Vorschläge nutze die [GitHub-Vorlagen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/issues/new/choose) und bereinige Screenshots vorher von echten Briefdaten.
 
-Die [Entwicklungsanleitung](entwicklung.md) beschreibt Quellcode und Prüfungen. Der aktuelle Stand wird mit **139 Fachprüfungen lokal** und **13 Windows-Bedienungsprüfungen** geprüft.
+Die [Entwicklungsanleitung](entwicklung.md) beschreibt Quellcode und Prüfungen. Der aktuelle Stand wird mit **143 Fachprüfungen lokal** und **13 Windows-Bedienungsprüfungen** geprüft.
+
+## Lokal und ohne Anmeldung
+
+Die [Anleitung zum lokalen Speichern](lokal-speichern.md) erklärt automatische Zwischenstände, Strg + S, eigene Speicherorte und die Übernahme früherer lokal vorhandener Konto-Ablagen. Dafür wird keine Firebase-Anmeldung benötigt.

@@ -1,6 +1,6 @@
 # Entwicklung und Prüfabläufe
 
-Das Repository enthält Quellcode und Veröffentlichungsziel der Windows-App. Die aktuelle Quellcodeversion ist **0.11.0**. Der Upload dieser Version steht noch aus; den Stand zeigt die [README](../README.md#installieren).
+Das Repository enthält Quellcode und Veröffentlichungsziel der Windows-App. Die aktuelle Quellcodeversion ist **0.12.0**. Der Upload dieser Version steht noch aus; den Stand zeigt die [README](../README.md#installieren).
 
 ## Voraussetzungen
 
@@ -25,7 +25,7 @@ Die Gestaltung steht in `public/design-ink.css`: Tintenblau `#1f3a6b`, Ocker `#c
 
 | Befehl | Zweck |
 | --- | --- |
-| `npm test` | Alle 139 Fachprüfungen lokal ausführen. |
+| `npm test` | Alle 143 Fachprüfungen lokal ausführen. |
 | `npm run build` | Abhängigkeiten, PDF-Bibliotheken, Texteditor und Wörterbuch vorbereiten; Syntax und alle Fachprüfungen prüfen. |
 | `npm run test:windows` | App neu erstellen und alle 13 Bereiche mit der echten Windows-.exe prüfen. |
 | `npm run test:windows -- --ohne-build` | Dieselben Bereiche mit einer vorhandenen gepackten App prüfen. |
@@ -81,11 +81,15 @@ Lokale Builds veröffentlichen nie automatisch. `desktop:pack` erstellt die gepa
 
 Beide Workflows sind vorübergehend nur manuell auslösbar. Die verbindlichen Prüfungen laufen lokal mit `npm run build` und `npm run test:windows`. Starte keine Actions-Läufe als Ersatz für fehlende lokale Prüfungen.
 
-## Konto und Abgleich
+## Dauerhaft lokaler Betrieb
 
-Konto und Online-Abgleich sind **vorübergehend ausgeblendet**. `CLOUD_SYNC_ENABLED = false` in `public/app.js` deaktiviert Oberfläche, Anmeldung und Abgleich. Der Code bleibt für eine spätere Aktivierung erhalten.
+Die App startet ohne Anmeldung direkt im lokalen Arbeitsbereich. `public/local-migration.js` kopiert frühere lokal gespeicherte Ablagen einschließlich Anlagen und Metadaten, ohne die Originale zu verändern. Ein Marker und stabile Kopie-IDs schützen vor Doppelungen bei einem erneuten Versuch.
 
-Auch `tools/checks/account-*.cjs`, `tools/checks/sync-smoke.cjs`, `tools/checks/cloud-integration.mjs`, Firestore- und Storage-Regeln sowie beide Firebase-Konfigurationen bleiben erhalten. Die [technische Bestandsdokumentation](firebase-sync.md) beschreibt Einrichtung und isolierte Prüfungen. Historische Abschaltunterlagen liegen unter [abschaltung-webversion](abschaltung-webversion/README.md).
+`desktop/local-only.cjs` sperrt alle entfernten Anfragen der Standardsitzung. Die Content Security Policy erlaubt Verbindungen nur zur eigenen lokalen Herkunft. Die Firebase- und Authentifizierungs-Module sowie die frühere Sitzungsentschlüsselung sind in `build.files` ausdrücklich ausgeschlossen. In der Preload-Schnittstelle gibt es keine Anmeldung oder Sitzungsverwaltung mehr.
+
+electron-updater nutzt seine eigene Sitzung `electron-updater`; die lokale Netzsperre betrifft diese Programmupdates nicht. Der Windows-Grundfunktionstest prüft die tatsächliche Netzsperre, die entfernten IPC-Schnittstellen und das Fehlen der Cloud-Dateien im gepackten App-Archiv.
+
+Die erhaltenen Konto-/Abgleich-Module und Prüfprogramme gehören zum historischen Quellcode-Bestand. Die aktuelle App bietet keinen Schalter zu ihrer Aktivierung. Firebase-Regeln und -Konfigurationen werden für diese Umstellung weder geändert noch veröffentlicht. Siehe [historische Firebase-Dateien](firebase-sync.md) und [lokale Datenhaltung](lokal-speichern.md).
 
 ## Projektstruktur und Testreste
 
