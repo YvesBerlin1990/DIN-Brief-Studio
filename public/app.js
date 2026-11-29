@@ -2043,6 +2043,7 @@ async function saveDocxDocument() {
   const filename = `${buildPdfFilename()}.docx`;
   setExportBusy(elements.saveWord, true, "Wird erstellt …");
   try {
+    await loadPdfLibraries().catch(() => {});
     const { createDocxBlob } = await loadDocxExporter();
     const blob = await createDocxBlob(state,assetExportOptions());
     const saved = await downloadBlob(blob, filename);
