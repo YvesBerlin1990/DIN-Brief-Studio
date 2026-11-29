@@ -52,6 +52,8 @@ Der Build-Hook `tools/prepare-update-config.cjs` schreibt die Update-Konfigurati
 
 Mit `npm run release -- --ohne-tests` werden die Windows-Bedienungsprüfungen übersprungen, wenn sie für diesen App-Stand bereits bestanden sind. Der Build und die Prüfung des fertigen Installers laufen weiterhin.
 
+Ist ein Upload nach erfolgreicher Installer-Prüfung fehlgeschlagen, verwendet `npm run release -- --nur-upload` die bestehenden Dateien. Der Installer wird erneut entpackt und geprüft, aber nicht neu gebaut. Der Upload verwendet die GitHub CLI (`gh` muss im PATH liegen). Sie legt einen Entwurf an, lädt die geprüften Dateien hoch und veröffentlicht ihn erst nach Kontrolle aller drei Dateien. Ein vorhandener Entwurf derselben Version kann nach einem abgebrochenen Upload vervollständigt werden; eine bereits veröffentlichte Version wird nicht überschrieben.
+
 ## Hinweise
 
 - **Erste Umstellung:** Versionen bis 0.10.2 enthalten noch keine Update-Funktion. Wer sie nutzt, installiert die erste Version mit Updates einmal von Hand aus dem Release-Repository; danach läuft alles automatisch.
