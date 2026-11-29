@@ -9,7 +9,7 @@ async function run(page,save,{browser=false}={}){
   assert.equal(await page.locator('#previewNotices').isVisible(),false);
   await page.locator('#toggleInspector').click();assert.equal(await page.locator('#letterForm').isVisible(),false);
   await page.locator('[data-step="letter"]').click();assert.equal(await page.locator('#letterForm').isVisible(),false);assert.equal(await page.locator('.ProseMirror').count(),1);assert.equal(await page.locator('#bodyEditor').count(),0);
-  assert.match(await page.locator('#toggleInspector').textContent(),/Briefgestaltung öffnen/);
+  assert.match(await page.locator('#toggleInspector').textContent(),/Seitenleiste einblenden/);
   await page.locator('#continueToFinish').click();assert.equal(await page.locator('#stepExport').isVisible(),true);
   assert.match(await page.locator('#reviewSummary').textContent(),/^3 Punkte vor der Ausgabe/);
   assert.equal(await page.locator('#reviewDetails').evaluate(el=>el.open),false);

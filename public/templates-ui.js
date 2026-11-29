@@ -26,7 +26,7 @@ export function createTemplatesPage({getData,getScope,getTarget,confirm,onUse,on
   function renderList(){
     const query=el('templateSearch').value.toLocaleLowerCase('de-DE').trim(),category=el('templateCategory').value;
     const all=entries(),visible=all.filter(item=>(tab!=='letters'||!category||item.category===category)&&(!query||[item.name,item.description,item.text,item.category,item.letterhead?.title,item.letterhead?.contact].filter(Boolean).join(' ').toLocaleLowerCase('de-DE').includes(query)));
-    el('templateListCount').textContent=visible.length+' '+(tab==='letters'?'Briefvorlagen':tab==='snippets'?'Texte':'Briefköpfe');
+    const one=visible.length===1;el('templateListCount').textContent=visible.length+' '+(tab==='letters'?(one?'Briefvorlage':'Briefvorlagen'):tab==='snippets'?(one?'Text':'Texte'):(one?'Briefkopf':'Briefköpfe'));
     el('templateListEmpty').hidden=visible.length>0;el('templateListEmpty').textContent=all.length?'Keine passenden Vorlagen gefunden.':tab==='letterheads'?'Noch keine Briefköpfe gespeichert.':'Noch keine eigenen Vorlagen gespeichert.';
     const list=el('templateList'),focused=document.activeElement?.dataset.templateEntry;list.replaceChildren();let group='';
     for(const item of visible){
@@ -115,7 +115,7 @@ export function createTemplatesPage({getData,getScope,getTarget,confirm,onUse,on
   el('managedLogoFile').addEventListener('change',action(async()=>{
     const file=el('managedLogoFile').files[0];el('managedLogoFile').value='';if(!file||busy)return;
     const owner=getScope(),ticket=epoch;busy=true;el('managedAddLogo').disabled=true;report('Logo wird vorbereitet …');
-    try{const bytes=new Uint8Array(await file.arrayBuffer()),ref=await inspectImage(bytes,file.name);if(ref.type==='application/pdf')throw new Error('Für ein Logo bitte ein PNG- oder JPG-Bild wählen.');if(owner!==getScope()||ticket!==epoch)return;await store.put(bytes,owner);if(owner!==getScope()||ticket!==epoch)return;head.letterhead.logo=ref;await paintHead();updateDirty();report('Logo vorbereitet. Mit „Briefkopf speichern“ bleibt es in der Vorlage.');}
+    try{const bytes=new Uint8Array(await file.arrayBuffer()),ref=await inspectImage(bytes,file.name);if(ref.type==='application/pdf')throw new Error('Für ein Logo bitte ein PNG- oder JPG-Bild wählen.');if(owner!==getScope()||ticket!==epoch){report('');return;}await store.put(bytes,owner);if(owner!==getScope()||ticket!==epoch){report('');return;}head.letterhead.logo=ref;await paintHead();updateDirty();report('Logo vorbereitet. Mit „Briefkopf speichern“ bleibt es in der Vorlage.');}
     finally{busy=false;el('managedAddLogo').disabled=false;}
   }));
   const category=el('templateCategory');for(const label of [...new Set(Object.values(getData().categories))].sort((a,b)=>a.localeCompare(b,'de')))category.add(new Option(label,label));
