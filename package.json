@@ -85,6 +85,19 @@
       "package.json"
     ],
     "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "fileAssociations": [
+      {
+        "ext": "dinbrief",
+        "name": "DIN-Brief Studio Briefdatei",
+        "description": "DIN-Brief Studio Briefdatei",
+        "role": "Editor"
+      }
+    ],
     "win": {
       "target": [
         {
