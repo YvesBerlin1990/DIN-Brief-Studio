@@ -4,7 +4,7 @@ Version 0.10.2 aktualisiert verwendete Hilfsbibliotheken. „Meine Briefe“ ble
 
 ## Installieren und starten
 
-1. Den Installer `DIN-Brief-Studio-0.10.2-Windows-x64-Setup.exe` aus der [aktuellen GitHub-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest) herunterladen und öffnen.
+1. Den Installer `DIN-Brief-Studio-0.10.2-Windows-x64-Setup.exe` aus der [aktuellen GitHub-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio-Releases/releases/latest) herunterladen und öffnen.
 2. Den Installationsort auswählen und die Installation abschließen.
 3. DIN-Brief Studio über das Startmenü öffnen.
 
@@ -208,7 +208,7 @@ Das optionale Konto mit Abgleich zwischen PCs ist vorübergehend ausgeblendet. D
 
 Die Hauptnavigation, „Meine Briefe“ und die drei Vorlagenbereiche sind umgesetzt. Der Schreibbereich verwendet jetzt eine gemeinsame Schreibfläche und eine aufklappbare Leiste für Ergänzungen. Die Oberfläche verwendet kühles Grau und blaue Akzente. Bedienelemente verwenden mindestens 16 Pixel, Hilfstexte mindestens 14 Pixel. Zusätzliche Anschrifthilfen, Sortierung und Erinnerungsfelder lassen sich bei Bedarf öffnen. Die lokale Briefverwaltung, Sicherungen sowie PDF- und Word-Ausgabe sind enthalten.
 
-Das optionale Konto und der Abgleich sind vorübergehend ausgeblendet. Automatische Programmupdates folgen in einem weiteren Schritt. Die Vorschau ist noch nicht digital signiert. Die Installation auf einem frisch eingerichteten PC und der Ausdruck auf Papier müssen zusätzlich geprüft werden.
+Das optionale Konto und der Abgleich sind vorübergehend ausgeblendet. Neue Versionen werden automatisch geladen und beim Beenden installiert. Die Vorschau ist noch nicht digital signiert. Die Installation auf einem frisch eingerichteten PC und der Ausdruck auf Papier müssen zusätzlich geprüft werden.
 
 ## Aufbau des Projektordners
 

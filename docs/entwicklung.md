@@ -55,7 +55,7 @@ Derzeit sind die automatischen Auslöser vorübergehend abgeschaltet: Beide Work
 npm run desktop:dist
 ```
 
-Die Ausgabe entsteht vorübergehend unter `release/`. Nach Prüfung nur den aktuellen Installer veröffentlichen und abgelöste Installer sowie abgeschlossene Testablagen entfernen. Es werden keine Versionsarchive geführt. Signierung und automatische Updates sind noch offen.
+Die Ausgabe entsteht vorübergehend unter `release/`. Nach Prüfung nur den aktuellen Installer veröffentlichen und abgelöste Installer sowie abgeschlossene Testablagen entfernen. Es werden keine Versionsarchive geführt. Wie eine neue Version an alle Nutzer ausgeliefert wird, steht unter [Neue Version veröffentlichen](veroeffentlichen.md). Die Signierung ist noch offen.
 
 ## Screenshots erneuern
 

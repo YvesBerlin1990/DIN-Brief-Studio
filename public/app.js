@@ -3029,6 +3029,8 @@ let pendingExternalFiles = [];
 // Bei offenem Dialog (z. B. Briefdetails) erst nach dem Schließen öffnen, damit kein Entwurf in den neuen Brief gerät.
 const openExternalFileText = async text => { if (document.querySelector('dialog[open]')) { pendingExternalFiles.push(text); elements.status.textContent = "Die Datei wird geöffnet, sobald das aktuelle Fenster geschlossen ist."; return; } try { await importWorkspaceText(String(text).replace(/^\uFEFF/, '')); } catch (error) { showExportError(error, "Öffnen fehlgeschlagen"); } };
 document.addEventListener('close', () => { setTimeout(() => { if (!pendingExternalFiles.length || document.querySelector('dialog[open]')) return; const next = pendingExternalFiles.shift(); void openExternalFileText(next); }, 0); }, true);
+// Automatische Updates: nur ein ruhiger Hinweis, installiert wird beim Beenden.
+if (globalThis.desktopBridge?.onUpdateStatus) desktopBridge.onUpdateStatus(update => { if (update?.status === 'ready') elements.status.textContent = `Update${update.version ? ' auf Version ' + update.version : ''} geladen – wird beim Beenden installiert`; });
 if (globalThis.desktopBridge?.onOpenFile) { desktopBridge.onOpenFile(file => { if (file?.text) void openExternalFileText(file.text); }); void desktopBridge.pendingOpenFile().then(file => { if (file?.text) return openExternalFileText(file.text); }).catch(error => showExportError(error, "Öffnen fehlgeschlagen")); }
 const carriesFiles = event => !event.target?.matches?.('input[type=file]') && [...(event.dataTransfer?.types || [])].includes('Files');
 document.addEventListener('dragover', event => { if (carriesFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });

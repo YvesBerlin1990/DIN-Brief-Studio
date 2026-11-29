@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld('desktopBridge', Object.freeze({
     if (typeof callback !== 'function') return;
     ipcRenderer.on('studio:open-file-request', (_event, file) => callback(file));
   },
+  updateStatus: () => ipcRenderer.invoke('studio:update-status'),
+  onUpdateStatus: callback => {
+    if (typeof callback !== 'function') return;
+    ipcRenderer.on('studio:update-status', (_event, status) => callback(status));
+  },
   previewPdf: bytes => ipcRenderer.invoke('studio:preview-pdf', bytes),
   copyText: text => ipcRenderer.invoke('studio:copy', text),
   openExternal: url => ipcRenderer.invoke('studio:open-external', url),

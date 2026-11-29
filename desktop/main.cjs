@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { createStorage } = require('./storage.cjs');
 const { createSessionStorage } = require('./secure-session.cjs');
+const { createUpdates } = require('./updates.cjs');
 const testCloud = process.env.DIN_BRIEF_TEST_PROFILE && process.env.DIN_BRIEF_TEST_EMULATORS ? JSON.parse(process.env.DIN_BRIEF_TEST_EMULATORS) : null;
 if(testCloud && ['auth','firestore','storage'].some(key=>!/^http:\/\/127\.0\.0\.1:\d{4,5}$/.test(testCloud[key]||'')))throw new Error('Ungültige Testumgebung.');
 
@@ -20,6 +21,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'studio', privileges: { standard
 app.setName('DIN-Brief Studio');
 app.setPath('userData', process.env.DIN_BRIEF_TEST_PROFILE ? path.resolve(process.env.DIN_BRIEF_TEST_PROFILE) : path.join(app.getPath('appData'), 'DIN-Brief Studio'));
 let window;
+let updates;
 let storage;
 let allowClose = false;
 let closing = false;
@@ -174,6 +176,21 @@ function createWindow() {
   void window.loadURL(`${origin}/index.html`);
 }
 
+async function manualUpdateCheck() {
+  if (!updates || updates.current().status === 'disabled') {
+    await dialog.showMessageBox(window, { type: 'info', title: 'Updates', message: 'Updates gibt es nur in der installierten App.', buttons: ['OK'] });
+    return;
+  }
+  const result = await updates.check();
+  const messages = {
+    current: `Du verwendest die aktuelle Version ${app.getVersion()}.`,
+    downloading: `Version ${result.version || ''} wird heruntergeladen und beim Beenden installiert.`.replace('  ', ' '),
+    ready: `Version ${result.version || ''} ist bereit und wird beim Beenden installiert.`.replace('  ', ' '),
+    error: 'Die Suche nach Updates war nicht möglich. Bitte die Internetverbindung prüfen und später erneut versuchen.',
+  };
+  await dialog.showMessageBox(window, { type: result.status === 'error' ? 'warning' : 'info', title: 'Updates', message: messages[result.status] || 'Die Suche nach Updates läuft.', buttons: ['OK'] });
+}
+
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (_event, argv, workingDirectory) => {
@@ -182,6 +199,9 @@ else {
     if (filename) void deliverOpenFile(filename);
   });
   app.whenReady().then(() => {
+    // Nur in der installierten App und nie in Testprofilen.
+    updates = createUpdates({ app, getWindow: () => window, enabled: app.isPackaged && !process.env.DIN_BRIEF_TEST_PROFILE });
+    handle('studio:update-status', () => updates.current());
     storage = createStorage(app.getPath('userData'));
     cleanPreviews();
     const accountSession=createSessionStorage(app.getPath('userData'),safeStorage);
@@ -249,9 +269,10 @@ else {
       { label: 'Datei', submenu: [{ label: 'Neuer Brief', accelerator: 'CmdOrCtrl+N', click: () => command('newDocument') }, { label: 'Briefdatei oder Sicherung öffnen …', accelerator: 'CmdOrCtrl+O', click: () => command('nativeOpen') }, { label: 'Briefdatei speichern …', accelerator: 'CmdOrCtrl+S', click: () => command('saveProject') }, { type: 'separator' }, { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => command('printLetter') }, { type: 'separator' }, { role: 'quit', label: 'Beenden' }] },
       { label: 'Bearbeiten', submenu: [{ label: 'Rückgängig', accelerator:'CmdOrCtrl+Z', click:()=>{void editHistory('undo');} }, { label: 'Wiederholen', accelerator:'CmdOrCtrl+Y', click:()=>{void editHistory('redo');} }, { type: 'separator' }, { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einfügen' }, { role: 'selectAll', label: 'Alles auswählen' }] },
       { label: 'Ansicht', submenu: [{ role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { role: 'togglefullscreen', label: 'Vollbild' }] },
-      { label: 'Hilfe', submenu: [{ label: 'Lizenzen anzeigen', click: () => { void shell.openPath(app.isPackaged ? path.join(process.resourcesPath, 'Lizenzen') : path.join(root, 'vendor/licenses')); } }] },
+      { label: 'Hilfe', submenu: [{ label: 'Nach Updates suchen …', click: () => { void manualUpdateCheck(); } }, { label: 'Über DIN-Brief Studio', click: () => { void dialog.showMessageBox(window, { type: 'info', title: 'Über DIN-Brief Studio', message: `DIN-Brief Studio ${app.getVersion()}`, detail: 'Briefe nach DIN 5008 schreiben, ablegen und ausgeben. Updates werden automatisch geladen und beim Beenden installiert.', buttons: ['OK'] }); } }, { type: 'separator' }, { label: 'Lizenzen anzeigen', click: () => { void shell.openPath(app.isPackaged ? path.join(process.resourcesPath, 'Lizenzen') : path.join(root, 'vendor/licenses')); } }] },
     ]));
     createWindow();
+    updates.start();
   }).catch(error => { dialog.showErrorBox('DIN-Brief Studio konnte nicht starten', error.message); app.quit(); });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => { storage?.close(); cleanPreviews(); });

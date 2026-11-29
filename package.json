@@ -14,8 +14,9 @@
     "serve": "node server.mjs",
     "desktop": "electron .",
     "desktop:icons": "node tools/create-app-icons.mjs",
-    "desktop:pack": "npm run build && npm run desktop:icons && electron-builder --win --x64 --dir",
-    "desktop:dist": "npm run build && npm run desktop:icons && electron-builder --win nsis --x64",
+    "desktop:pack": "npm run build && npm run desktop:icons && electron-builder --win --x64 --dir --publish never",
+    "desktop:dist": "npm run build && npm run desktop:icons && electron-builder --win nsis --x64 --publish never",
+    "release": "node tools/release.mjs",
     "test:desktop": "node tools/desktop-smoke.cjs",
     "test:desktop:packaged": "node tools/desktop-smoke.cjs --packaged",
     "test:windows": "node tools/windows-check.mjs",
@@ -52,6 +53,7 @@
   },
   "dependencies": {
     "@pdf-lib/fontkit": "1.1.1",
+    "electron-updater": "6.8.11",
     "pdf-lib": "1.17.1"
   },
   "devDependencies": {
@@ -81,6 +83,14 @@
       "package.json"
     ],
     "asar": true,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "YvesBerlin1990",
+        "repo": "DIN-Brief-Studio-Releases",
+        "releaseType": "release"
+      }
+    ],
     "electronFuses": {
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
