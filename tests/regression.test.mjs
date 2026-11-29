@@ -39,7 +39,7 @@ const source = {
   html: await readFile(resolve(publicDir, "index.html"), "utf8"),
   pdf: await readFile(resolve(publicDir, "pdf-export.js"), "utf8"),
   server: await readFile(resolve(projectRoot, "server.mjs"), "utf8"),
-  shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/service-worker.js"), "utf8"),
+  shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/public/service-worker.js"), "utf8"),
   ui2026: await readFile(resolve(publicDir, "ui-2026.css"), "utf8"),
 };
 const fontBytes = {

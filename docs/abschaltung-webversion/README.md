@@ -1,16 +1,28 @@
-# Frühere Webversion abschalten
+# Frühere Webversion vom Netz nehmen
 
-DIN-Brief Studio gibt es nur noch als Windows-Programm. Die frühere Webversion lief über Firebase Hosting und hat in den Browsern ihrer Nutzer einen Service Worker mit Zwischenspeicher hinterlegt. Ohne weiteren Schritt kann ein Browser deshalb noch eine alte Fassung aus diesem Speicher anzeigen.
+DIN-Brief Studio gibt es nur noch als Windows-Programm. Die frühere Webversion läuft noch über Firebase Hosting (Projekt `din-brief-studio`, z. B. `din-brief-studio.web.app`). Sie hat in den Browsern ihrer Nutzer einen Service Worker mit Zwischenspeicher hinterlegt. Würde die Seite sofort gelöscht, könnte ein Browser die alte App weiter aus diesem Speicher anzeigen. Deshalb geht die Abschaltung in zwei Schritten.
 
-`service-worker.js` in diesem Ordner räumt das auf: Er löscht alle Zwischenspeicher, deren Name mit `din-brief-studio-` beginnt, meldet sich selbst ab und lädt offene Fenster neu. Er wird von der App nirgends registriert, sondern ersetzt nur den alten Worker unter derselben Adresse.
+## Was dieser Ordner enthält
 
-## Einmalig veröffentlichen
+- `public/index.html`: Hinweisseite „Die Webversion wurde eingestellt“. Jede alte Adresse zeigt nur noch diese Seite.
+- `public/service-worker.js`: ersetzt beim nächsten Besuch den alten Worker, löscht dessen Zwischenspeicher (`din-brief-studio-*`), meldet sich ab und lädt das Fenster neu. Briefe im Browser-Speicher (localStorage/IndexedDB) werden nicht gelöscht.
+- `firebase.json`: eigene Hosting-Konfiguration nur für diese Abschaltseite, ohne Zwischenspeicherung und mit `noindex` für Suchmaschinen.
+- `abschalten.ps1`: führt beide Schritte aus.
 
-Ob und wann das geschieht, entscheidet der Betreiber. Das Repository enthält dafür keine Hosting-Konfiguration mehr.
+## Ablauf (Windows, PowerShell, in diesem Ordner)
 
-1. Einen leeren Ordner anlegen, zum Beispiel `abschaltung/`.
-2. Diese `service-worker.js` hineinkopieren und eine kurze `index.html` mit dem Hinweis auf das Windows-Programm ergänzen.
-3. Eine eigene, temporäre `firebase.json` mit `"hosting": {"public": "abschaltung"}` verwenden und für `/service-worker.js` den Header `Cache-Control: no-cache, max-age=0` setzen.
-4. `firebase deploy --only hosting --project din-brief-studio` ausführen.
+Voraussetzung: Node.js und einmalig `npm install -g firebase-tools`. Du meldest dich mit dem Google-Konto an, dem das Firebase-Projekt gehört.
 
-Der Browser lädt den neuen Worker beim nächsten Besuch der alten Adresse. Danach kann die Hosting-Seite nach einigen Wochen deaktiviert werden (`firebase hosting:disable`).
+1. **Sofort:** Die Webseite wird durch die Abschaltseite ersetzt. Die App ist damit nicht mehr nutzbar.
+
+   ```powershell
+   .\abschalten.ps1
+   ```
+
+2. **Nach etwa 2–4 Wochen:** Bis dahin haben die meisten früheren Nutzer die Seite noch einmal besucht und ihr Zwischenspeicher ist geleert. Danach wird das Hosting vollständig deaktiviert.
+
+   ```powershell
+   .\abschalten.ps1 -Endgueltig
+   ```
+
+Firestore, Storage und die Anmeldung im Firebase-Projekt bleiben unberührt. Sie gehören zum (derzeit ausgeblendeten) optionalen Konto der Windows-App.
