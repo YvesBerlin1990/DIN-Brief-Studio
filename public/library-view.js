@@ -14,11 +14,28 @@ export function isLibraryPlaceholder(item) {
     &&!(item.revisions||[]).some(version=>!defaultName(version.title)||hasMeaningfulDraft(version.letter)||hasAdditionalContent(version.letter));
 }
 
+// After a row action re-renders the list, keep keyboard focus at the same or the next row.
+const pendingFocus=new WeakMap();
+function restoreRowFocus(list) {
+  const target=pendingFocus.get(list);if(!target)return;
+  const active=document.activeElement;
+  if(active?.closest?.('dialog[open]'))return;
+  if(active&&active!==document.body&&active.isConnected&&!list.contains(active)){pendingFocus.delete(list);return;}
+  if(active&&list.contains(active)&&active.isConnected&&active.closest('.document-row')){pendingFocus.delete(list);return;}
+  pendingFocus.delete(list);
+  const rows=[...list.querySelectorAll('.document-row')];
+  const row=rows.find(node=>node.dataset.documentId===target.id)||rows[Math.min(target.index,rows.length-1)];
+  if(row)row.querySelector('.document-row-actions summary')?.focus();
+  else document.getElementById('libraryTitle')?.focus();
+}
+
 export function renderLibraryRows({list,documents,activeId,onOpen,onHistory,onFiling,onCopy,onTrash,onRestore,onPurge}) {
   const openMenus=new Set([...list.querySelectorAll('details[open]')].map(node=>node.dataset.documentMenu));
   list.replaceChildren();
+  let rowIndex=0;
   for(const item of documents) {
     const trash=Boolean(item.deletedAt),filing=normalizeFiling(item.filing);
+    const index=rowIndex++;
     const row=document.createElement('div');row.className='document-row'+(item.id===activeId&&!trash?' is-current':'');row.dataset.documentId=item.id;
     const open=document.createElement(trash?'div':'button');open.className='document-open'+(trash?' document-summary':'');
     if(!trash){open.type='button';open.addEventListener('click',()=>onOpen(item));}
@@ -40,11 +57,12 @@ export function renderLibraryRows({list,documents,activeId,onOpen,onHistory,onFi
     actions.addEventListener('toggle',()=>{if(actions.open)for(const other of list.querySelectorAll('details[open]'))if(other!==actions)other.open=false;});
     actions.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();actions.open=false;summary.focus();}});
     const menu=document.createElement('div');menu.className='document-action-menu';menu.setAttribute('aria-label','Möglichkeiten für '+item.title);
-    const action=(label,name,callback)=>{const button=document.createElement('button');button.type='button';button.className='ghost-btn';button.textContent=label;button.dataset.documentAction=name;button.setAttribute('aria-label',label+': '+item.title);button.addEventListener('click',()=>{actions.open=false;callback(item);});menu.append(button);};
+    const action=(label,name,callback)=>{const button=document.createElement('button');button.type='button';button.className='ghost-btn';button.textContent=label;button.dataset.documentAction=name;button.setAttribute('aria-label',label+': '+item.title);button.addEventListener('click',()=>{actions.open=false;pendingFocus.set(list,{id:name==='copy'||name==='filing'||name==='history'?item.id:'',index});summary.focus();callback(item);});menu.append(button);};
     if(trash){action('Wiederherstellen','restore',onRestore);action('Endgültig löschen','purge',onPurge);}
     else{action('Ablage bearbeiten','filing',onFiling);action('Frühere Fassungen','history',onHistory);action('Kopie erstellen','copy',onCopy);action('In den Papierkorb','trash',onTrash);}
     actions.append(summary,menu);row.append(open,metadata,activity,actions);list.append(row);
   }
+  restoreRowFocus(list);
 }
 
 // This is a readable excerpt, not a scaled print preview. All user text stays text.

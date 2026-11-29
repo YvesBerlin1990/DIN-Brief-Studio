@@ -100,7 +100,8 @@ export function createSyncManager({config, auth, storage, getScope, getEntities,
       if (head && head.hash === localHash && (head.deleted || local)) {acknowledge(entry, head); save(); continue;}
       if (remoteChanged) {await receive(entry, head, local, localHash, transport, expected, localChanged); continue;}
       if (!localChanged) continue;
-      if (!head && entry.baseRevision) throw syncError('sync/changed');
+      // Remote item vanished (e.g. purged): re-create it instead of retrying forever.
+      if (!head && entry.baseRevision) {entry.baseRevision = null; entry.baseHash = null; if (!local) {entry.dirty = false; save(); continue;}}
       let next;
       if (local) {
         for (const ref of entityRefs(entry.kind, local)) {const bytes = await getAsset(ref.id, owner); guard(expected); await transport.uploadAsset(ref, bytes); guard(expected);}

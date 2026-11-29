@@ -92,9 +92,9 @@ Bei ungespeicherten Änderungen fragt die App vor dem Wechseln oder Schließen n
 
 ## Einfach durch die Brieferstellung
 
-Unter „Briefangaben“ stehen Empfänger, Absender sowie „Datum, Nummern und Anlagenliste“. Im Bereich „Schreiben“ bearbeitest du Betreff, Anrede, Brieftext, Grußformel und Namen direkt an ihrer Stelle auf dem Brief. Die Textgestaltung steht darüber. „Briefgestaltung öffnen“ zeigt bei Bedarf die Leiste für Anlagen, Briefkopf, Unterschrift und Abstände. „Zurück“ und „Weiter zum Fertigstellen“ stehen beim Schreiben oben neben der Schrittfolge. Sie führen zu den Briefangaben beziehungsweise zur Ausgabe. Mit „Zurück“ oder den drei Schritten oben kannst du jederzeit wechseln; deine Eingaben bleiben erhalten.
+Unter „Briefangaben“ stehen Empfänger, Absender sowie „Datum, Nummern und Anlagenliste“. Im Bereich „Schreiben“ bearbeitest du Betreff, Anrede, Brieftext, Grußformel und Namen direkt an ihrer Stelle auf dem Brief. Die Textgestaltung steht darüber. „Seitenleiste einblenden“ zeigt bei Bedarf die Leiste für Anlagen, Briefkopf, Unterschrift und Abstände. „Zurück“ und „Weiter zum Fertigstellen“ stehen beim Schreiben oben neben der Schrittfolge. Sie führen zu den Briefangaben beziehungsweise zur Ausgabe. Mit „Zurück“ oder den drei Schritten oben kannst du jederzeit wechseln; deine Eingaben bleiben erhalten.
 
-Unter „Briefangaben“ und „Fertigstellen“ schafft „Eingabefelder ausblenden“ Platz für den Brief. „Eingabefelder einblenden“ zeigt sie wieder. Beim Schreiben ist die zusätzliche Leiste zunächst geschlossen; „Briefgestaltung öffnen“ blendet sie ein. Die Eingabeleiste beginnt etwas breiter; eine selbst gewählte Breite bleibt erhalten.
+In allen Schritten schafft „Seitenleiste ausblenden“ Platz für den Brief. „Seitenleiste einblenden“ zeigt sie wieder. Beim Schreiben ist die Seitenleiste mit Anlagen und Briefgestaltung zunächst geschlossen. Die Eingabeleiste beginnt etwas breiter; eine selbst gewählte Breite bleibt erhalten.
 
 Unter „Fertigstellen“ zeigt die Prüfung zuerst die offenen Punkte. „Bearbeiten“ führt direkt zur betroffenen Angabe und öffnet nötige Zusatzfelder. Eine fehlende Empfängeradresse wird dabei nur einmal gezählt. Unter „Alle Prüfpunkte ansehen“ kannst du die vollständige Prüfung öffnen. Speichern und Drucken stehen vor den zugeklappten „Druckeinstellungen“. Bewusst ausgeschaltete Falt- und Lochmarken gelten nicht als Fehler.
 
@@ -148,7 +148,7 @@ Die Prüfung sucht nach möglichen Rechtschreibfehlern. Grammatik und Stil prüf
 
 ## Anlagendateien hinzufügen
 
-Unter „Schreiben“ „Briefgestaltung öffnen“ wählen und den Bereich „Anlagendateien“ aufklappen und „Dateien hinzufügen“ wählen. PDF-Dateien sowie PNG- und JPG-Bilder werden als Kopien beim Brief gespeichert. Die Originaldateien bleiben erhalten. Du kannst die gespeicherten Kopien öffnen, einzeln speichern, mit „Nach oben“ und „Nach unten“ sortieren oder aus dem Brief entfernen.
+Unter „Schreiben“ „Seitenleiste einblenden“ wählen und den Bereich „Anlagendateien“ aufklappen und „Dateien hinzufügen“ wählen. PDF-Dateien sowie PNG- und JPG-Bilder werden als Kopien beim Brief gespeichert. Die Originaldateien bleiben erhalten. Du kannst die gespeicherten Kopien öffnen, einzeln speichern, mit „Nach oben“ und „Nach unten“ sortieren oder aus dem Brief entfernen.
 
 Die gedruckte Anlagenliste bleibt davon getrennt. Sie wird unter „Briefangaben“ → „Datum, Nummern und Anlagenliste“ oder bei den Anlagendateien über „Gedruckte Anlagenliste bearbeiten“ geöffnet. „Dateinamen als Anlagenliste übernehmen“ trägt auf Wunsch die Dateinamen ein; eine bereits ausgefüllte Liste wird erst nach Bestätigung ersetzt.
 
@@ -158,7 +158,7 @@ Eine Datei darf höchstens 20 MB groß sein. Pro Brief sind bis zu 20 Dateien mi
 
 ## Eigenen Briefkopf verwenden
 
-Unter „Schreiben“ „Briefgestaltung öffnen“ wählen und den Bereich „Eigener Briefkopf“ aufklappen und „Für diesen Brief verwenden“ einschalten. Dein Name, eine optionale Zusatzzeile, eine Kontaktzeile, ein Logo als PNG oder JPG und eine Fußzeile mit bis zu zwei Zeilen stehen zur Verfügung.
+Unter „Schreiben“ „Seitenleiste einblenden“ wählen und den Bereich „Eigener Briefkopf“ aufklappen und „Für diesen Brief verwenden“ einschalten. Dein Name, eine optionale Zusatzzeile, eine Kontaktzeile, ein Logo als PNG oder JPG und eine Fußzeile mit bis zu zwei Zeilen stehen zur Verfügung.
 
 Der Briefkopf erscheint oben auf der ersten Briefseite. Die Fußzeile steht auf allen Briefseiten. PDF-Anlagen erhalten keinen zusätzlichen Briefkopf. Form A und Form B behalten ihre Anschriftfelder und den Beginn des Brieftexts. Das Logo wird proportional eingepasst.
 
@@ -166,7 +166,7 @@ Unter „Vorlagen“ → „Eigene Briefköpfe“ verwaltest du die gespeicherte
 
 ## Unterschrift als Bild und Drucken
 
-Unter „Schreiben“ → „Briefgestaltung öffnen“ → „Unterschrift als Bild“ kannst du ein PNG- oder JPG-Bild deiner handschriftlichen Unterschrift auswählen. Es wird proportional zwischen Grußformel und Name eingepasst. Du kannst eine maximale Breite von 3,5, 4,5 oder 5,5 cm wählen oder das Bild wieder entfernen. Die Funktion fügt das Bild auf den Brief ein.
+Unter „Schreiben“ → „Seitenleiste einblenden“ → „Unterschrift als Bild“ kannst du ein PNG- oder JPG-Bild deiner handschriftlichen Unterschrift auswählen. Es wird proportional zwischen Grußformel und Name eingepasst. Du kannst eine maximale Breite von 3,5, 4,5 oder 5,5 cm wählen oder das Bild wieder entfernen. Die Funktion fügt das Bild auf den Brief ein.
 
 Briefkopf, Logo, Fußzeile und Bildunterschrift werden in PDF und Word übernommen. Beim Drucken eines Briefs mit diesen Ergänzungen oder angefügten Dateien öffnet sich die fertige PDF im eingerichteten PDF-Programm. Dort kannst du Drucker, Seiten und Kopien auswählen. Für einen Papierausdruck A4 und 100 Prozent beziehungsweise „Tatsächliche Größe“ wählen.
 

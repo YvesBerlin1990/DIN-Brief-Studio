@@ -458,8 +458,19 @@ inlineEditors.forEach((editor) => {
 });
 
 document.querySelectorAll("dialog").forEach((dialog) => {
+  // Nur schließen, wenn der Klick auch auf dem Hintergrund begonnen hat (keine Textauswahl, die außerhalb endet).
+  let pressedOnBackdrop = false;
+  const outside = (event) => {
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOnBackdrop = event.target === dialog && outside(event);
+  });
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog && !dialog.hasAttribute("data-no-backdrop-close")) {
+    const fromBackdrop = pressedOnBackdrop;
+    pressedOnBackdrop = false;
+    if (fromBackdrop && event.target === dialog && outside(event) && !dialog.hasAttribute("data-no-backdrop-close")) {
       dialog.close();
     }
   });
@@ -711,9 +722,10 @@ function setApplicationView(view) {
   document.getElementById('templatesPage').hidden=!catalog;
   document.querySelector('.document-toolbar').hidden=!editor;
   document.querySelector('.studio-stage').hidden=!editor;
-  document.getElementById('openLibrary').toggleAttribute('aria-current',!catalog);
+  // Im Editor ist keine Hauptseite aktiv; die Navigation dient dann nur als Rückweg.
+  document.getElementById('openLibrary').toggleAttribute('aria-current',applicationView==='library');
   document.getElementById('openTemplates').toggleAttribute('aria-current',catalog);
-  document.getElementById(catalog?'openTemplates':'openLibrary').setAttribute('aria-current','page');
+  if(!editor)document.getElementById(catalog?'openTemplates':'openLibrary').setAttribute('aria-current','page');
   if(editor&&currentUserId)updateOverflowWarning();
 }
 
@@ -805,11 +817,11 @@ function setInspectorVisible(visible) {
   if (activeStep === "letter") writingToolsVisible = visible;
   document.body.classList.toggle("inspector-hidden", !visible);
   const button = document.getElementById("toggleInspector");
-  const label = activeStep === "letter"
-    ? visible ? "Briefgestaltung ausblenden" : "Briefgestaltung öffnen"
-    : visible ? "Eingabefelder ausblenden" : "Eingabefelder einblenden";
+  // Ein Begriff für alle Schritte: die rechte Seitenleiste wird ein- oder ausgeblendet.
+  const label = visible ? "Seitenleiste ausblenden" : "Seitenleiste einblenden";
   button.setAttribute("aria-pressed", String(visible));
   button.setAttribute("aria-label", label);
+  button.title = activeStep === "letter" ? "Anlagen und Briefgestaltung" : activeStep === "export" ? "Prüfen und Ausgabe" : "Empfänger, Absender und Briefangaben";
   button.textContent = label;
 }
 
@@ -818,6 +830,14 @@ function focusWritingField(field) {
   const target = document.querySelector(`[data-inline-field="${field}"]`);
   if (!target) return;
   target.focus({ preventScroll: true });
+  // Nur scrollen, wenn das Feld nicht schon sichtbar ist; so bleibt der Briefkopf unter der Leiste sichtbar.
+  const area = target.closest(".preview-area"), box = target.getBoundingClientRect();
+  if (area) {
+    const view = area.getBoundingClientRect(), top = view.top + (area.querySelector(".preview-tools")?.offsetHeight || 0);
+    if (box.top < top) area.scrollBy({ top: box.top - top - 16 });
+    else if (box.bottom > view.bottom) area.scrollBy({ top: Math.min(box.bottom - view.bottom + 24, box.top - top - 16) });
+    return;
+  }
   target.scrollIntoView({ block: "center", inline: "nearest" });
 }
 
@@ -1451,14 +1471,14 @@ function updateCheckStatus() {
   setTextIfChanged(
     elements.reviewSummary,
     errorCount > 0
-      ? `${errorCount} ${errorCount === 1 ? "Punkt" : "Punkte"} vor der Ausgabe klären. Über „Bearbeiten“ gelangst du zur passenden Stelle.`
+      ? `${errorCount} ${errorCount === 1 ? "Punkt" : "Punkte"} vor der Ausgabe klären${warningCount ? `, ${warningCount} ${warningCount === 1 ? "Hinweis" : "Hinweise"} prüfen` : ""}. Über „Bearbeiten“ gelangst du zur passenden Stelle.`
       : warningCount > 0
         ? `${warningCount} Hinweis${warningCount === 1 ? "" : "e"} vor dem Speichern prüfen.`
         : "Dein Brief ist bereit zum Speichern und Drucken.",
   );
   const actionableKeys = new Set(["informationBlock", "recipient", "senderAddress", "senderWindowLine", "subject", "salutation", "bodyText", "closing", "signature", "envelope", "date", "placeholders"]);
   const issueList = document.getElementById("reviewIssues");
-  const issueMarkup = issues.map(check => `<li class="review-issue ${check.status}"><span>${escapeHtml(check.label)}</span>${actionableKeys.has(check.key) ? `<button type="button" class="ghost-btn" data-review-key="${check.key}" aria-label="Bearbeiten: ${escapeHtml(check.label)}">Bearbeiten</button>` : ""}</li>`).join("");
+  const issueMarkup = [...issues.filter(check => check.status === "bad"), ...issues.filter(check => check.status !== "bad")].map(check => `<li class="review-issue ${check.status}"><span>${escapeHtml(check.label)}</span>${actionableKeys.has(check.key) ? `<button type="button" class="ghost-btn" data-review-key="${check.key}" aria-label="Bearbeiten: ${escapeHtml(check.label)}">Bearbeiten</button>` : ""}</li>`).join("");
   if (issueList.innerHTML !== issueMarkup) issueList.innerHTML = issueMarkup;
   issueList.hidden = !issues.length;
   const reviewChecklist = checks
@@ -2099,12 +2119,12 @@ async function saveProjectFile() {
 
 async function prepareProjectImport(parsed) {
   if(!isObjectRecord(parsed)||parsed.kind==='din-brief-workspace'||(parsed.schemaVersion && parsed.schemaVersion !== 1 && !([2,3].includes(parsed.schemaVersion)&&parsed.kind==='din-brief-document'))||!isObjectRecord(parsed.letter||parsed))throw new Error('Unbekanntes Dateiformat.');
-  if(parsed.title!==undefined&&(typeof parsed.title!=='string'||parsed.title.length>120))throw new Error('Der Name des Briefs ist ungültig.');
+  if(parsed.title!==undefined&&typeof parsed.title!=='string')throw new Error('Der Name des Briefs ist ungültig.');
   const filing=normalizeFiling(parsed.filing);
   const letter=normalizeLetterData(parsed.letter||parsed);
   const refs=workspaceAssetRefs([{letter,revisions:[]}]);
   const prepared=await assetStore.prepareImport(parsed.assets||[],refs,(bytes,name)=>documentExtras.inspect(bytes,name));
-  return {letter,prepared,filing,title:parsed.title||''};
+  return {letter,prepared,filing,title:(parsed.title||'').slice(0,120)};
 }
 
 async function loadProjectFile(event) {
@@ -2434,7 +2454,7 @@ function validateAssistantStep(step) {
 
 function collectAssistantDraft() {
   const senderName = elements.assistantSenderName.value.trim();
-  const signature = elements.assistantSignature.value.trim() || splitLines(senderName)[0] || senderName;
+  const signatureFallback = elements.assistantSignature.value.trim();
   const senderWindow=buildSenderLine({senderName,senderStreet:elements.assistantSenderStreet.value,senderCity:elements.assistantSenderCity.value,senderCountry:document.getElementById('assistantSenderCountry').value});
   const bodyParts = [
     elements.assistantSituation.value.trim(),
@@ -2447,7 +2467,7 @@ function collectAssistantDraft() {
   ].filter(Boolean);
 
   const draft={
-    ...normalizeDocumentExtras(state),
+    ...normalizeDocumentExtras({}),
     layoutMode: elements.assistantLayout.value === "formA" ? "formA" : "formB",
     template: templates[elements.assistantTemplate.value] ? elements.assistantTemplate.value : "frei",
     bodyFont: state.bodyFont,
@@ -2455,7 +2475,7 @@ function collectAssistantDraft() {
     showMarks: elements.assistantMarks.checked,
     showPunch: elements.assistantPunch.checked,
     senderProfileName: "",
-    senderName: signature,
+    senderName: senderName || signatureFallback,
     senderWindowLine: senderWindow,
     senderWindowMode:'auto',senderCountry:document.getElementById('assistantSenderCountry').value.trim(),recipientAddressKind:'free',
     senderStreet: elements.assistantSenderStreet.value.trim(),
@@ -2522,8 +2542,12 @@ function applyAssistantDraft(event) {
     return;
   }
 
-  prepareMajorChange("Vor dem Übernehmen des Brief-Assistenten");
+  // Die Schreibhilfe beginnt immer einen neuen Brief und überschreibt nie den geöffneten.
+  replaceWithBlankLetter();
   state = normalizeLetterData(assistantDraft);
+  const assistantDocument = documents.find(item => item.id === activeDocumentId);
+  if (assistantDocument) assistantDocument.title = (assistantDraft.subject.trim() || "Neuer Brief").slice(0, 120);
+  updateDocumentTitle();
   hydrateForm();
   persist();
   render();
@@ -2737,7 +2761,7 @@ function renderDocumentLibrary() {
   renderLibraryRows({list,documents:visible,activeId:activeDocumentId,
     onOpen(item){persist();activateLibraryDocument(item);setActiveStep('letter');document.querySelector('.workflow-step.active').focus();},
     onHistory:item=>openDocumentHistory(item.id),onFiling:item=>filingTools.open(item.id),
-    onCopy(item){const copy=createDocument(item.letter,item.title+' – Kopie');copy.filing.group=normalizeFiling(item.filing).group;documents.push(copy);saveDocumentLibrary();renderDocumentLibrary();elements.status.textContent='Brief kopiert';},
+    onCopy(item){const suffix=' – Kopie',copy=createDocument(item.letter,item.title.slice(0,120-suffix.length)+suffix);copy.filing.group=normalizeFiling(item.filing).group;documents.push(copy);saveDocumentLibrary();renderDocumentLibrary();elements.status.textContent='Brief kopiert';},
     onRestore(item){restoreFromTrash(item);saveDocumentLibrary();libraryView='active';renderDocumentLibrary();elements.status.textContent='Brief wieder unter „Meine Briefe“ verfügbar';},
     async onPurge(item){
       const accepted=await requestConfirmation({title:'Brief endgültig löschen?',message:'„'+item.title+'“ und seine früheren Fassungen werden aus diesem Arbeitsbereich entfernt. Das lässt sich nicht rückgängig machen. Bereits erstellte Sicherungsdateien bleiben erhalten.',acceptLabel:'Endgültig löschen'});
@@ -2832,7 +2856,7 @@ async function importWorkspaceText(text) {
       const archive = parseWorkspaceArchive(text);
       const prepared=await assetStore.prepareImport(archive.assets,workspaceAssetRefs(archive.documents,archive.letterheads),(bytes,name)=>documentExtras.inspect(bytes,name));
       const trashCount = archive.documents.filter(item => item.deletedAt).length;
-      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${archive.documents.length - trashCount} Briefe und ${trashCount} Briefe im Papierkorb werden mit ihren früheren Fassungen hinzugefügt. Gespeicherte Adressen, Textbausteine und eigene Wörter werden ebenfalls übernommen. Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
+      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${archive.documents.length - trashCount} ${archive.documents.length - trashCount === 1 ? "Brief" : "Briefe"} und ${trashCount} ${trashCount === 1 ? "Brief" : "Briefe"} im Papierkorb werden mit ihren früheren Fassungen hinzugefügt. Gespeicherte Adressen, Textbausteine und eigene Wörter werden ebenfalls übernommen. Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
       if (!accepted) return;
       if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut einlesen.");
       await assetStore.importAssets(prepared,owner);
@@ -2887,10 +2911,13 @@ document.getElementById("saveVersion").addEventListener("click", async () => {
   persist();
   const item = documents.find(value => value.id === historyDocumentId && !value.deletedAt);
   if (!item) return;
-  const version = rememberVersion(item, "Selbst gesichert", { force: true });
-  version.label = "Selbst gesichert";
+  const previous = item.revisions?.at(-1);
+  // Eine bereits gesicherte, unveränderte Fassung wird nicht umbenannt.
+  const version = rememberVersion(item, "Automatisch gesichert", { force: true });
+  const created = Boolean(version) && version !== previous;
+  if (created) version.label = "Selbst gesichert";
   saveDocumentLibrary();
-  try { await appStorage.flush(); renderDocumentHistory(version.id); elements.status.textContent = "Fassung gesichert"; }
+  try { await appStorage.flush(); renderDocumentHistory(version.id); elements.status.textContent = created ? "Fassung gesichert" : "Dieser Stand ist bereits als Fassung gesichert"; }
   catch { elements.status.textContent = "Fassung konnte nicht gespeichert werden. Bitte alle Daten sichern."; }
 });
 document.getElementById("restoreVersion").addEventListener("click", async () => {
@@ -2946,7 +2973,15 @@ appStorage.subscribe(status => {
   elements.status.dataset.saveState = status;
 });
 globalThis.studioFlush = async () => { await documentExtras?.whenIdle();persist();await appStorage.flush(); };
-globalThis.studioBeforeClose = async () => applicationView!=='templates'||await templatesUI.mayLeave();
+globalThis.studioBeforeClose = async () => {
+  if(applicationView==='templates'&&!await templatesUI.mayLeave())return false;
+  if(detailsDraftSnapshot&&elements.detailsDialog.open){
+    // Ungespeicherte Briefdetails nicht stillschweigend verlieren.
+    if(JSON.stringify(detailsDraftSnapshot)!==JSON.stringify(state)&&!await requestConfirmation({title:'Briefdetails übernehmen?',message:'Im Fenster „Briefdetails“ gibt es noch nicht übernommene Änderungen. Sollen sie vor dem Schließen gespeichert werden?',acceptLabel:'Übernehmen und schließen'}))return false;
+    saveDetailsEditing({preventDefault(){}});
+  }
+  return true;
+};
 globalThis.studioMenuCommand = id => { if (document.querySelector('dialog[open]')) return false; const target = document.getElementById(id); target?.click(); return Boolean(target); };
 const openExternalFileText = async text => { try { await importWorkspaceText(String(text).replace(/^\uFEFF/, '')); } catch (error) { showExportError(error, "Öffnen fehlgeschlagen"); } };
 if (globalThis.desktopBridge?.onOpenFile) { desktopBridge.onOpenFile(file => { if (file?.text) void openExternalFileText(file.text); }); void desktopBridge.pendingOpenFile().then(file => { if (file?.text) return openExternalFileText(file.text); }).catch(error => showExportError(error, "Öffnen fehlgeschlagen")); }
