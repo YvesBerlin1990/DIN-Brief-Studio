@@ -301,25 +301,25 @@ async function checkMigration(browser, url) {
 }
 
 async function checkOffline(browser, url) {
-  await check('Nach erstem Aufruf offline starten sowie PDF und Word erstellen',async()=>{
+  await check('Ohne Internetverbindung PDF und Word erstellen',async()=>{
     const context=await browser.newContext({viewport:{width:1440,height:1000}});
     const page=await context.newPage();page.setDefaultTimeout(15000);
     try {
       await page.goto(url);await page.locator('#libraryPage').waitFor();
-      await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
-      await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
-      await context.setOffline(true);await page.reload();
-      await page.locator('#libraryPage').waitFor();
       await page.locator('[data-open-dialog="fileDialog"]').click();
       await page.locator('#loadProject').setInputFiles({name:'offline.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schemaVersion:1,letter:sample}))});
       await page.waitForFunction(subject=>document.getElementById('subject').value===subject,sample.subject);
       await page.locator('#fileDialog [data-close-dialog]').first().click();
       if(await page.locator('#libraryPage').isVisible())await leaveLibrary(page);
       await page.locator('[data-step="export"]').click();
-      for(const id of ['savePdf','saveWord']){
-        const pending=page.waitForEvent('download');await page.locator('#'+id).click();
-        const file=await pending;const bytes=await fs.readFile(await file.path());
-        assert.equal(bytes.subarray(0,id==='savePdf'?5:2).toString(),id==='savePdf'?'%PDF-':'PK');
+      // Erst mit Netz (lädt die Programmteile wie in der .exe einmalig), dann ohne Internetverbindung erneut ausgeben.
+      for(const offline of [false,true]){
+        await context.setOffline(offline);
+        for(const id of ['savePdf','saveWord']){
+          const pending=page.waitForEvent('download');await page.locator('#'+id).click();
+          const file=await pending;const bytes=await fs.readFile(await file.path());
+          assert.equal(bytes.subarray(0,id==='savePdf'?5:2).toString(),id==='savePdf'?'%PDF-':'PK');
+        }
       }
     }finally{await context.setOffline(false);await context.close();}
   });

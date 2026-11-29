@@ -1,6 +1,6 @@
 # Entwicklung und Prüfabläufe
 
-Das Repository enthält die gemeinsame Oberfläche und die Windows-Anwendung. Die aktuelle installierbare Ausgabe liegt unter [GitHub Releases](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest).
+Das Repository enthält die Oberfläche und die Windows-Anwendung. Die Windows-App (.exe) ist die einzige Ausgabe; eine Webversion wird nicht mehr angeboten. Die aktuelle installierbare Ausgabe liegt unter [GitHub Releases](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest).
 
 ## Voraussetzungen
 
@@ -20,7 +20,7 @@ npm run build
 npm run desktop
 ```
 
-Die Browser-Vorschau startet mit `npm run serve` unter http://127.0.0.1:4173. Sie dient der Entwicklung und ist keine automatisch veröffentlichte Webversion.
+`npm run serve` startet unter http://127.0.0.1:4173 eine Test-Vorschau im Browser. Sie dient intern ausschließlich den automatischen Bedienungsprüfungen und ist kein Produkt. Sie registriert keinen Service Worker und ist nicht installierbar.
 
 ## Prüfen
 
@@ -35,7 +35,7 @@ Die Browser-Vorschau startet mit `npm run serve` unter http://127.0.0.1:4173. Si
 | `npm run test:pdf-copy` | PDF-Text und Schriftstile prüfen. |
 | `npm run audit:ui` | Lesbarkeit in unterschiedlichen Fenstergrößen prüfen. |
 
-Die Bedienungsprüfungen benötigen die laufende Browser-Vorschau. Die zusätzlichen Varianten mit `:packaged` verwenden eine zuvor mit `npm run desktop:pack` erstellte Windows-Ausgabe. Sie arbeiten mit getrennten Testprofilen. Die echte Ablage der installierten App wird nicht verwendet.
+Die Bedienungsprüfungen benötigen die laufende Test-Vorschau. Die zusätzlichen Varianten mit `:packaged` verwenden eine zuvor mit `npm run desktop:pack` erstellte Windows-Ausgabe. Sie arbeiten mit getrennten Testprofilen. Die echte Ablage der installierten App wird nicht verwendet.
 
 ## Windows-Installer erstellen
 
@@ -47,11 +47,13 @@ Die Ausgabe entsteht vorübergehend unter `release/`. Nach Prüfung nur den aktu
 
 ## Screenshots erneuern
 
-Bei laufender Browser-Vorschau erstellt `npm run docs:screenshots` die drei aktuellen Bilder unter `docs/screenshots/`. Das Programm verwendet einen isolierten Browserkontext und ausschließlich fiktive Briefdaten. Die bestehenden Bilder werden ersetzt.
+Bei laufender Test-Vorschau erstellt `npm run docs:screenshots` die drei aktuellen Bilder unter `docs/screenshots/`. Das Programm verwendet einen isolierten Browserkontext und ausschließlich fiktive Briefdaten. Die bestehenden Bilder werden ersetzt.
 
-## Optionales Konto
+## Konto und Abgleich (vorübergehend ausgeblendet)
 
-[Einrichtung und lokale Prüfungen des Abgleichs](firebase-sync.md) beschreibt Firebase, Emulatoren und Zugriffsregeln. Die automatische Prüfung führt keine Anmeldung an echten Konten, keine Datenübertragung zu produktiven Konten und kein Hosting-Deployment durch.
+Das optionale Konto und der Abgleich sind vorübergehend ausgeblendet. Der Code bleibt im Repository; in `public/app.js` schaltet die Konstante `CLOUD_SYNC_ENABLED` beides wieder ein. Solange sie `false` ist, zeigt die App weder „Konto“ noch Abgleichstatus und startet keine Anmeldung und keinen Abgleich. [Einrichtung und Prüfungen des Abgleichs](firebase-sync.md) beschreibt Firebase, Emulatoren und Zugriffsregeln.
+
+Firebase Hosting ist nicht mehr eingerichtet. Zum einmaligen Aufräumen der früheren Webversion in den Browsern ihrer Nutzer liegt ein Abschalt-Worker unter [abschaltung-webversion](abschaltung-webversion/README.md).
 
 ## Dateistruktur
 

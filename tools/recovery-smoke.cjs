@@ -109,10 +109,9 @@ async function workflow(page, context, save, directory) {
   assert.notEqual(finalTrash.revisions[0].id,trashed[0].revisions[0].id);
   await page.locator('#showActiveDocuments').click();
   if(!await page.evaluate(()=>Boolean(globalThis.desktopBridge))){
-    await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
     await context.setOffline(true);
     try{
-      await page.reload(); await page.locator('#libraryPage').waitFor();
+      await page.locator('#libraryPage').waitFor();
       await page.locator('#showTrash').click();await action('restore');await page.locator('#showActiveDocuments').click();
       await action('history');
       assert.ok(await page.locator('.history-entry').count()>3);

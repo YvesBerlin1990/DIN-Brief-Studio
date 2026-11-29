@@ -2,7 +2,7 @@
 
 <h1 align="center">DIN-Brief Studio</h1>
 
-<p align="center">Private Briefe schreiben, ordentlich ablegen und als PDF ausgeben.<br />Für Windows. Lokal nutzbar. Mit freiwilligem Konto und Synchronisierung.</p>
+<p align="center">Private Briefe schreiben, ordentlich ablegen und als PDF ausgeben.<br />Für Windows. Lokal nutzbar, ohne Konto.</p>
 
 <p align="center">
   <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><img src="docs/badges/version.svg" alt="Version 0.10.2" /></a>
@@ -19,7 +19,7 @@
 
 DIN-Brief Studio hilft bei Schreiben an Vermieter, Versicherungen, Unternehmen, Ämter und Gerichte. Du beginnst mit einem leeren Brief, einer passenden Vorlage oder der Schreibhilfe. Die drei Schritte **Briefangaben**, **Schreiben** und **Fertigstellen** führen bis zur Ausgabe.
 
-Dieses Repository enthält die aktuelle **Windows-App** und ihre gemeinsame Oberfläche. Sie löst die frühere Webversion als Hauptanwendung ab. Eine lokale Browser-Vorschau bleibt für die Entwicklung verfügbar.
+Dieses Repository enthält die **Windows-App** (.exe) und ihre Oberfläche. Sie ist die einzige Ausgabe; die frühere Webversion wird nicht mehr angeboten. Eine lokale Browser-Vorschau gibt es nur noch intern für automatische Prüfungen.
 
 ## Was die App kann
 
@@ -34,7 +34,6 @@ Dieses Repository enthält die aktuelle **Windows-App** und ihre gemeinsame Ober
 | **Anlagen** | Anlagen auflisten sowie PDF- und Bilddateien an die PDF-Ausgabe anhängen. |
 | **A4-Ausgabe** | Form A und B, Fensteranschrift, Falt- und Lochmarken sowie eine mehrseitige Vorschau mit derselben Seitenberechnung wie die PDF. |
 | **Speichern und Ausgeben** | Automatisch lokal speichern, PDF, bearbeitbare Word-Datei, Briefdatei und vollständige Datensicherung erstellen. |
-| **Optionaler Abgleich** | Mit einem Konto ausgewählte Daten zwischen PCs synchronisieren und unterschiedliche Fassungen vergleichen. |
 
 ## Installieren
 
@@ -64,7 +63,7 @@ Die Gerichtsvorlagen sind für Begleit- und Mitteilungsschreiben in bestehenden 
 
 Briefe werden auf dem eigenen PC gespeichert. Für das Schreiben und lokale Speichern ist keine Anmeldung erforderlich. Eine vollständige Sicherungsdatei hilft beim Umzug auf einen anderen PC.
 
-Mit dem freiwilligen Konto wählst du aus, welche Daten online abgeglichen werden. Dafür verwendet die App Firebase. Der Abgleich ist nicht Ende-zu-Ende verschlüsselt. [Einrichtung und technische Beschreibung](docs/firebase-sync.md).
+Das optionale Konto mit Abgleich zwischen PCs ist vorübergehend ausgeblendet. Die App arbeitet ausschließlich mit der lokalen Ablage und baut dafür keine Verbindung zu Firebase auf. [Technischer Stand](docs/firebase-sync.md).
 
 ## Briefaufbau und Prüfungen
 
@@ -86,7 +85,7 @@ npm run build
 npm run desktop
 ```
 
-Für die Browser-Vorschau: `npm run serve`, anschließend `http://127.0.0.1:4173` öffnen. Mit `npm run desktop:dist` entsteht der Windows-Installer unter `release/`.
+Mit `npm run desktop:dist` entsteht der Windows-Installer unter `release/`. `npm run serve` startet unter http://127.0.0.1:4173 eine Test-Vorschau. Sie dient intern ausschließlich den automatischen Prüfungen und ist kein Produkt; eine Webversion wird nicht mehr angeboten.
 
 [Entwicklung und Prüfabläufe](docs/entwicklung.md) · [Funktionsstand](docs/funktionsvergleich.md) · [Mithelfen](CONTRIBUTING.md)
 

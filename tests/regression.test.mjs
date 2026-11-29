@@ -38,9 +38,8 @@ const source = {
   firebase: await readFile(resolve(projectRoot, "firebase.json"), "utf8"),
   html: await readFile(resolve(publicDir, "index.html"), "utf8"),
   pdf: await readFile(resolve(publicDir, "pdf-export.js"), "utf8"),
-  pwaBootstrap: await readFile(resolve(publicDir, "pwa-bootstrap.js"), "utf8"),
   server: await readFile(resolve(projectRoot, "server.mjs"), "utf8"),
-  serviceWorker: await readFile(resolve(publicDir, "service-worker.js"), "utf8"),
+  shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/service-worker.js"), "utf8"),
   ui2026: await readFile(resolve(publicDir, "ui-2026.css"), "utf8"),
 };
 const fontBytes = {
@@ -396,27 +395,30 @@ test("legacy example letter is cleared and cannot satisfy the live review", () =
   assert.match(source.app, /stripLegacyExampleContent\(isObjectRecord\(value\) \? value : \{\}\)/);
 });
 
-test("PWA caches a complete local app shell while leaving authentication online", () => {
-  for (const asset of [
-    "/index.html",
-    "/ui-2026.css",
-    "/pwa-bootstrap.js",
-    "/auth-ui.js",
-    "/auth-client.js",
-    "/account-storage.js",
-    "/letter-layout.js",
-    "/pdf-export.js",
-    "/docx-export.js",
-    "/vendor/pdf-lib-1.17.1.min.js",
-    "/vendor/fontkit-1.1.1.umd.min.js",
-  ]) {
-    assert.ok(source.serviceWorker.includes(`"${asset}"`), `${asset} fehlt im App-Cache.`);
+test("retired web version registers no service worker and ships only the shutdown worker", async () => {
+  for (const file of ["pwa-bootstrap.js", "service-worker.js", "manifest.webmanifest"]) {
+    await assert.rejects(readFile(resolve(publicDir, file)), `${file} darf nicht mehr ausgeliefert werden.`);
   }
-  assert.match(source.serviceWorker, /request\.mode === "navigate"/);
-  assert.match(source.serviceWorker, /networkFirstAsset\(request\)/);
-  assert.match(source.pwaBootstrap, /updateViaCache: "none"/);
-  assert.doesNotMatch(source.serviceWorker, /www\.gstatic\.com/);
+  for (const file of ["DIN-Brief-Studio-starten.bat", "DIN-Brief-Studio-starten.vbs", "DIN-Brief-Studio-beenden.vbs"]) {
+    await assert.rejects(readFile(resolve(projectRoot, file)), `${file} gehört zur früheren Browser-Version.`);
+  }
+  assert.doesNotMatch(source.html, /rel="manifest"|apple-touch-icon|pwa-bootstrap/);
+  assert.doesNotMatch(source.app, /serviceWorker\.register/);
+  assert.equal(JSON.parse(source.firebase).hosting, undefined);
+  assert.match(source.shutdownWorker, /skipWaiting\(\)/);
+  assert.match(source.shutdownWorker, /key\.startsWith\("din-brief-studio-"\)[\s\S]*caches\.delete\(key\)/);
+  assert.match(source.shutdownWorker, /registration\.unregister\(\)/);
+  assert.match(source.shutdownWorker, /client\.navigate\(client\.url\)/);
+  assert.doesNotMatch(source.shutdownWorker, /addEventListener\("fetch"/);
   assert.match(source.app, /Du kannst deine Briefe weiter bearbeiten und speichern/);
+});
+
+test("account and cloud sync stay hidden and inactive until explicitly re-enabled", () => {
+  assert.match(source.app, /const CLOUD_SYNC_ENABLED = false;/);
+  assert.match(source.app, /const cloudAuth = CLOUD_SYNC_ENABLED \? await createCloudAuth\(/);
+  assert.match(source.app, /if \(CLOUD_SYNC_ENABLED\) \{\s*syncManager = createSyncManager\(/);
+  assert.match(source.app, /enterWorkspace\(CLOUD_SYNC_ENABLED \? [^)]*: LOCAL_USER\)/);
+  assert.match(source.html, /<button class="icon-btn account-action"[^>]*data-open-dialog="accountDialog"[^>]*\bhidden>/);
 });
 
 test("login is locally bootstrapped, never submits natively and keeps useful error messages", () => {
@@ -466,16 +468,12 @@ test("2026 interface keeps one calm design language across login, registration, 
   assert.doesNotMatch(source.html, /<li><span aria-hidden="true">0[123]<\/span>/);
 });
 
-test("hosting security headers and CSP work without inline scripts", () => {
-  const config = JSON.parse(source.firebase);
-  const globalHeaders = Object.fromEntries(config.hosting.headers[0].headers.map(({ key, value }) => [key, value]));
-  assert.equal(globalHeaders["X-Content-Type-Options"], "nosniff");
-  assert.equal(globalHeaders["Referrer-Policy"], "strict-origin-when-cross-origin");
-  assert.equal(globalHeaders["Permissions-Policy"], "camera=(), microphone=(), geolocation=()");
-  assert.match(globalHeaders["Content-Security-Policy"], /script-src 'self' 'wasm-unsafe-eval';/);
-  assert.doesNotMatch(globalHeaders["Content-Security-Policy"], /'unsafe-eval'/);
-  assert.doesNotMatch(globalHeaders["Content-Security-Policy"], /www\.gstatic\.com/);
-  assert.match(globalHeaders["Content-Security-Policy"], /frame-ancestors 'none'/);
+test("security headers and CSP work without inline scripts", () => {
+  assert.match(source.server, /"X-Content-Type-Options": "nosniff"/);
+  assert.match(source.server, /"Referrer-Policy": "strict-origin-when-cross-origin"/);
+  assert.match(source.server, /script-src 'self' 'wasm-unsafe-eval';/);
+  assert.doesNotMatch(source.server, /'unsafe-eval'/);
+  assert.doesNotMatch(source.server, /www\.gstatic\.com/);
   assert.doesNotMatch(source.html, /<script(?![^>]*\bsrc=)[^>]*>/i);
   assert.doesNotMatch(source.html, /vendor\/pdf-lib-1\.17\.1\.min\.js/);
 });
@@ -489,7 +487,6 @@ test("startup defers export libraries and coalesces autosave and preview work", 
   assert.match(source.app, /function schedulePersist\(\)[\s\S]*AUTOSAVE_DELAY_MS/);
   assert.match(source.app, /function scheduleRender\(\)[\s\S]*requestAnimationFrame/);
   assert.match(source.app, /function updateOverflowWarning\(\)[\s\S]*paginatedPreview\?\.schedule\(\)/);
-  assert.match(source.pwaBootstrap, /requestIdleCallback\(registerServiceWorker, \{ timeout: 2500 \}\)/);
 });
 
 test("project import is size-limited and normalized before state changes", () => {

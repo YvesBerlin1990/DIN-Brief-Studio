@@ -2,6 +2,8 @@
 
 Stand: 8. November 2026, Windows-Vorschau 0.6.0.
 
+> **Vorübergehend ausgeblendet.** Konto und Abgleich sind derzeit in der App nicht sichtbar und laufen nicht. Der Code bleibt erhalten; `CLOUD_SYNC_ENABLED` in `public/app.js` schaltet beides wieder ein. Die npm-Befehle `test:sync`, `test:sync:packaged`, `test:accounts` und `audit:accounts` sind bis dahin entfernt; die Prüfprogramme liegen weiterhin unter `tools/` und lassen sich direkt mit `node` starten. Firestore- und Storage-Regeln sowie die Emulator-Konfiguration bleiben unverändert. Firebase Hosting ist nicht mehr eingerichtet.
+
 ## Vorhandene Einrichtung
 
 Das Projekt `din-brief-studio` verwendet Firebase Authentication für E-Mail und Passwort, Cloud Firestore Standard in `europe-west3` sowie den Firebase-Storage-Bucket `din-brief-studio.firebasestorage.app` in derselben Region. Das bestehende Abrechnungskonto wurde beibehalten. Es wurde kein Hosting-Update der Web-App veröffentlicht.
@@ -34,7 +36,7 @@ Für die ausschließlich lokale Testumgebung Java 21 und Node.js 24 verwenden. S
 npx --yes firebase-tools@15.35.0 emulators:start --only auth,firestore,storage --project demo-din-brief --config firebase.emulators.json
 ```
 
-In einem weiteren Terminal die Testvorschau starten:
+Nach dem Wiedereinschalten von `CLOUD_SYNC_ENABLED` in einem weiteren Terminal die interne Test-Vorschau starten:
 
 ```powershell
 $env:PORT='4178'
@@ -47,10 +49,10 @@ Danach ausführen:
 ```powershell
 npm test
 npm run test:sync:rules
-npm run test:sync
-npm run test:accounts
-npm run audit:accounts
-npm run test:sync:packaged
+node tools/sync-smoke.cjs
+node tools/account-management.cjs
+node tools/account-readability.cjs
+node tools/sync-smoke.cjs --packaged
 ```
 
 Die gepackte Prüfung setzt einen vorherigen `npm run desktop:dist` voraus. Windows-Prüfungen verwenden ausschließlich eigene Testprofile, einschließlich geschützter Anmeldung, Neustart und Kontentrennung. Ergänzend wurde der echte Dienst mit zwei Windows-Testprofilen und künstlichen Daten geprüft; die temporären Auth-Konten und Online-Testdateien wurden anschließend entfernt. Prüfungen versenden keine Nachrichten an reale Benutzer.
