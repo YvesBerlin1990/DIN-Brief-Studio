@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f0f2f7" />
+    <meta name="theme-color" content="#f4f2ed" />
     <title>DIN-Brief Studio</title>
     <link rel="icon" href="favicon.svg?v=2026-11-09-15" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css?v=2026-11-09-15" />
@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="writing-workspace.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="templates-page.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="pagination.css?v=2026-11-09-15" />
+    <link rel="stylesheet" href="design-ink.css?v=2026-11-09-15" />
     <script defer src="auth-ui.js?v=2026-11-09-15"></script>
     <script type="module" src="app.js?v=2026-11-09-15"></script>
   </head>
@@ -89,7 +90,7 @@
     <main class="workspace" data-active-step="addresses">
       <header class="studio-topbar">
         <div class="brand-mark app-brand" aria-label="DIN-Brief Studio">
-          <span class="studio-symbol" data-icon="file-text" aria-hidden="true"></span><span class="studio-wordmark"><strong>DIN-Brief</strong><span>STUDIO</span></span>
+          <svg class="studio-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#1f3a6b"/><path d="M10.5 6.5h8.5l5 5v14h-13.5z" fill="#fffdf9"/><path d="M19 6.5v5h5z" fill="#c9d4e8"/><path d="M5.5 13.5h3.5" stroke="#d9984a" stroke-width="2" stroke-linecap="round"/><path d="M13.5 16h7.5M13.5 19.2h7.5M13.5 22.4h4.5" stroke="#1f3a6b" stroke-width="1.5" stroke-linecap="round" opacity=".5"/></svg><span class="studio-wordmark"><strong>DIN-Brief</strong><span>Studio</span></span>
         </div>
 
         <nav class="primary-navigation" aria-label="Hauptnavigation">
@@ -101,8 +102,16 @@
           <span id="connectionStatus" class="connection-status" role="status" hidden>Offline</span>
           <span id="status" class="status-pill" role="status">Automatisch gespeichert</span>
 
-          <button class="icon-btn header-file-action" type="button" data-open-dialog="fileDialog" data-icon="folder">Dateien</button>
-          <button id="newDocument" class="action-btn header-new-document" type="button" data-icon="plus">Neuer Brief</button>
+          <button class="icon-btn header-file-action" type="button" data-open-dialog="fileDialog" data-icon="folder" aria-label="Dateien" title="Dateien speichern und öffnen">Dateien</button>
+          <div class="new-document-split">
+            <button id="newDocument" class="action-btn header-new-document" type="button" data-icon="plus" title="Leeren Brief beginnen">Neuer Brief</button>
+            <button id="newDocumentMore" class="action-btn new-document-more" type="button" popovertarget="newDocumentMenu" aria-haspopup="menu" aria-label="Weitere Möglichkeiten für einen neuen Brief" title="Aus Vorlage oder mit Schreibhilfe beginnen"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div id="newDocumentMenu" class="new-document-menu" popover role="menu" aria-label="Neuer Brief">
+              <button id="newBlankDocument" type="button" role="menuitem"><strong>Leerer Brief</strong><span>Mit einem leeren DIN-Brief beginnen</span></button>
+              <button id="newFromTemplateMenu" type="button" role="menuitem"><strong>Aus Vorlage</strong><span>Fertigen Entwurf für dein Anliegen wählen</span></button>
+              <button id="startAssistant" type="button" role="menuitem"><strong>Mit Schreibhilfe</strong><span>Schritt für Schritt zum passenden Brief</span></button>
+            </div>
+          </div>
           <button class="icon-btn account-action" type="button" data-open-dialog="accountDialog" data-icon="save" aria-label="Konto und Synchronisierung öffnen" hidden>Konto</button>
         </div>
       </header>
@@ -110,7 +119,7 @@
 
       <section id="libraryPage" class="library-page" aria-labelledby="libraryTitle">
         <div class="library-page-inner">
-          <header class="library-page-heading"><div><h1 id="libraryTitle" tabindex="-1">Meine Briefe</h1><p>Deine Schreiben an einem Ort.</p></div><div class="library-page-shortcuts"><button id="startAssistant" class="ghost-btn" type="button">Mit Schreibhilfe beginnen</button></div></header>
+          <header class="library-page-heading"><div><h1 id="libraryTitle" tabindex="-1">Meine Briefe</h1><p>Deine Schreiben an einem Ort.</p></div></header>
           <div class="library-layout" id="libraryLayout"><div class="library-collection"><div class="library-page-tools">
             <nav class="library-views" aria-label="Briefablage auswählen"><button id="showActiveDocuments" type="button" aria-pressed="true">Alle Briefe</button><button id="showDraftDocuments" type="button" aria-pressed="false">Entwürfe</button><button id="showReminders" type="button" aria-pressed="false">Erinnerungen</button><button id="showTrash" type="button" aria-pressed="false">Papierkorb</button></nav>
             <label class="library-search"><span class="sr-only">Briefe durchsuchen</span><input id="librarySearch" type="search" placeholder="Briefe durchsuchen …" /></label>
@@ -147,29 +156,32 @@
 
       <section class="document-toolbar" hidden aria-label="Aktueller Brief">
         <div class="document-heading">
-          <label class="document-name-label" for="documentTitle">Briefname · nur in deiner Übersicht</label>
-          <input id="documentTitle" type="text" maxlength="120" value="Unbenannter Brief" placeholder="Zum Beispiel: Kündigung Handyvertrag" aria-describedby="documentTitleHint" />
-          <p id="documentTitleHint" class="document-name-hint">Der Betreff auf dem Brief wird unter „Schreiben“ eingegeben.</p>
-          <p id="activeFilingSummary" class="filing-summary" hidden></p><button id="openDueReminders" type="button" class="ghost-btn reminder-notice" hidden></button>
-          <div id="recoveryNotice" class="recovery-notice" role="status" hidden><span id="recoveryNoticeText"></span><button id="undoMajorChange" type="button" class="ghost-btn">Änderung zurücknehmen</button><button id="dismissRecoveryNotice" type="button" class="ghost-btn" aria-label="Hinweis schließen">Schließen</button></div>
+          <label class="sr-only" for="documentTitle">Briefname – nur in deiner Übersicht</label>
+          <input id="documentTitle" type="text" maxlength="120" value="Unbenannter Brief" placeholder="Briefname, z. B. Kündigung Handyvertrag" title="Briefname – nur in deiner Übersicht. Den Betreff auf dem Brief gibst du unter „Schreiben“ ein." />
         </div>
-        <div class="document-tools"><button id="openDocumentFiling" class="icon-btn" type="button">Ablage</button><button id="toolbarPdf" class="action-btn" type="button" data-icon="download">PDF speichern</button><button id="toggleInspector" class="icon-btn" type="button" data-icon="settings" aria-pressed="true" aria-label="Seitenleiste ausblenden">Seitenleiste ausblenden</button></div>
-        <div class="document-workflow-row">
         <nav class="workflow-nav" aria-label="Geöffneten Brief bearbeiten">
           <button class="workflow-step active" type="button" data-step="addresses" aria-controls="stepAddresses" aria-pressed="true">
             <span class="tool-dot" aria-hidden="true">1</span>
             <span class="tool-label">Briefangaben</span>
           </button>
+          <span class="workflow-connector" aria-hidden="true"></span>
           <button class="workflow-step" type="button" data-step="letter" aria-controls="stepLetter" aria-pressed="false">
             <span class="tool-dot" aria-hidden="true">2</span>
             <span class="tool-label">Schreiben</span>
           </button>
+          <span class="workflow-connector" aria-hidden="true"></span>
           <button class="workflow-step" type="button" data-step="export" aria-controls="stepExport" aria-pressed="false">
             <span class="tool-dot" aria-hidden="true">3</span>
             <span class="tool-label">Fertigstellen</span>
           </button>
         </nav>
-          <div id="writingStepNavigation" class="writing-step-navigation" hidden><div class="creation-step-actions"><button type="button" class="ghost-btn" data-go-step="addresses" aria-label="Zurück zu den Briefangaben" title="Zurück zu den Briefangaben">Zurück</button><button id="continueToFinish" type="button" class="action-btn" data-go-step="export">Weiter zum Fertigstellen</button></div></div>
+        <div class="document-tools">
+          <div id="writingStepNavigation" class="writing-step-navigation" hidden><div class="creation-step-actions"><button type="button" class="ghost-btn" data-go-step="addresses" aria-label="Zurück zu den Briefangaben" title="Zurück zu den Briefangaben">Zurück</button><button id="continueToFinish" type="button" class="action-btn" data-go-step="export" aria-label="Weiter zum Fertigstellen" title="Weiter zum Fertigstellen">Weiter</button></div></div>
+          <button id="openDocumentFiling" class="icon-btn" type="button" title="Gruppe, Stand und Erinnerung festlegen">Ablage</button><button id="toggleInspector" class="icon-btn" type="button" data-icon="settings" aria-pressed="true" aria-label="Seitenleiste ausblenden"><span class="toggle-inspector-label">Seitenleiste ausblenden</span></button>
+        </div>
+        <div class="document-notices">
+          <p id="activeFilingSummary" class="filing-summary" hidden></p><button id="openDueReminders" type="button" class="ghost-btn reminder-notice" hidden></button>
+          <div id="recoveryNotice" class="recovery-notice" role="status" hidden><span id="recoveryNoticeText"></span><button id="undoMajorChange" type="button" class="ghost-btn">Änderung zurücknehmen</button><button id="dismissRecoveryNotice" type="button" class="ghost-btn" aria-label="Hinweis schließen">Schließen</button></div>
         </div>
       </section>
 
@@ -332,19 +344,17 @@
           </section>
 
           <section id="stepExport" class="workflow-panel" data-workflow-panel="export" hidden>
-            <div class="step-head">
-              <p class="eyebrow">Fertigstellen</p>
-              <h1>Brief speichern und drucken</h1>
-              <p class="step-intro">Prüfe die Angaben und speichere oder drucke den fertigen Brief.</p>
+            <div class="step-head finish-step-head">
+              <h1 class="sr-only">Fertigstellen</h1>
             </div>
 
-            <div class="review-panel" aria-live="polite">
+            <div class="review-panel finish-status" aria-live="polite">
               <div class="review-panel-head">
+                <span class="finish-status-mark" aria-hidden="true"></span>
                 <div>
-                  <h2>Brief prüfen</h2>
+                  <h2 id="reviewScore" class="review-score warn" tabindex="-1">Brief wird geprüft</h2>
                   <p id="reviewSummary">Briefprüfung wird aktualisiert</p>
                 </div>
-                <strong id="reviewScore" class="review-score warn" tabindex="-1">Brief wird geprüft</strong>
               </div>
               <div id="knownTemplateFields" hidden><button id="fillKnownFields" type="button" class="ghost-btn">Vorhandene Nummern einsetzen</button></div><ul id="reviewIssues" class="review-issues" aria-label="Noch zu prüfen"></ul>
               <details id="reviewDetails" class="review-details">
@@ -354,10 +364,7 @@
             </div>
 
             <div class="export-actions finish-card">
-              <div class="finish-section-head">
-                <span class="finish-section-kicker">Ausgabe</span>
-                <h2>Speichern oder drucken</h2>
-              </div>
+              <h2 class="sr-only">Speichern oder drucken</h2>
               <div class="export-primary">
                 <label id="includeAttachmentFilesField" class="extras-check" hidden><input id="includeAttachmentFiles" type="checkbox" checked />Anlagendateien in PDF und Druck aufnehmen</label>
                 <p id="documentFilesExportHint" class="form-help" hidden></p>

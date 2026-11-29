@@ -1,0 +1,314 @@
+/*
+ * DIN-Brief Studio – Gestaltungsebene „Tintenblau“ (2026)
+ * Flach, warm und ruhig: Tintenblau als Hauptfarbe, ein sparsamer Ocker-Akzent,
+ * warmes Papierweiß und weiche Ränder. Diese Datei wird zuletzt geladen und
+ * verändert nur die Bedienoberfläche; Briefgeometrie, PDF und Druck bleiben unberührt.
+ */
+
+:root {
+  --ink: #1d2433;
+  --text: #343b4a;
+  --muted: #5b6270;
+  --quiet: #5b6270;
+  --line: #e4e0d8;
+  --line-strong: #d3cdc2;
+  --page: #f4f2ed;
+  --canvas: #e9e6df;
+  --paper: #fffdf9;
+  --surface: #faf9f6;
+  --surface-strong: #ffffff;
+  --accent: #1f3a6b;
+  --accent-dark: #182f58;
+  --accent-soft: #eef2f9;
+  --accent-tint: #e3e9f4;
+  --accent-border: #b7c4dc;
+  --warm: #c8893a;
+  --warm-dark: #85561a;
+  --warm-soft: #faf1e4;
+  --warm-border: #e8cfa8;
+  --seal: #85561a;
+  --seal-dark: #6c4512;
+  --seal-soft: #faf1e4;
+  --success: #2c6a4c;
+  --success-soft: #edf5f0;
+  --success-border: #b9d6c5;
+  --warn: #85561a;
+  --warn-soft: #fbf4e8;
+  --warn-border: #e8cfa8;
+  --danger: #a23b3b;
+  --danger-soft: #fcf1ef;
+  --danger-border: #ebc3bd;
+  --focus: rgba(31, 58, 107, 0.22);
+  --shadow-soft: 0 1px 2px rgba(45, 38, 25, 0.05), 0 6px 20px rgba(45, 38, 25, 0.06);
+  --shadow-button: none;
+  --shadow-paper: 0 1px 2px rgba(45, 38, 25, 0.08), 0 10px 30px rgba(45, 38, 25, 0.10);
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+@media screen {
+  html, body, body .workspace { background: var(--page); }
+  ::selection { color: #fff; background: var(--accent); }
+
+  /* Schaltflächen: flach, Tintenblau für die Hauptaktion */
+  body .action-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+  body .action-btn:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+  body :is(.icon-btn, .ghost-btn, .wide-btn, .file-load-btn) { background: var(--surface-strong); border-color: var(--line-strong); color: var(--ink); }
+  body :is(.icon-btn, .ghost-btn, .wide-btn, .file-load-btn):hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-dark); }
+  body :where(button, summary, select, a, input, textarea, [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Kopfzeile ---------- */
+  body .studio-topbar { background: var(--surface-strong); border-bottom: 1px solid var(--line); box-shadow: none; min-height: 58px; padding-block: 8px; }
+  body .studio-topbar .app-brand { gap: 11px; }
+  body .studio-logo { display: block; width: 34px; height: 34px; flex: none; }
+  body .studio-topbar .studio-wordmark { display: grid; gap: 0; line-height: 1; }
+  body .studio-topbar .studio-wordmark strong { font-family: var(--font-display) !important; font-size: 21px !important; font-weight: 600; letter-spacing: -.2px; color: var(--accent); line-height: 1.1; }
+  body .studio-topbar .studio-wordmark > span { font-size: 14px !important; font-weight: 500; letter-spacing: .3px; color: var(--muted); line-height: 1.25; }
+  body .primary-navigation-item { color: var(--muted); }
+  body .primary-navigation-item[aria-current="page"] { color: var(--accent); border-bottom-color: var(--warm); font-weight: 600; }
+  body .primary-navigation-item:hover { color: var(--accent); }
+  body .studio-topbar .header-file-action, body .studio-topbar .account-action { color: var(--text); background: transparent; border-color: transparent; }
+  body .studio-topbar .header-file-action { flex: none; width: auto !important; min-width: max-content; }
+  body .studio-topbar .header-file-action:hover { background: var(--accent-soft); color: var(--accent-dark); }
+
+  /* Speicherhinweis: immer einzeilig, ganzer Text im Tooltip */
+  body .studio-topbar #status, body .workspace[data-app-view] .studio-topbar #status { display: block !important; -webkit-line-clamp: unset; max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; color: var(--muted); }
+  body .studio-topbar #status::before { top: .55em; background: var(--success); }
+  body .studio-topbar #status[data-save-state="pending"]::before { background: var(--warm); }
+
+  /* Neuer Brief: Hauptklick + kleines Auswahlmenü */
+  body .new-document-split { position: relative; display: inline-flex; align-items: stretch; anchor-name: --new-document; flex: none; }
+  body .studio-topbar .new-document-split .header-new-document,
+  body .workspace[data-app-view="editor"] .studio-topbar .new-document-split .header-new-document { background: var(--accent); border: 1px solid var(--accent); color: #fff; border-radius: 6px 0 0 6px; padding-inline: 14px 12px; }
+  body .studio-topbar .new-document-split .header-new-document:hover,
+  body .workspace[data-app-view="editor"] .studio-topbar .new-document-split .header-new-document:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+  body .studio-topbar .new-document-more { display: grid; place-items: center; min-width: 38px; width: 38px; min-height: 42px; padding: 0; border-radius: 0 6px 6px 0; border: 1px solid var(--accent); border-left: 1px solid rgba(255, 255, 255, .28); background: var(--accent); color: #fff; }
+  body .studio-topbar .new-document-more:hover, body .studio-topbar .new-document-more[aria-expanded="true"] { background: var(--accent-dark); border-color: var(--accent-dark); border-left-color: rgba(255, 255, 255, .28); color: #fff; }
+  body .studio-topbar .new-document-more::before { display: none; }
+  body .studio-topbar .new-document-more svg { width: 16px; height: 16px; }
+  body .new-document-menu { position: fixed; position-anchor: --new-document; inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-inline; margin: 6px 0 0; width: min(330px, calc(100vw - 24px)); padding: 6px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-strong); color: var(--ink); box-shadow: 0 2px 4px rgba(45, 38, 25, .06), 0 14px 36px rgba(45, 38, 25, .14); font-family: "Segoe UI", "Source Sans 3", sans-serif; }
+  body .new-document-menu:popover-open { display: grid; gap: 2px; }
+  body .new-document-menu button { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 9px 12px 9px 14px; text-align: left; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; white-space: normal; box-shadow: none; }
+  body .new-document-menu button::before { display: none; }
+  body .new-document-menu button:hover, body .new-document-menu button:focus-visible { background: var(--accent-soft); }
+  body .new-document-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  body .new-document-menu strong { font-size: 16px; font-weight: 600; color: var(--accent); line-height: 1.4; }
+  body .new-document-menu span { font-size: 14px; color: var(--muted); line-height: 1.45; }
+
+  /* ---------- Eine schlanke Leiste für den geöffneten Brief ---------- */
+  body .document-toolbar { display: grid; grid-template-columns: minmax(150px, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 8px 24px; min-height: 52px; padding: 6px clamp(16px, 2vw, 28px); background: var(--surface); border-bottom: 1px solid var(--line); }
+  body .document-toolbar .document-heading { grid-column: 1; grid-row: 1; min-width: 0; }
+  body .document-toolbar #documentTitle { margin: 0; min-height: 40px; padding: 6px 10px; margin-left: -10px; width: calc(100% + 10px); max-width: 520px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-family: var(--font-display) !important; font-size: 20px !important; font-weight: 600; letter-spacing: -.1px; color: var(--ink); line-height: 1.35; }
+  body .document-toolbar #documentTitle:hover { background: var(--surface-strong); border-color: var(--line); }
+  body .document-toolbar #documentTitle:focus { background: var(--surface-strong); border-color: var(--accent-border); }
+  body .document-toolbar #documentTitle::placeholder { color: var(--muted) !important; font-family: "Segoe UI", "Source Sans 3", sans-serif; font-size: 16px; }
+  body .document-toolbar .document-tools { grid-column: 3; grid-row: 1; justify-self: end; display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+  body .document-toolbar .document-tools > button { min-height: 40px; padding: 7px 12px; white-space: nowrap; }
+  body .document-toolbar #openDocumentFiling, body .document-toolbar #toggleInspector { background: transparent; border-color: transparent; color: var(--text); }
+  body .document-toolbar #openDocumentFiling:hover, body .document-toolbar #toggleInspector:hover { background: var(--accent-soft); color: var(--accent-dark); }
+  body.inspector-hidden .document-toolbar #toggleInspector { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-tint); }
+  body .document-toolbar #toggleInspector { display: inline-flex; align-items: center; gap: 8px; }
+  body .document-toolbar #toggleInspector::before { margin: 0; }
+  body .writing-step-navigation { margin-right: 6px; padding-right: 12px; border-right: 1px solid var(--line); }
+  body .writing-step-navigation .creation-step-actions { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+  body .writing-step-navigation .creation-step-actions button { flex: none; min-height: 40px; padding: 7px 14px; }
+  body .writing-step-navigation .creation-step-actions .action-btn { padding-inline: 18px; }
+  body .document-notices { grid-column: 1 / -1; grid-row: 2; contain: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; padding-bottom: 4px; }
+  body .document-notices:not(:has(> :not([hidden]))) { display: none; }
+  body .document-notices :is(.filing-summary, .reminder-notice, .recovery-notice) { margin: 0; }
+  body .document-notices .recovery-notice { padding-top: 0; border-top: 0; }
+
+  /* Schritte als Fortschrittsanzeige */
+  body .document-toolbar .workflow-nav { grid-column: 2; grid-row: 1; justify-self: center; display: flex; align-items: center; gap: 0; margin: 0; padding: 0; border: 0; background: transparent; width: auto; }
+  body .document-toolbar .workflow-step { display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  body .document-toolbar .workflow-step:hover { background: var(--accent-soft); color: var(--accent-dark); }
+  body .document-toolbar .workflow-step .tool-dot { position: relative; display: grid; place-items: center; flex: none; width: 26px !important; height: 26px !important; padding: 0; border: 1.5px solid var(--line-strong); border-radius: 50%; background: var(--surface-strong); color: var(--muted); font-size: 14px !important; font-weight: 600; line-height: 1; box-shadow: none; }
+  body .document-toolbar .workflow-step.is-complete .tool-dot { border-color: var(--accent); background: var(--accent-soft); color: transparent; }
+  body .document-toolbar .workflow-step.is-complete .tool-dot::after { content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 7px; border: solid var(--accent); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+  body .document-toolbar .workflow-step.active { color: var(--accent); font-weight: 600; box-shadow: none; background: transparent; }
+  body .document-toolbar .workflow-step.active .tool-dot { border-color: var(--accent); background: var(--accent); color: #fff; box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--warm); }
+  body .document-toolbar .workflow-step.active.is-complete .tool-dot { color: #fff; }
+  body .document-toolbar .workflow-step.active.is-complete .tool-dot::after { display: none; }
+  body .workflow-connector { display: block; flex: 0 1 36px; width: 36px; min-width: 12px; height: 2px; border-radius: 2px; background: var(--line-strong); }
+  body .workflow-step.is-complete + .workflow-connector { background: var(--accent-border); }
+
+  /* ---------- Arbeitsfläche mit Brief ---------- */
+  body .preview-area { background: var(--canvas); }
+  body .preview-tools { background: var(--surface); border-bottom: 1px solid var(--line); padding: 8px 18px 8px; margin-bottom: 22px; }
+  body .preview-tools::before { background: var(--surface); }
+  body .workspace[data-active-step="letter"] .preview-tools { background: var(--surface); padding: 3px 18px 6px; margin-bottom: 16px; }
+  body .workspace[data-active-step="letter"] .preview-bar { min-height: 40px; }
+  body .preview-title strong { color: var(--ink); }
+  body .preview-zoom-controls { border-color: var(--line-strong); }
+  body .writing-tools { border-top-color: var(--line); margin-top: 3px; padding-top: 6px; }
+  body .writing-tools .text-command-row button, body .writing-tools .text-font-controls select { border-color: var(--line-strong); background: var(--surface-strong); }
+  body .letter-page { background: var(--paper); box-shadow: var(--shadow-paper); }
+  body .paginated-letter .page-frame { background: var(--paper); border: 0; box-shadow: 0 0 0 1px rgba(60, 50, 30, .07), 0 1px 2px rgba(45, 38, 25, .08), 0 12px 32px rgba(45, 38, 25, .12); }
+  body .letter-page .address-window::before { border-color: rgba(31, 58, 107, .2); background: rgba(31, 58, 107, .025); }
+  body .stage-resizer { background: var(--surface); border-inline-color: var(--line); }
+  body .stage-resizer::after { background: var(--line-strong); }
+
+  /* Seitenleiste */
+  body .step-inspector .workflow-panel { padding-top: 0; }
+  body .step-inspector { background: var(--surface-strong); border-left-color: var(--line); padding: 26px 28px 64px; scrollbar-color: var(--line-strong) transparent; }
+  body .step-inspector .address-editor-actions { margin-inline: -28px; padding-inline: 28px; background: var(--surface-strong); border-top-color: var(--line); }
+  body .step-inspector .step-head h1 { font-family: var(--font-display) !important; font-size: 26px !important; font-weight: 600; letter-spacing: -.2px; color: var(--ink); }
+  body .address-role-tabs [aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  body :is(#letterForm, .studio-dialog, .templates-page, .library-page) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) { border-color: var(--line-strong); background-color: #fff; }
+  body :is(#letterForm, .studio-dialog, .templates-page, .library-page) :is(input, textarea, select):focus { border-color: var(--accent); }
+  body .layout-choice.selected { background: var(--accent-soft); border-color: var(--accent-border); }
+  body .layout-choice-mark { background: var(--accent-soft); color: var(--accent); }
+  body .layout-choice.selected .layout-choice-mark { background: var(--accent); color: #fff; }
+
+  /* ---------- Fertigstellen ---------- */
+  body #stepExport { gap: 16px; }
+  body #stepExport .export-actions + .finish-print-options { margin-top: -16px; }
+  body #stepExport .finish-step-head { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; }
+  body #stepExport .finish-status { padding: 18px 18px 6px; border: 1px solid var(--warm-border); border-radius: 12px; background: var(--warm-soft); }
+  body #stepExport .finish-status[data-state="good"] { border-color: var(--success-border); background: var(--success-soft); padding-bottom: 8px; }
+  body #stepExport .finish-status[data-state="bad"] { border-color: var(--warm-border); background: var(--warm-soft); }
+  body #stepExport .finish-status .review-panel-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; flex-wrap: nowrap; }
+  body .finish-status-mark { position: relative; display: block; width: 34px; height: 34px; margin-top: 2px; border-radius: 50%; background: var(--warm); }
+  body .finish-status-mark::after { content: "!"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 700 19px/1 "Segoe UI", "Source Sans 3", sans-serif; }
+  body .finish-status[data-state="good"] .finish-status-mark { background: var(--success); }
+  body .finish-status[data-state="good"] .finish-status-mark::after { content: ""; inset: 0; margin: auto; width: 14px; height: 8px; border: solid #fff; border-width: 0 0 2.5px 2.5px; transform: translateY(-2px) rotate(-45deg); }
+  body #stepExport #reviewScore { display: block; margin: 0; padding: 0; border: 0; background: transparent; font-family: var(--font-display) !important; font-size: 22px !important; font-weight: 600; line-height: 1.3; letter-spacing: -.1px; color: var(--warm-dark); white-space: normal; }
+  body #stepExport #reviewScore.good { color: var(--success); }
+  body #stepExport #reviewScore:focus-visible { outline-offset: 4px; }
+  body #stepExport #reviewSummary { margin: 4px 0 0; color: var(--text); font-size: 16px; font-weight: 400; line-height: 1.5; }
+  body #stepExport .finish-status .review-issues { margin: 12px 0 4px; border-top: 1px solid var(--warm-border); }
+  body #stepExport .finish-status .review-issue { border-bottom-color: var(--warm-border); padding: 9px 0; }
+  body #stepExport .finish-status .review-issue:last-child { border-bottom: 0; }
+  body #stepExport .finish-status .review-issue.bad > span { color: var(--ink); }
+  body #stepExport .finish-status .review-issue.bad > span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 9px 1px 0; border-radius: 50%; background: var(--danger); }
+  body #stepExport .finish-status .review-issue.warn > span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 9px 1px 0; border-radius: 50%; background: var(--warm); }
+  body #stepExport .finish-status .review-issue button { background: var(--surface-strong); border: 1px solid var(--line-strong); color: var(--accent); }
+  body #stepExport .finish-status .review-details { margin-top: 4px; border-top: 1px solid rgba(0, 0, 0, .06); }
+  body #stepExport .finish-status .review-details summary { padding: 10px 0; color: var(--accent); }
+  body #stepExport #knownTemplateFields { margin-top: 12px; }
+
+  body #stepExport .export-actions { padding: 0; border: 0; display: grid; gap: 0; }
+  body #stepExport .export-primary { display: grid; gap: 10px; margin: 0 0 14px; }
+  body #stepExport #savePdf { width: 100%; min-height: 54px; justify-content: center; border-radius: 8px; font-size: 17px !important; font-weight: 600; box-shadow: none; }
+  body #stepExport .export-secondary { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-strong); overflow: hidden; }
+  body #stepExport .export-secondary > :is(button, .icon-btn) { justify-content: flex-start; width: 100%; min-height: 50px; padding: 10px 16px; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-weight: 500; }
+  body #stepExport .export-secondary > .icon-btn + .icon-btn { border-top: 1px solid var(--line); }
+  body #stepExport .export-secondary > .icon-btn:hover { background: var(--accent-soft); color: var(--accent-dark); }
+  body #stepExport .export-secondary > button:focus-visible { outline-offset: -3px; }
+  body #stepExport .export-secondary > button::before { color: var(--accent); }
+  body #stepExport :is(.finish-share-options, .finish-shipping-options, .finish-print-options) { margin: 0; padding: 0; border: 0; border-top: 1px solid var(--line); }
+  body #stepExport .export-actions > :is(.finish-share-options, .finish-shipping-options) { margin-top: 18px; }
+  body #stepExport :is(.finish-share-options, .finish-shipping-options, .finish-print-options) > summary { border: 0; border-radius: 0; background: transparent; box-shadow: none; display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0; padding: 4px 2px; list-style: none; color: var(--ink); font-weight: 500; cursor: pointer; }
+  body #stepExport :is(.finish-share-options, .finish-shipping-options, .finish-print-options) > summary::-webkit-details-marker { display: none; }
+  body #stepExport :is(.finish-share-options, .finish-shipping-options, .finish-print-options) > summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 3px auto; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  body #stepExport :is(.finish-share-options, .finish-shipping-options, .finish-print-options)[open] > summary::after { transform: translateY(3px) rotate(225deg); }
+  body #stepExport :is(.finish-share-options, .finish-shipping-options, .finish-print-options)[open] { padding-bottom: 16px; }
+  body #stepExport .finish-print-options + * , body #stepExport > .creation-step-actions { margin-top: 0; }
+  body #stepExport .finish-section-kicker { color: var(--warm-dark); }
+
+  /* ---------- Meine Briefe ---------- */
+  body .library-page { background: var(--page); }
+  body .library-page-inner { padding-top: clamp(32px, 3.2vw, 56px); }
+  body .library-page-heading { margin-bottom: 28px; }
+  body .library-page-heading h1, body .templates-heading h1 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.3px; color: var(--ink); }
+  body .library-page-heading h1 { font-size: clamp(32px, 2.4vw, 40px); }
+  body .library-collection { background: var(--surface-strong); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-soft); padding: 26px 28px; }
+  body .library-page .library-views button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+  body .library-page .library-views button:hover:not([aria-pressed="true"]) { background: var(--surface); color: var(--ink); }
+  body .library-search input { border-color: var(--line-strong); }
+  body .library-empty h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.2px; }
+  body .library-empty::before { content: ""; display: block; width: 64px; height: 78px; margin: 0 auto 22px; border-radius: 4px; background: linear-gradient(var(--line-strong), var(--line-strong)) 14px 30px / 36px 2px no-repeat, linear-gradient(var(--line-strong), var(--line-strong)) 14px 40px / 36px 2px no-repeat, linear-gradient(var(--line-strong), var(--line-strong)) 14px 50px / 22px 2px no-repeat, var(--paper); box-shadow: 0 0 0 1px var(--line), 0 8px 22px rgba(45, 38, 25, .08); }
+  body .library-empty { position: relative; }
+  body .library-empty::after { content: ""; position: absolute; top: calc(clamp(44px, 5vw, 80px) + 26px); left: calc(50% - 44px); width: 9px; height: 2px; border-radius: 2px; background: var(--warm); }
+  body #libraryPage .document-row.is-current { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+  body #libraryPage .document-row:has(.document-open:is(:hover, :focus-visible)) { background: var(--surface); }
+  body #libraryPage .document-open strong { color: var(--ink); }
+  body #libraryPage .document-row-actions summary { border-color: var(--line); background: var(--surface-strong); }
+  body #libraryPage .document-action-menu { border-color: var(--line-strong); border-radius: 10px; box-shadow: 0 14px 36px rgba(45, 38, 25, .14); }
+  body .library-continuation { background: var(--surface-strong); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 12px; box-shadow: var(--shadow-soft); }
+  body .library-continuation h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.1px; }
+  body .library-preview-letter { margin-top: 22px; padding: 22px; border: 0; border-radius: 4px; background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 6px 18px rgba(45, 38, 25, .07); }
+  body .library-page-footer { border-top-color: var(--line); }
+
+  /* ---------- Vorlagen ---------- */
+  body .templates-page { background: var(--page); }
+  body .templates-heading h1 { font-size: 32px; }
+  body .templates-tabs { border-bottom-color: var(--line); }
+  body .templates-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--warm); }
+  body .template-list button[aria-pressed="true"] { background: var(--accent-soft); border-left-color: var(--accent); color: var(--accent); }
+  body .template-list button:hover:not([aria-pressed="true"]) { background: var(--surface-strong); }
+  body .template-detail { border-left-color: var(--line); }
+  body .template-detail h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.1px; }
+  body .letter-template-preview, body .head-template-preview { background: var(--paper); border: 0; border-radius: 3px; box-shadow: 0 0 0 1px rgba(60, 50, 30, .07), 0 10px 28px rgba(45, 38, 25, .09); padding: 32px 36px; }
+
+  /* ---------- Dialoge ---------- */
+  body .studio-dialog { border-color: var(--line); border-radius: 14px; box-shadow: 0 24px 70px rgba(45, 38, 25, .22); }
+  body :is(.dialog-head, .assistant-head, .dialog-foot, .assistant-foot) { background: var(--surface); border-color: var(--line); }
+  body .studio-dialog :is(.dialog-head, .assistant-head) h2 { font-family: var(--font-display) !important; font-weight: 600; letter-spacing: -.1px; }
+  body .start-option-primary { background: var(--accent-soft); border-color: var(--accent-border); }
+  body .start-option-mark { background: var(--accent-soft); color: var(--accent); }
+  body .assistant-stepper { background: var(--surface); }
+  body .assistant-step.is-active, body .assistant-progress-step.active { border-color: var(--accent); background: var(--accent-soft); }
+}
+
+/* Engere Fenster: Seitenleisten-Schalter nur als Symbol (Name bleibt für Screenreader und Tooltip) */
+@media screen and (max-width: 1599px) {
+  body .document-toolbar #toggleInspector { padding-inline: 10px; }
+  body .document-toolbar .toggle-inspector-label { display: none; }
+}
+@media screen and (max-width: 1180px) {
+  body .document-toolbar { grid-template-columns: minmax(110px, 1fr) auto max-content; gap: 8px 12px; }
+  body .document-toolbar .workflow-step { padding-inline: 5px; gap: 7px; }
+  body .workflow-connector { flex-basis: 14px; width: 14px; min-width: 10px; }
+  body .document-toolbar #openDocumentFiling { padding-inline: 9px; }
+  body .writing-step-navigation { margin-right: 2px; padding-right: 8px; }
+  body .writing-step-navigation .creation-step-actions button { padding-inline: 11px; }
+  body .writing-step-navigation .creation-step-actions .action-btn { padding-inline: 14px; }
+}
+/* Unter 960 px: Schritte in eine eigene Zeile */
+@media screen and (max-width: 959px) {
+  body .document-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+  body .document-toolbar .workflow-nav { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin-left: -6px; }
+  body .document-toolbar .document-tools { grid-column: 2; }
+  body .document-notices { grid-row: 3; }
+}
+@media screen and (max-width: 700px) {
+  body .document-toolbar { grid-template-columns: minmax(0, 1fr); padding: 10px 16px; }
+  body .document-toolbar .document-heading { grid-column: 1; }
+  body .document-toolbar #documentTitle { max-width: none; }
+  body .document-toolbar .workflow-nav { grid-column: 1; grid-row: 2; justify-self: stretch; margin-left: 0; flex-wrap: wrap; }
+  body .document-toolbar .document-tools { grid-column: 1; grid-row: 3; justify-self: stretch; justify-content: flex-start; flex-wrap: wrap; width: auto; }
+  body .document-toolbar .document-tools > button { flex: 0 0 auto; }
+  body .writing-step-navigation { width: auto; margin: 0 2px 0 0; padding: 0 8px 0 0; }
+  body .workflow-connector { flex: 1 1 8px; min-width: 6px; }
+  body .document-notices { grid-row: 4; }
+}
+@media screen and (max-width: 520px) {
+  body .document-toolbar .workflow-nav { flex-wrap: nowrap; }
+  body .document-toolbar .workflow-step:not(.active) .tool-label { font-size: 0 !important; }
+  body .document-toolbar .workflow-step:not(.active) { gap: 0; }
+  body .document-toolbar .workflow-step { padding-inline: 4px; gap: 6px; }
+  body .document-toolbar .workflow-step .tool-dot { width: 24px !important; height: 24px !important; }
+}
+@media screen and (max-width: 900px) {
+  body .step-inspector .address-editor-actions { margin-inline: 0; padding-inline: 0; }
+}
+
+/* Textwerkzeuge kompakter, damit sie auch neben der Seitenleiste in eine Zeile passen */
+@media screen and (max-width: 1000px) {
+  body .workspace[data-active-step="letter"] .preview-tools { padding-inline: 12px; }
+}
+@container (max-width: 1000px) {
+  body .writing-tools { gap: 8px 6px; }
+  body .writing-tools .text-font-controls { gap: 6px; }
+  body .writing-tools .text-font-controls select { padding-right: 20px; padding-left: 8px; }
+
+  body .writing-tools .text-command-row button { padding-inline: 7px; }
+  body .writing-tools .text-history { padding-left: 8px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body :is(.workflow-step, .workflow-step .tool-dot, .workflow-connector, .new-document-menu button, .export-secondary > button) { transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease; }
+}
+@media print {
+  .new-document-menu { display: none !important; }
+}

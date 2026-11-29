@@ -826,7 +826,10 @@ function setInspectorVisible(visible) {
   button.setAttribute("aria-pressed", String(visible));
   button.setAttribute("aria-label", label);
   button.title = activeStep === "letter" ? "Anlagen und Briefgestaltung" : activeStep === "export" ? "Prüfen und Ausgabe" : "Empfänger, Absender und Briefangaben";
-  button.textContent = label;
+  const text = document.createElement("span");
+  text.className = "toggle-inspector-label";
+  text.textContent = label;
+  button.replaceChildren(text);
 }
 
 function focusWritingField(field) {
@@ -1471,8 +1474,18 @@ function updateCheckStatus() {
   const scoreStatus = errorCount > 0 ? "bad" : warningCount > 0 ? "warn" : "good";
   const envelopeCheck = checks.find((check) => check.key === "envelope");
 
-  setTextIfChanged(elements.reviewScore, errorCount ? "Angaben prüfen" : warningCount ? "Hinweise prüfen" : "Bereit zur Ausgabe");
+  const openCount = errorCount + warningCount;
+  setTextIfChanged(elements.reviewScore, openCount ? `${openCount} ${openCount === 1 ? "Punkt" : "Punkte"} offen` : "Bereit zur Ausgabe");
   elements.reviewScore.className = `review-score ${scoreStatus}`;
+  elements.reviewScore.closest(".finish-status")?.setAttribute("data-state", scoreStatus);
+  // Fortschrittsanzeige: Ein Schritt gilt als erledigt, wenn er Inhalt hat und nichts Blockierendes offen ist.
+  const blocking = new Set(issues.filter(check => check.status === "bad").map(check => check.key));
+  const stepComplete = {
+    addresses: Boolean(state.recipient.trim() && (state.senderName || "").trim()) && !["recipient", "senderAddress", "senderWindowLine", "envelope", "informationBlock", "date"].some(key => blocking.has(key)),
+    letter: Boolean((state.bodyText || "").trim() && state.subject.trim()) && !["subject", "salutation", "bodyText", "closing", "signature", "placeholders"].some(key => blocking.has(key)),
+    export: false,
+  };
+  for (const stepButton of workflowSteps) stepButton.classList.toggle("is-complete", Boolean(stepComplete[stepButton.dataset.step]));
   setTextIfChanged(
     elements.reviewSummary,
     errorCount > 0
@@ -2098,7 +2111,10 @@ function ensureExportReady() {
 function setExportBusy(button, busy, label) {
   button.disabled = busy;
   button.setAttribute("aria-busy", String(busy));
-  button.textContent = label;
+  const text = document.createElement("span");
+  text.className = "toggle-inspector-label";
+  text.textContent = label;
+  button.replaceChildren(text);
 }
 
 function showExportError(error, fallback) {
@@ -2362,7 +2378,7 @@ function beginAssistant() {
 function cancelAssistant() {
   elements.assistantDialog.close();
   assistantDraft = null;
-  if(applicationView==='library')elements.startAssistant.focus();
+  if(applicationView==='library')document.getElementById("newDocumentMore").focus();
 }
 
 function prefillAssistantTemplate(templateKey) {
@@ -2762,6 +2778,8 @@ function renderDocumentLibrary() {
   document.getElementById('libraryLayout').dataset.hasPreview=String(Boolean(preview));
   const empty=document.getElementById('libraryEmpty');empty.hidden=visible.length>0;
   const filtered=Boolean(query||filters.group||filters.status||libraryDueOnly),firstStart=!filtered&&!trash&&libraryView!=='reminders';
+  // Leere Ablage: keine „0 Briefe“ und keine Filter, solange es nichts zu filtern gibt.
+  document.querySelector('.library-secondary-tools').hidden=!visible.length&&!filtered;
   document.getElementById('libraryEmptyTitle').textContent=filtered?'Kein passender Brief gefunden':trash?'Dein Papierkorb ist leer':libraryView==='reminders'?'Keine offenen Erinnerungen':'Platz für deinen ersten Brief';
   document.getElementById('libraryEmptyText').textContent=filtered?'Versuche einen anderen Suchbegriff oder setze die Filter zurück.':trash?'Hier bleiben entfernte Briefe, bis du sie wiederherstellst oder endgültig löschst.':libraryView==='reminders'?'Eine Erinnerung kannst du im Menü eines Briefs unter „Ablage bearbeiten“ festlegen.':'Beginne mit einem leeren Brief oder wähle eine passende Vorlage.';
   document.getElementById('libraryEmptyActions').hidden=!firstStart;
@@ -2944,7 +2962,23 @@ document.getElementById("dismissRecoveryNotice").addEventListener("click", clear
 async function newLibraryDocument() { if(applicationView==='templates'&&!await templatesUI.mayLeave())return; const group=filingTools?.filters().group||""; replaceWithBlankLetter();if(group.startsWith("group:")){const active=documents.find(item=>item.id===activeDocumentId);active.filing.group=group.slice(6);saveDocumentLibrary();filingTools.refresh();} setApplicationView("editor"); setActiveStep("addresses"); elements.recipient.focus(); }
 document.getElementById("newDocument").addEventListener("click", newLibraryDocument);
 
-document.getElementById("toolbarPdf").addEventListener("click", savePdfDocument);
+// „Neuer Brief“: Hauptklick beginnt einen leeren Brief, das kleine Menü bietet Vorlage und Schreibhilfe an.
+const newDocumentMenu = document.getElementById("newDocumentMenu");
+const newDocumentMenuItems = () => [...newDocumentMenu.querySelectorAll('[role="menuitem"]')];
+newDocumentMenu.addEventListener("click", (event) => { if (event.target.closest('[role="menuitem"]')) newDocumentMenu.hidePopover(); }, true);
+newDocumentMenu.addEventListener("toggle", (event) => {
+  document.getElementById("newDocumentMore").setAttribute("aria-expanded", String(event.newState === "open"));
+  if (event.newState === "open") newDocumentMenuItems()[0]?.focus();
+});
+newDocumentMenu.addEventListener("keydown", (event) => {
+  const items = newDocumentMenuItems(), index = items.indexOf(document.activeElement);
+  const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  items[(next + items.length) % items.length].focus();
+});
+document.getElementById("newBlankDocument").addEventListener("click", newLibraryDocument);
+document.getElementById("newFromTemplateMenu").addEventListener("click", () => showTemplates());
 document.getElementById("previewZoom").addEventListener("change", () => {
   const area = elements.letterPage.closest(".preview-area");
   area.scrollLeft = 0; area.scrollTop = 0;

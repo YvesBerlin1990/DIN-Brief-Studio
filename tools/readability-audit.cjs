@@ -156,7 +156,7 @@ async function main() {
       await page.locator('#templateCategory').selectOption('');await page.locator('[data-template-card="kuendigung"]').click();
       await page.locator('#replaceFromTemplate').click();await page.locator('#confirmAccept').click();
       views.push(await inspect(page, 'Vorlagenwechsel zurücknehmen', width));
-      await page.locator('#openLibrary').click();await page.locator('#startAssistant').click();
+      await page.locator('#openLibrary').click();await page.locator('#newDocumentMore').click();await page.locator('#startAssistant').click();
       for (let step = 1; step <= 6; step++) {
         views.push(await inspect(page, `Assistent ${step}`, width));
         if (step === 1) await page.locator('#assistantTemplate').selectOption('kuendigung');

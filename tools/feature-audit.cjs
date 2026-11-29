@@ -188,7 +188,7 @@ async function workflow(browser, url) {
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await check('Schreibhilfe mit Pflichtprüfung, Bezügen, Anlagen und Übergabe', async () => {
-      await closeDialogs(); await page.locator('#openLibrary').click(); await page.locator('#startAssistant').click();
+      await closeDialogs(); await page.locator('#openLibrary').click(); await page.locator('#newDocumentMore').click(); await page.locator('#startAssistant').click();
       await page.locator('#assistantTemplate').selectOption('kuendigung');
       await page.locator('#assistantNext').click();
       for (const [id, value] of Object.entries({ assistantSenderName:'Mara Weber', assistantSenderStreet:'Brunnenstraße 18', assistantSenderCity:'10119 Berlin' })) await page.locator('#'+id).fill(value);

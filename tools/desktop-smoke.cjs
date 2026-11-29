@@ -54,7 +54,7 @@ async function main() {
     await page.waitForFunction(() => document.getElementById('letterPage').style.zoom === '1');
     await page.locator('#previewZoom').selectOption('0.85');
     const setSavePath = filename => electron.evaluate(({ dialog }, filename) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: filename }); }, path.join(profile, filename));
-    await setSavePath('brief.pdf'); await page.locator('#toolbarPdf').click();
+    await setSavePath('brief.pdf'); await page.locator('[data-step="export"]').click(); await page.locator('#savePdf').click();
     await page.waitForFunction(() => document.getElementById('status').textContent === 'PDF-Datei gespeichert');
     const pdf = await fs.readFile(path.join(profile, 'brief.pdf')); assert.equal(pdf.subarray(0,5).toString(), '%PDF-');
     assert.equal((await PDFDocument.load(pdf)).getTitle(), 'Kündigung meines Mobilfunkvertrags');
