@@ -1,6 +1,6 @@
 {
   "name": "din-brief-studio",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "private": true,
   "description": "DIN-Briefe lokal erstellen, verwalten und exportieren",
   "author": "DIN-Brief Studio",
