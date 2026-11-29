@@ -108,13 +108,6 @@ async function workflow(page,context,save,directory){
   await page.locator('[data-step="letter"]').click();
   assert.equal(await page.locator('#bodyEditorField strong').textContent(),'prüfen');
   assert.equal(await page.locator('#bodyFontSize').inputValue(),'14');
-  if(!await page.evaluate(()=>Boolean(globalThis.desktopBridge))){
-    await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
-    await context.setOffline(true);await page.reload();await page.locator('#libraryPage').waitFor();await leaveLibrary(page);await page.locator('[data-step="letter"]').click();
-    await page.locator('#checkSpelling').click();await page.waitForFunction(()=>document.getElementById('spellingStatus').textContent==='Keine möglichen Rechtschreibfehler gefunden.');
-    await page.locator('#closeSpelling').click();await page.locator('[data-step="export"]').click();
-    await save(page,'savePdf','offline.pdf');await save(page,'saveWord','offline.docx');await context.setOffline(false);
-  }
   await page.locator('[data-step="letter"]').click();
   await page.locator('.step-inspector').evaluate(el=>{el.scrollTop=0;});
   if(!await page.evaluate(()=>Boolean(globalThis.desktopBridge)))await page.screenshot({path:path.join(directory,'oberflaeche.png'),timeout:30000});

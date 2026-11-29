@@ -6,8 +6,6 @@
     <meta name="theme-color" content="#f0f2f7" />
     <title>DIN-Brief Studio</title>
     <link rel="icon" href="favicon.svg?v=2026-11-09-15" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="app-icon-192.png?v=2026-11-09-15" />
-    <link rel="manifest" href="manifest.webmanifest?v=2026-11-09-15" />
     <link rel="stylesheet" href="styles.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="ui-2026.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="studio.css?v=2026-11-09-15" />
@@ -21,7 +19,6 @@
     <link rel="stylesheet" href="writing-workspace.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="templates-page.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="pagination.css?v=2026-11-09-15" />
-    <script defer src="pwa-bootstrap.js?v=2026-11-09-15"></script>
     <script defer src="auth-ui.js?v=2026-11-09-15"></script>
     <script type="module" src="app.js?v=2026-11-09-15"></script>
   </head>
@@ -106,7 +103,7 @@
 
           <button class="icon-btn header-file-action" type="button" data-open-dialog="fileDialog" data-icon="folder">Dateien</button>
           <button id="newDocument" class="action-btn header-new-document" type="button" data-icon="plus">Neuer Brief</button>
-          <button class="icon-btn account-action" type="button" data-open-dialog="accountDialog" data-icon="save" aria-label="Konto und Synchronisierung öffnen">Konto</button>
+          <button class="icon-btn account-action" type="button" data-open-dialog="accountDialog" data-icon="save" aria-label="Konto und Synchronisierung öffnen" hidden>Konto</button>
         </div>
       </header>
 

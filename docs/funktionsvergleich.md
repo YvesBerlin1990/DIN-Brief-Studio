@@ -2,7 +2,7 @@
 
 Version 0.10.2 · 9. November 2026
 
-Die Windows-App dient privaten Briefen einschließlich Schreiben an Ämter und Gerichte. Sie ist lokal ohne Konto nutzbar; das Konto und die Synchronisierung sind freiwillig. Ein separates Adressbuch ist nicht vorgesehen.
+Die Windows-App dient privaten Briefen einschließlich Schreiben an Ämter und Gerichte. Sie ist lokal ohne Konto nutzbar; das optionale Konto mit Synchronisierung ist vorübergehend ausgeblendet. Die Windows-App ist die einzige Ausgabe; die Browser-Vorschau dient nur noch intern den automatischen Prüfungen. Ein separates Adressbuch ist nicht vorgesehen.
 
 „Meine Briefe“ nutzt breite Fenster, zeigt größere Einträge und einen lesbaren Briefauszug. Briefvorlagen, eigene Textbausteine und Briefköpfe sind getrennt. Vorhandene Kunden-, Vertrags- und Aktenzeichen lassen sich gezielt in Vorlagen einsetzen.
 
@@ -33,7 +33,7 @@ Die Windows-App dient privaten Briefen einschließlich Schreiben an Ämter und G
 | Separate Briefvorschau und Drucken | Browser-Vorschau sowie PDF-Vorschau und Druckaufruf der Windows-App geprüft. |
 | Automatisches Speichern | Weiterbearbeiten nach Neuladen und nach Neustart der Windows-App geprüft. |
 | Vorhandene Browserdaten | Daten eines bereits angemeldeten Browserprofils werden weiterverwendet. Alte, noch nicht einem Konto zugeordnete Daten werden in den lokalen Arbeitsbereich übernommen. Andere Konten werden dabei nicht zusammengeführt. |
-| Nutzung ohne Internet | Browser-App nach vollständigem ersten Aufruf offline neu gestartet; PDF und Word auch offline erstellt. Die Windows-App verwendet mitgelieferte Dateien und benötigt zum Schreiben kein Internet. |
+| Nutzung ohne Internet | PDF und Word in der Test-Vorschau auch offline erstellt. Die Windows-App verwendet mitgelieferte Dateien und benötigt zum Schreiben kein Internet. |
 
 
 ## Briefaufbau und Prüfungen

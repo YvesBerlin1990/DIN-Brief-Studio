@@ -12,7 +12,7 @@ Die App benötigt zum Schreiben und Speichern keine Internetverbindung und kein 
 
 ## Briefe schreiben und speichern
 
-Die App startet mit „Meine Briefe“. Oben bleiben „Meine Briefe“, „Vorlagen“, „Dateien“, „Neuer Brief“ und „Konto“ erreichbar. Mit „Neuer Brief“ beginnst du leer, mit „Mit Schreibhilfe beginnen“ führt dich die App durch die Eingabe. „Brief fortsetzen“ öffnet den zuletzt geöffneten Brief.
+Die App startet mit „Meine Briefe“. Oben bleiben „Meine Briefe“, „Vorlagen“, „Dateien“ und „Neuer Brief“ erreichbar. Mit „Neuer Brief“ beginnst du leer, mit „Mit Schreibhilfe beginnen“ führt dich die App durch die Eingabe. „Brief fortsetzen“ öffnet den zuletzt geöffneten Brief.
 
 Die Übersicht bietet „Alle Briefe“, „Entwürfe“, „Erinnerungen“ und „Papierkorb“. Klicke den Namen eines Briefs, um ihn zu öffnen. Im Menü „…“ an jedem Brief findest du Ablage, frühere Fassungen, Kopie und Papierkorb. „Filtern und sortieren“ öffnet zusätzliche Auswahlmöglichkeiten. Vollständig leere, unbenannte Arbeitsentwürfe werden ausgeblendet; sie bleiben in der Sicherung erhalten.
 
@@ -198,51 +198,17 @@ Die Windows-App speichert ihre Daten einschließlich der Dateien unter `%APPDATA
 
 ## Vorhandene Browserdaten übernehmen
 
-Die Windows-App und der Browser haben getrennte Speicherorte. In der überarbeiteten Browser-App unter „Meine Briefe“ die Funktion „Alle Daten sichern“ wählen. Anschließend die Sicherung in der Windows-App importieren. Alte einzelne `.dinbrief.json`-Dateien lassen sich ebenfalls öffnen.
+Die frühere Webversion wird nicht mehr angeboten. Die Windows-App und der Browser haben getrennte Speicherorte. Wer die Browser-App noch geöffnet hat, wählt dort unter „Meine Briefe“ die Funktion „Alle Daten sichern“ wählen. Anschließend die Sicherung in der Windows-App importieren. Alte einzelne `.dinbrief.json`-Dateien lassen sich ebenfalls öffnen.
 
-## Optionales Konto verwenden
+## Konto und Abgleich
 
-Die App öffnet weiterhin ohne Anmeldung deine lokale Ablage. Unter „Konto“ kannst du dich zusätzlich anmelden oder ein Konto mit E-Mail-Adresse und Passwort erstellen. Bestätige ein neues Konto über die zugesandte E-Mail und wähle danach „Bestätigung prüfen“. Mit „Passwort vergessen“ lässt sich eine Nachricht zum Zurücksetzen anfordern.
-
-Ein Konto hat eine eigene Ablage. Deine bisherigen lokalen Briefe bleiben erhalten und werden beim Anmelden nicht automatisch hochgeladen. Unter „Ablagen und Konto verwalten“ kannst du mit „Lokale Daten ins Konto kopieren“ zusätzliche Kopien übernehmen. Die Originale bleiben in der lokalen Ablage.
-
-„Angemeldet bleiben“ speichert die Anmeldung auf Windows geschützt für deinen Windows-Benutzer. Dein Passwort wird nicht gespeichert. Die gespeicherte Anmeldung ermöglicht auch das Weiterarbeiten ohne Internet. Im Browser gilt diese Einstellung für die aktuelle Tab-Sitzung.
-
-## Daten zwischen PCs abgleichen
-
-Unter „Konto“ das Häkchen „Ausgewählte Daten zwischen meinen PCs abgleichen“ setzen. In „Briefe auswählen“ die gewünschten Briefe markieren. Eigene Textbausteine, Briefköpfe und das eigene Wörterbuch lassen sich getrennt auswählen. Anschließend „Auswahl speichern“ wählen.
-
-Ausgewählte Briefe werden mit ihren Ablageangaben, Erinnerungen, früheren Fassungen, Anlagen und Bildern übertragen. Dazu gehören auch private Ablagenotizen. Neue Briefe bleiben zunächst auf diesem PC, bis du sie für den Abgleich auswählst. Bereits im Konto abgeglichene Briefe werden auf einem weiteren PC übernommen, sobald du dort den Abgleich einschaltest. Die weiteren Datengruppen richten sich nach der dort gewählten Auswahl.
-
-Die Anzeige nennt den letzten vollständigen Abgleich und noch ausstehende Änderungen. „Jetzt abgleichen“ startet ihn sofort. Ohne Internet werden Änderungen lokal gespeichert. Nach dem erneuten Verbinden werden sie bei geöffneter App abgeglichen. Der Abgleich läuft auch nach einem Programmneustart weiter. Bei geschlossener App findet kein Abgleich statt.
-
-Zum Pausieren das Häkchen für den Abgleich entfernen und „Auswahl speichern“ wählen. Einzelne Briefe lassen sich auf dieselbe Weise abwählen. Bereits übertragene Kopien bleiben im Konto. Eine Sicherungsdatei enthält deine Daten, aber keine Passwörter, gespeicherten Anmeldungen oder Freigaben für den automatischen Abgleich.
-
-## Unterschiedliche Fassungen vergleichen
-
-Wird derselbe Brief ohne vorherigen Abgleich auf mehreren PCs geändert, überschreibt die App keine der beiden Fassungen. Sie speichert die andere Fassung als zusätzliche lokale Kopie und zeigt unter „Konto“ den Bereich „Unterschiedliche Fassungen“.
-
-„Fassungen vergleichen“ zeigt beide Stände nebeneinander. Du kannst „Meine Fassung verwenden“, „Andere Fassung verwenden“ oder „Beide abgleichen“ wählen. Die nicht gewählte Fassung bleibt als lokale Kopie erhalten. Bei „Beide abgleichen“ stehen beide anschließend als eigene Briefe zur Verfügung. Dasselbe gilt für unterschiedlich bearbeitete Textbausteine und Briefköpfe. Gleichzeitig ergänzte Wörter werden zusammengeführt.
-
-Wurde ein Brief auf einem anderen PC endgültig entfernt, wird eine unveränderte lokale Kopie zur Sicherheit in den Papierkorb verschoben. Bei gleichzeitig geänderten Inhalten erscheint zuerst der Fassungsvergleich.
-
-## Abmelden und Konto verwalten
-
-„Abmelden und lokal weiterarbeiten“ öffnet wieder deine lokale Ablage und entfernt die gespeicherte Anmeldung dieses PCs. Die Kontodaten bleiben auf dem PC erhalten und sind nach erneuter Anmeldung wieder erreichbar. Mit „Kontodaten lokal kopieren“ kannst du sie zusätzlich ohne Konto verfügbar machen. Andere Konten haben getrennte Ablagen und erhalten diese Daten nicht automatisch.
-
-Einzelne gelöschte Briefe werden über Löschmarkierungen abgeglichen. Dateien und ältere Übertragungsstände können im persönlichen Online-Speicher verbleiben. „Alle Online-Kopien entfernen“ oder die Kontolöschung räumt auch diese gespeicherten Inhalte auf.
-
-Unter „Online-Daten entfernen“ kannst du alle Online-Kopien löschen. Die Daten dieses PCs bleiben erhalten; der Abgleich wird hier ausgeschaltet. Andere PCs übernehmen die Entfernung beim nächsten Abgleich. Entfernte Briefe bleiben dort zunächst im Papierkorb. Soll ein lokaler Brief danach wieder ins Konto, kannst du ihn erneut auswählen und den Abgleich einschalten.
-
-„Konto endgültig löschen“ verlangt dein Passwort und eine Bestätigung. Zuvor werden die auf diesem PC vorhandenen Kontodaten zusätzlich in die lokale Ablage kopiert. Anschließend werden das Konto und seine Online-Inhalte entfernt. Deine lokalen Briefe und Dateien bleiben verfügbar.
-
-Briefe und Dateianlagen im Online-Speicher liegen in Frankfurt. Der Dienst wird mit Google Firebase betrieben; Anmeldungen werden durch Firebase Authentication verwaltet. Die Online-Kopien sind nicht zusätzlich Ende-zu-Ende verschlüsselt. Für entfernte Dateien besteht beim Speicheranbieter eine Wiederherstellungsfrist von sieben Tagen. Für Online-Speicher und Datenverkehr können im vorhandenen Firebase-Projekt Nutzungskosten entstehen.
+Das optionale Konto mit Abgleich zwischen PCs ist vorübergehend ausgeblendet. Die App zeigt dafür keine Schaltfläche und baut keine Verbindung zu einem Online-Dienst auf. Briefe bleiben in der lokalen Ablage auf diesem PC. Zum Umzug auf einen anderen PC dient „Alle Daten sichern“.
 
 ## Aktueller Stand
 
 Die Hauptnavigation, „Meine Briefe“ und die drei Vorlagenbereiche sind umgesetzt. Der Schreibbereich verwendet jetzt eine gemeinsame Schreibfläche und eine aufklappbare Leiste für Ergänzungen. Die Oberfläche verwendet kühles Grau und blaue Akzente. Bedienelemente verwenden mindestens 16 Pixel, Hilfstexte mindestens 14 Pixel. Zusätzliche Anschrifthilfen, Sortierung und Erinnerungsfelder lassen sich bei Bedarf öffnen. Die lokale Briefverwaltung, Sicherungen sowie PDF- und Word-Ausgabe sind enthalten.
 
-Das optionale Konto und der Abgleich sind enthalten. Automatische Programmupdates folgen in einem weiteren Schritt. Die Vorschau ist noch nicht digital signiert. Die Installation auf einem frisch eingerichteten PC und der Ausdruck auf Papier müssen zusätzlich geprüft werden.
+Das optionale Konto und der Abgleich sind vorübergehend ausgeblendet. Automatische Programmupdates folgen in einem weiteren Schritt. Die Vorschau ist noch nicht digital signiert. Die Installation auf einem frisch eingerichteten PC und der Ausdruck auf Papier müssen zusätzlich geprüft werden.
 
 ## Aufbau des Projektordners
 
@@ -258,7 +224,7 @@ node node_modules/electron/install.js
 npm run desktop
 ```
 
-Mit `npm run desktop:dist` entsteht der Windows-Installer; dabei laufen die Codeprüfung und 116 Fachtests. `npm run test:navigation` prüft bei laufender Vorschau die neue Startseite, Öffnen, Suche, Entwürfe, Erinnerungen, Fassungen, Kopieren, Papierkorb, Sicherung sowie neue Briefe aus Vorlagen und Textbausteinen. Es prüft außerdem den Offline-Neustart und 15 Ansichten der Übersicht. `npm run test:navigation:packaged` prüft die Abläufe mit der gepackten Windows-App und einem vollständigen Neustart.
+Mit `npm run desktop:dist` entsteht der Windows-Installer; dabei laufen die Codeprüfung und 116 Fachtests. `npm run test:navigation` prüft bei laufender interner Test-Vorschau die neue Startseite, Öffnen, Suche, Entwürfe, Erinnerungen, Fassungen, Kopieren, Papierkorb, Sicherung sowie neue Briefe aus Vorlagen und Textbausteinen. Es prüft außerdem die Übersicht ohne Internet und 15 Ansichten der Übersicht. `npm run test:navigation:packaged` prüft die Abläufe mit der gepackten Windows-App und einem vollständigen Neustart.
 
 `npm run test:desktop:packaged` prüft zusätzlich echte Dateidialoge, alte Briefdateien, PDF, Word, Zwischenablage, Vorschau, Druckaufruf und das Einlesen vollständiger Sicherungen. Die Prüfungen verwenden eigene Testablagen. Druckaufrufe und externe Programme werden abgefangen.
 
@@ -266,10 +232,10 @@ Mit `npm run desktop:dist` entsteht der Windows-Installer; dabei laufen die Code
 
 `npm run test:creation` prüft den Ablauf vom leeren Brief bis zur PDF, das gezielte Bearbeiten von Prüfhinweisen, Abbrechen und Speichern weiterer Briefangaben sowie das Zurückkehren nach dem Neuladen. `npm run test:creation:packaged` prüft diese Wege mit der gepackten Windows-App und echten Dateidialogen.
 
-`npm run test:templates` prüft alle 30 Vorschauen, sicheres Ersetzen mit früherer Fassung, eigene Texte, gleiche Namen, Briefkopf-Vorlagen mit Logo, unabhängige Briefkopien, Quellenaufrufe, Sicherung, Ausgabe und Offline-Neustart. `npm run test:templates:packaged` prüft diese Abläufe mit der Windows-App einschließlich Schutz vor dem Schließen ungespeicherter Änderungen und vollständigem Neustart.
+`npm run test:templates` prüft alle 30 Vorschauen, sicheres Ersetzen mit früherer Fassung, eigene Texte, gleiche Namen, Briefkopf-Vorlagen mit Logo, unabhängige Briefkopien, Quellenaufrufe, Sicherung, Ausgabe und Nutzung ohne Internet. `npm run test:templates:packaged` prüft diese Abläufe mit der Windows-App einschließlich Schutz vor dem Schließen ungespeicherter Änderungen und vollständigem Neustart.
 
 `npm run test:library-layout` prüft den Einstieg, einen und 13 Briefe, den Textauszug, das Öffnen eines gefilterten Briefs, leere Suchergebnisse, Papierkorb und erneutes Laden. Es prüft zwölf Ansichten bis zu einer Fensterbreite von 2560 Pixeln. `npm run test:library-layout:packaged` prüft diese Abläufe in der Windows-App einschließlich Neustart.
 
 `npm run test:standards` prüft die Nummernübernahme, Bestätigungen, Formatierung, geschützte Leerzeichen, lange Kontakt- und Ortsangaben, beide Briefformen und sechszeilige Anschriften. `npm run test:standards:packaged` führt dieselben Abläufe in der gepackten Windows-App aus.
 
-`npm run audit:ui` prüft bei laufender Vorschau 215 Ansichten bei fünf Fensterbreiten auf kleine Schrift und abgeschnittene Texte. Dazu kommen die 15 Ansichten aus der Navigationsprüfung. Vollständige Sicherungen verwenden Format 4, einzelne Briefdateien Format 3; frühere Formate werden weiterhin eingelesen. Die zusätzlichen Konto- und Abgleichprüfungen sind unter [Einrichtung und Prüfabläufe](firebase-sync.md) dokumentiert.
+`npm run audit:ui` prüft bei laufender Vorschau 215 Ansichten bei fünf Fensterbreiten auf kleine Schrift und abgeschnittene Texte. Dazu kommen die 15 Ansichten aus der Navigationsprüfung. Vollständige Sicherungen verwenden Format 4, einzelne Briefdateien Format 3; frühere Formate werden weiterhin eingelesen. Die Konto- und Abgleichprüfungen ruhen, solange das Konto ausgeblendet ist; siehe [Einrichtung und Prüfabläufe](firebase-sync.md).

@@ -72,10 +72,6 @@ async function workflow(page,context,save,directory){
   await page.waitForFunction(()=>document.getElementById('previewLogo').naturalWidth>0);
   assert.equal(await page.locator('#letterheadTitle').inputValue(),'Mara Weber');assert.equal(await refRows().count(),2);
   await page.locator('[data-step="export"]').click();
-  if(!await page.evaluate(()=>Boolean(globalThis.desktopBridge))){
-    await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));await context.setOffline(true);await page.reload();await page.locator('#libraryPage').waitFor();await leaveLibrary(page);await page.locator('[data-step="export"]').click();
-    const offline=await save(page,page.locator('#savePdf'),'offline.pdf');assert.equal((await PDFDocument.load(offline)).getPageCount(),4);await save(page,page.locator('#saveWord'),'offline.docx');await context.setOffline(false);
-  }
   await page.evaluate(()=>globalThis.studioFlush());assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   return {attachments:'passed',reorder:'passed',openAndSave:'passed',letterhead:'passed',signature:'passed',pdfMerge:'passed',wordImages:'passed',backup:'passed',corruptImport:'rejected',reload:'passed',externalRequests:external.length,errors};
 }

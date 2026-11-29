@@ -1,6 +1,6 @@
 # Mithelfen
 
-DIN-Brief Studio ist eine Windows-App für private Briefe. Die lokale Nutzung ohne Pflichtkonto, klare deutsche Begriffe, gute Lesbarkeit und der ruhige Stil sollen erhalten bleiben. Die Farben sind kühles Grau und dezentes Blau. Ein separates Adressbuch ist nicht vorgesehen.
+DIN-Brief Studio ist eine Windows-App für private Briefe; eine Webversion gibt es nicht mehr. Die Browser-Vorschau (`npm run serve`) dient nur intern den automatischen Prüfungen. Das optionale Konto mit Abgleich ist vorübergehend ausgeblendet. Die lokale Nutzung ohne Pflichtkonto, klare deutsche Begriffe, gute Lesbarkeit und der ruhige Stil sollen erhalten bleiben. Die Farben sind kühles Grau und dezentes Blau. Ein separates Adressbuch ist nicht vorgesehen.
 
 ## Fehler und Vorschläge
 
