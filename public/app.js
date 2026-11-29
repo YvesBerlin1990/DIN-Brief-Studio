@@ -1727,7 +1727,8 @@ function distributeVerticalSpacing() {
   updateSpacingControls();
 
   requestAnimationFrame(() => {
-    const bottomMm = previewContentBottomMm();
+    const plannedBottomMm = paginatedPreview?.contentBottomMm?.(state);
+    const bottomMm = plannedBottomMm ?? previewContentBottomMm();
     const availableMm = Math.max(0, 277 - bottomMm);
     const extraMm = clamp(availableMm * 0.58, 0, 24);
 
@@ -1765,7 +1766,8 @@ function applyVerticalSpacingToPreview() {
   const layout = previewLayouts[state.layoutMode] || previewLayouts.formB;
   const contentTopMm = roundMm(layout.dateTopMm + 5 + spacing.dateSubject);
 
-  elements.letterContent.style.top = `${contentTopMm}mm`;
+  // Die Seitenaufteilung positioniert den Inhalt selbst; hier nur die freie Vorschau verschieben.
+  if (!elements.letterPage.classList.contains("paginated-letter")) elements.letterContent.style.top = `${contentTopMm}mm`;
   elements.letterPage.style.setProperty("--gap-subject-salutation", `${spacing.subjectSalutation}mm`);
   elements.letterPage.style.setProperty("--gap-salutation-body", `${spacing.salutationBody}mm`);
   elements.letterPage.style.setProperty("--gap-body-closing", `${spacing.bodyClosing}mm`);

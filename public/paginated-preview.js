@@ -82,7 +82,17 @@ export function createPaginatedPreview({page,content,body,guides,textEditors,get
       }
     }finally{running=false;}
   }
-  return {schedule(){
+  // Unterkante des Briefinhalts auf Seite 1 aus derselben Seitenberechnung wie die PDF (null, solange keine Messung geladen ist).
+  function contentBottomMm(state){
+    const measure=measurers.get(state.bodyFont);
+    if(!measure)return null;
+    const plan=paginateLetter(state,measure,state.signatureImage?signatureLayout(state):null);
+    if(plan.pageCount>1)return Infinity;
+    const bottoms=plan.commands.map(line=>line.bottomMm);
+    if(plan.signature)bottoms.push(plan.signature.topMm+plan.signature.heightMm);
+    return bottoms.length?Math.max(...bottoms):0;
+  }
+  return {contentBottomMm,schedule(){
     latestKey=JSON.stringify(getState());
     clearTimeout(timer);
     if(latestKey===cachedKey&&cachedPlan){apply(cachedPlan);return;}

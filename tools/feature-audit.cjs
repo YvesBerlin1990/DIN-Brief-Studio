@@ -142,9 +142,8 @@ async function workflow(browser, url) {
       return { templates: keys.length };
     });
     await check('Textabstände ändern, zurücksetzen und automatisch verteilen', async () => {
-      // Wie im Alltag: Brieftext im Editor schreiben, dann den freien Platz verteilen.
+      // Direkt nach dem Öffnen einer Briefdatei, ohne vorherige Bearbeitung (früherer Fehler).
       await load(); await step('letter');
-      await page.locator('#bodyEditorField').fill('Bitte bearbeiten Sie mein Anliegen.');
       if (!await page.locator('.spacing-editor').isVisible()) await page.locator('#toggleInspector').click();
       await page.locator('.spacing-editor').evaluate(el => { el.open = true; });
       for (const key of ['dateSubject','subjectSalutation','salutationBody','bodyClosing','closingSignature']) {
