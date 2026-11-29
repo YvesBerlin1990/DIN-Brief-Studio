@@ -18,6 +18,7 @@
     "desktop:dist": "npm run build && npm run desktop:icons && electron-builder --win nsis --x64",
     "test:desktop": "node tools/desktop-smoke.cjs",
     "test:desktop:packaged": "node tools/desktop-smoke.cjs --packaged",
+    "test:windows": "node tools/windows-check.mjs",
     "audit:ui": "node tools/readability-audit.cjs",
     "test:navigation": "node tools/navigation-library-smoke.cjs",
     "test:navigation:packaged": "node tools/navigation-library-smoke.cjs --packaged",

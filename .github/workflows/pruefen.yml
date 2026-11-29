@@ -1,5 +1,9 @@
 name: Prüfungen
 
+# Kostenlos im Rahmen des GitHub-Kontingents: nur ein kurzer Linux-Lauf (ca. 3–4 Minuten).
+# Die Prüfungen mit der echten Windows-App laufen lokal mit `npm run test:windows`
+# oder bei Bedarf manuell über den Workflow „Windows-Prüfung (manuell)“.
+
 on:
   push:
     branches: [main]
@@ -23,15 +27,11 @@ concurrency:
 
 jobs:
   pruefen:
-    name: Prüfen (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
+    name: Prüfen (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - name: Quellcode laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,53 +48,3 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: Erstellen, Syntax und Fachprüfungen
         run: npm run build
-      - name: Windows-Symbole erzeugen
-        if: runner.os == 'Windows'
-        run: npm run desktop:icons
-      - name: Windows-App entpackt erstellen
-        if: runner.os == 'Windows'
-        run: npx --no-install electron-builder --win --x64 --dir --publish never
-      - name: Windows-Installer aus der geprüften App erstellen
-        if: runner.os == 'Windows'
-        run: npx --no-install electron-builder --win nsis --x64 --prepackaged release/win-unpacked --publish never
-      # Die folgenden Prüfungen starten die echte DIN-Brief-Studio.exe über playwright-core (_electron);
-      # dafür wird weder Edge noch ein heruntergeladener Browser benötigt.
-      - name: Windows-App starten und Grundfunktionen prüfen
-        if: runner.os == 'Windows'
-        run: npm run test:desktop:packaged
-      - name: Windows-App – Meine Briefe und Navigation
-        if: runner.os == 'Windows'
-        run: npm run test:navigation:packaged
-      - name: Windows-App – Vorlagen und Textbausteine
-        if: runner.os == 'Windows'
-        run: npm run test:templates:packaged
-      - name: Windows-App – Brief anlegen und fertigstellen
-        if: runner.os == 'Windows'
-        run: npm run test:creation:packaged
-      - name: Windows-App – Adresseingabe
-        if: runner.os == 'Windows'
-        run: npm run test:addresses:packaged
-      - name: Windows-App – Fassungen, Papierkorb und Sicherung
-        if: runner.os == 'Windows'
-        run: npm run test:recovery:packaged
-      - name: Windows-App – Ablage und Erinnerungen
-        if: runner.os == 'Windows'
-        run: npm run test:filing:packaged
-      # Browser-Prüfungen nutzen den auf ubuntu-latest vorinstallierten Microsoft Edge (Kanal msedge).
-      # Es wird kein Browser heruntergeladen; fehlt Edge im Abbild, wird nur eine Warnung ausgegeben.
-      - name: Microsoft Edge für Browser-Prüfungen suchen
-        id: edge
-        if: runner.os == 'Linux'
-        run: |
-          if [ -x /opt/microsoft/msedge/msedge ]; then echo "available=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::Microsoft Edge fehlt im Runner-Abbild, Browser-Prüfungen werden übersprungen."; fi
-      - name: Browser-Prüfungen der Oberfläche
-        if: runner.os == 'Linux' && steps.edge.outputs.available == 'true'
-        run: |
-          node server.mjs > server.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
-          npm run test:navigation
-          npm run test:addresses
-          npm run test:recovery
-          npm run test:filing
-          npm run audit:functions

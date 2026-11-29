@@ -71,7 +71,7 @@ A4-Seiten haben **210 × 297 mm**. Die angebotenen Briefformen orientieren sich 
 
 Die vollständige kostenpflichtige Norm wurde nicht geprüft. Ein Probedruck mit dem eigenen Drucker und Umschlag bleibt sinnvoll. Word berechnet seine Seitenumbrüche selbst.
 
-Automatische Prüfungen laufen bei Änderungen am Code auf Windows und Linux und prüfen auch bekannte Sicherheitsmeldungen der Abhängigkeiten. Der Windows-Installer wird dabei ebenfalls erstellt. Die aktuelle Testbasis umfasst **133 Fachprüfungen**, ergänzt durch Bedienungsprüfungen und eine Lesbarkeitsprüfung mit 215 Ansichten. Linux ist eine Prüfplattform für den Quellcode; eine Linux-Desktop-Ausgabe wird nicht angeboten.
+Bei jeder Änderung am Code läuft auf GitHub eine kurze Linux-Prüfung (Build, Fachprüfungen und bekannte Sicherheitsmeldungen der Abhängigkeiten), die im kostenlosen Kontingent bleibt. Die Prüfung mit der echten Windows-App läuft auf dem eigenen PC mit `npm run test:windows` oder bei Bedarf manuell auf GitHub. Die aktuelle Testbasis umfasst **133 Fachprüfungen**, ergänzt durch Bedienungsprüfungen und eine Lesbarkeitsprüfung mit 215 Ansichten. Linux ist eine Prüfplattform für den Quellcode; eine Linux-Desktop-Ausgabe wird nicht angeboten.
 
 ## Aus dem Quellcode starten
 

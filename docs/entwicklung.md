@@ -37,6 +37,18 @@ npm run desktop
 
 Die Bedienungsprüfungen benötigen die laufende Test-Vorschau. Die zusätzlichen Varianten mit `:packaged` verwenden eine zuvor mit `npm run desktop:pack` erstellte Windows-Ausgabe. Sie arbeiten mit getrennten Testprofilen. Die echte Ablage der installierten App wird nicht verwendet.
 
+## Windows-App prüfen (kostenlos auf dem eigenen PC)
+
+```powershell
+npm run test:windows
+```
+
+Erstellt die App unter `release/win-unpacked` und startet nacheinander alle 13 Prüfungen mit der echten `DIN-Brief Studio.exe` (Varianten `:packaged`). Am Ende steht eine Übersicht mit OK/FEHLER je Bereich. Mit `npm run test:windows -- --ohne-build` wird eine vorhandene Ausgabe wiederverwendet. Die Prüfungen arbeiten mit eigenen Testprofilen; die echte Ablage bleibt unberührt.
+
+## Automatische Prüfungen auf GitHub
+
+Damit das kostenlose Kontingent an Actions-Minuten reicht, läuft bei Pushes und Pull Requests nur der Workflow „Prüfungen“ auf Linux (Build, Syntax, Fachprüfungen, `npm audit`, ca. 3–4 Minuten). Der Workflow „Windows-Prüfung (manuell)“ startet nur auf Knopfdruck unter Actions. Windows-Minuten zählen bei privaten Repositories doppelt, ein Lauf verbraucht grob 40–60 Minuten. Vor dem Zusammenführen größerer Änderungen daher `npm run test:windows` lokal ausführen.
+
 ## Windows-Installer erstellen
 
 ```powershell
