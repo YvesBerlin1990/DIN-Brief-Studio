@@ -6,6 +6,8 @@ const os = require('node:os');
 const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const yaml = require('js-yaml');
+const asar = require('@electron/asar');
+const { LEGACY_ASSETS } = require('../../desktop/local-only.cjs');
 const project = path.resolve(__dirname, '../..');
 
 async function main() {
@@ -37,6 +39,21 @@ async function main() {
     if (Object.keys(config).some(key => /token|password|secret/i.test(key))) {
       throw new Error('Die Update-Konfiguration enthält eine unzulässige Zugangsschlüssel-Option.');
     }
+    const appArchives = entries(payload).filter(entry => entry.replaceAll('\\', '/') === 'resources/app.asar');
+    if (appArchives.length !== 1) throw new Error('Das App-Archiv im Installer ist nicht eindeutig.');
+    archive(['e', payload, appArchives[0], '-o' + directory, '-y']);
+    const appArchive = path.join(directory, 'app.asar');
+    const embeddedPackage = JSON.parse(asar.extractFile(appArchive, 'package.json').toString('utf8'));
+    if (embeddedPackage.version !== pkg.version) throw new Error('Die App-Version im Installer stimmt nicht mit dem Quellstand überein.');
+    const files = asar.listPackage(appArchive).map(name => name.replaceAll('\\', '/'));
+    for (const file of [...LEGACY_ASSETS.map(name => 'public/' + name), 'desktop/secure-session.cjs']) {
+      if (files.includes('/' + file)) throw new Error('Der lokale Installer enthält ein früheres Konto-Modul: ' + file);
+    }
+    for (const file of ['desktop/local-only.cjs', 'public/local-migration.js']) {
+      if (!files.includes('/' + file)) throw new Error('Im lokalen Installer fehlt: ' + file);
+    }
+    const preload = asar.extractFile(appArchive, 'desktop/preload.cjs').toString('utf8');
+    if (/studio:(load-session|save-session|cloud-test-config)/.test(preload)) throw new Error('Der Installer enthält noch eine Anmeldeschnittstelle.');
     const metadata = yaml.load(await fs.readFile(path.join(path.dirname(installer), 'latest.yml'), 'utf8'));
     const file = metadata.files?.find(entry => entry.url === path.basename(installer));
     if (metadata.version !== pkg.version || metadata.path !== path.basename(installer) || !file) {
@@ -46,7 +63,7 @@ async function main() {
     for await (const chunk of createReadStream(installer)) hash.update(chunk);
     if (hash.digest('base64') !== file.sha512) throw new Error('Die Installer-Prüfsumme stimmt nicht mit latest.yml überein.');
     if ((await fs.stat(installer + '.blockmap')).size === 0) throw new Error('Die Blockmap des Installers ist leer.');
-    console.log(JSON.stringify({ installer: path.basename(installer), version: pkg.version, updateKonfiguration: 'resources/app-update.yml', repository: config.owner + '/' + config.repo, latestYml: 'geprüft', sha512: 'geprüft', blockmap: 'vorhanden', ergebnis: 'bestanden' }));
+    console.log(JSON.stringify({ installer: path.basename(installer), version: pkg.version, lokal: true, kontoModule: 'nicht enthalten', updateKonfiguration: 'resources/app-update.yml', repository: config.owner + '/' + config.repo, latestYml: 'geprüft', sha512: 'geprüft', blockmap: 'vorhanden', ergebnis: 'bestanden' }));
   } finally {
     const prefix = path.join(path.resolve(os.tmpdir()), 'din-brief-installer-');
     if (!path.resolve(directory).startsWith(prefix)) throw new Error('Unerwarteter temporärer Prüfpfad.');

@@ -22,7 +22,9 @@ In PowerShell im Projektordner, mit committetem, sauberem Stand:
 npm version patch
 ```
 
-Erhöht die Version (z. B. 0.11.0 → 0.11.1) und legt einen Commit samt Tag an. Für größere Änderungen `npm version minor`.
+Erhöht die Version (z. B. 0.12.0 → 0.12.1) und legt einen Commit samt Tag an. Für größere Änderungen `npm version minor`.
+
+Wenn die Versionsnummer bereits im vorbereitenden Branch erhöht wurde, erhöhe sie nicht nochmals automatisch. Prüfe nach der Zusammenführung den freigegebenen Commit und lege den fehlenden Tag `v<Version>` an diesem Stand an. Die lokale Fassung 0.12.0 hat noch keinen Release-Tag und wurde nicht auf GitHub veröffentlicht.
 
 Danach den aktuellen Veröffentlichungsbranch samt Tag pushen:
 

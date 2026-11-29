@@ -2,14 +2,14 @@
 
 <h1 align="center">DIN-Brief Studio</h1>
 
-<p align="center">Schreib deine Briefe, behalte den Überblick und gib sie als PDF aus.<br />Für Windows. Lokal und ohne Konto.</p>
+<p align="center">Schreib deine Briefe, behalte den Überblick und gib sie als PDF aus.<br />Für Windows. Dauerhaft lokal und ohne Konto.</p>
 
 <p align="center">
-  <img src="docs/badges/version.svg" alt="Version 0.11.0" />
+  <img src="docs/badges/version.svg" alt="Version 0.12.0" />
   <img src="docs/badges/windows.svg" alt="Windows 11 · x64" />
   <img src="docs/badges/lokal.svg" alt="Lokal · ohne Konto" />
   <img src="docs/badges/updates.svg" alt="Automatische Updates" />
-  <img src="docs/badges/pruefungen.svg" alt="Prüfungen: 139 Fachprüfungen lokal" />
+  <img src="docs/badges/pruefungen.svg" alt="Prüfungen: 143 Fachprüfungen lokal" />
 </p>
 
 <p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/anleitung.md">Anleitung</a> · <a href="docs/veroeffentlichen.md">Neue Version veröffentlichen</a> · <a href="docs/entwicklung.md">Entwicklung</a></p>
@@ -33,7 +33,7 @@
 
 ## Installieren
 
-**Stand 0.11.0:** Der Installer ist lokal erstellt und geprüft. Die Veröffentlichung auf GitHub steht noch aus.
+**Quellcodestand 0.12.0:** Die App arbeitet dauerhaft lokal ohne Anmeldung. Die Veröffentlichung dieser Version auf GitHub steht noch aus.
 
 1. Öffne die [Windows-Veröffentlichungen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest).
 2. Lade den dort angebotenen Windows-x64-Installer herunter und starte ihn.
@@ -43,7 +43,7 @@ Der Installer ist noch nicht digital signiert. Windows SmartScreen kann deshalb 
 
 Die App sucht beim Start und danach alle sechs Stunden nach Updates. Neue Versionen lädt sie im Hintergrund und installiert sie beim Beenden. Unter **Hilfe → Nach Updates suchen** kannst du selbst prüfen. Ohne Internet kannst du weiter schreiben und lokal speichern.
 
-**Einmaliger Umstieg:** Version 0.10.2 kann sich noch nicht selbst aktualisieren. Installiere 0.11.0 einmal von Hand; danach steht die automatische Update-Funktion bereit.
+**Einmaliger Umstieg:** Version 0.10.2 kann sich noch nicht selbst aktualisieren. Installiere die aktuelle Windows-Fassung einmal von Hand; danach steht die automatische Update-Funktion bereit.
 
 Die frühere Webversion wurde eingestellt.
 
@@ -73,7 +73,7 @@ Briefe und beigefügte Dateien bleiben auf deinem PC. Zum Schreiben brauchst du 
 
 Die Windows-App legt tägliche lokale Sicherungen an und behält sieben Sicherungstage. Eine Deinstallation entfernt den Datenordner nicht. Bewahre zusätzlich eine eigene Sicherung an einem zweiten Ort auf. Die [Anleitung](docs/anleitung.md) erklärt Speicherort und Wiederherstellung.
 
-Konto und Online-Abgleich sind **vorübergehend ausgeblendet**. Der Code bleibt für eine spätere Aktivierung erhalten; die aktuelle Oberfläche startet weder Anmeldung noch Abgleich. [Technischer Stand](docs/firebase-sync.md).
+**Dauerhaft lokal:** Die App enthält keine Anmeldung und keinen Online-Abgleich. Bereits auf diesem PC vorhandene frühere Konto-Ablagen werden lokal übernommen; ihre Originale bleiben erhalten. Mit **Datei → Briefdatei speichern …** oder **Strg + S** legst du einen bearbeitbaren Zwischenstand an einem selbst gewählten Ort ab. [Lokal speichern und sichern](docs/lokal-speichern.md). Programmupdates über GitHub bleiben getrennt davon möglich.
 
 ## Briefaufbau nach DIN 5008
 
@@ -100,7 +100,7 @@ npm run build
 npm run test:windows
 ```
 
-`build` prüft die Syntax und alle **139 Fachprüfungen lokal**. `test:windows` erstellt die App und führt **13 Bedienungsprüfungen mit der echten Windows-.exe** aus. Die Update-Konfiguration wird beim Build und im fertigen Installer geprüft. GitHub Actions ist derzeit nur manuell auslösbar.
+`build` prüft die Syntax und alle **143 Fachprüfungen lokal**. `test:windows` erstellt die App und führt **13 Bedienungsprüfungen mit der echten Windows-.exe** aus. Die Update-Konfiguration wird beim Build und im fertigen Installer geprüft. GitHub Actions ist derzeit nur manuell auslösbar.
 
 Weitere Abläufe stehen unter [Entwicklung](docs/entwicklung.md), [Neue Version veröffentlichen](docs/veroeffentlichen.md) und [Mithelfen](CONTRIBUTING.md). Die [Dokumentationsübersicht](docs/README.md) und die [Werkzeugübersicht](tools/README.md) helfen dir, die passenden Dateien zu finden.
 

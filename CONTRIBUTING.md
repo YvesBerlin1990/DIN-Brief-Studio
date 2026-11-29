@@ -4,7 +4,7 @@ DIN-Brief Studio ist eine Windows-App für private Briefe. Die lokale Nutzung oh
 
 Du brauchst Node.js 24 mit npm, Git und für die App Windows 11 x64. Microsoft Edge wird für interne Bedienungsprüfungen und Screenshots verwendet. Die Browser-Vorschau (`npm run serve`) dient ausschließlich diesen internen Prüfungen.
 
-Konto und Online-Abgleich sind vorübergehend ausgeblendet. Entferne den erhaltenen Konto- und Abgleich-Code sowie die Firebase-Regeln und -Konfigurationen nicht.
+Die App arbeitet dauerhaft ohne Anmeldung und Online-Abgleich. Die Netzsperre der Briefoberfläche und die lokale Speicherung müssen erhalten bleiben. Historische Konto-/Abgleich-Module und Firebase-Dateien bleiben als Quellcode-Bestand erhalten und sind nicht Teil des Installers. Firebase-Regeln dürfen für den lokalen Betrieb nicht gelockert werden.
 
 ## Fehler und Vorschläge
 
@@ -14,7 +14,7 @@ Bitte die [Issue-Vorlagen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/is
 
 1. Den aktuellen Stand laden und die [Entwicklungsanleitung](docs/entwicklung.md) lesen.
 2. Eine klar abgegrenzte Änderung umsetzen.
-3. `npm run build` ausführen: Syntax und alle 139 Fachprüfungen müssen lokal bestehen. Bei Änderungen an `public/` oder `desktop/` zusätzlich `npm run test:windows` vollständig ausführen.
+3. `npm run build` ausführen: Syntax und alle 143 Fachprüfungen müssen lokal bestehen. Bei Änderungen an `public/` oder `desktop/` zusätzlich `npm run test:windows` vollständig ausführen.
 4. Bei sichtbaren Änderungen die vier Dokumentationsbilder mit `npm run docs:screenshots` erneuern und selbst ansehen. Verwende ausschließlich fiktive Briefdaten und beende den Testserver danach.
 5. Im Pull Request kurz Problem, Ergebnis und tatsächlich ausgeführte Prüfungen beschreiben.
 

@@ -38,7 +38,7 @@ const output = path.join(project, 'docs/screenshots');
     };
     await capture('meine-briefe');
     await page.locator('.document-open').click();
-    await page.setViewportSize({ width: 1440, height: 1200 });
+    await page.setViewportSize({ width: 1600, height: 1200 });
     await page.locator('#previewZoom').selectOption('0.85');
     await page.waitForFunction(() => document.getElementById('letterPage').dataset.pagination === 'ready');
     await capture('schreiben');
