@@ -4,6 +4,7 @@ build/
 .git.invalid-empty/
 .codex/
 .agents/
+.claude/
 tmp/
 test-export*
 **/__pycache__/
