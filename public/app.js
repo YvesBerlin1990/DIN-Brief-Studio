@@ -2946,6 +2946,19 @@ appStorage.subscribe(status => {
 });
 globalThis.studioFlush = async () => { await documentExtras?.whenIdle();persist();await appStorage.flush(); };
 globalThis.studioBeforeClose = async () => applicationView!=='templates'||await templatesUI.mayLeave();
+globalThis.studioMenuCommand = id => { if (document.querySelector('dialog[open]')) return false; const target = document.getElementById(id); target?.click(); return Boolean(target); };
+const openExternalFileText = async text => { try { await importWorkspaceText(String(text).replace(/^\uFEFF/, '')); } catch (error) { showExportError(error, "Öffnen fehlgeschlagen"); } };
+if (globalThis.desktopBridge?.onOpenFile) { desktopBridge.onOpenFile(file => { if (file?.text) void openExternalFileText(file.text); }); void desktopBridge.pendingOpenFile().then(file => { if (file?.text) return openExternalFileText(file.text); }).catch(error => showExportError(error, "Öffnen fehlgeschlagen")); }
+const carriesFiles = event => !event.target?.matches?.('input[type=file]') && [...(event.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', event => { if (carriesFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });
+document.addEventListener('drop', event => {
+  if (!carriesFiles(event)) return;
+  event.preventDefault();
+  const file = event.dataTransfer.files?.[0];
+  if (!file || !/\.(dinbrief|json)$/i.test(file.name)) return;
+  if (file.size > ARCHIVE_LIMIT) { elements.status.textContent = "Die Datei ist zu groß (maximal 128 MB)."; return; }
+  void file.text().then(openExternalFileText, error => showExportError(error, "Öffnen fehlgeschlagen"));
+});
 window.addEventListener('beforeunload',event=>{if(!globalThis.desktopBridge&&applicationView==='templates'&&templatesUI.dirty()){event.preventDefault();event.returnValue='';}});
 
 function assetExportOptions() { const owner=currentUserId;return {assetResolver:ref=>assetStore.get(ref.id,owner),imageResolver:ref=>assetStore.exportImage(ref,owner)}; }

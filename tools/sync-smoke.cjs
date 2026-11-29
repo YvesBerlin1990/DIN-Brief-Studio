@@ -37,7 +37,7 @@ async function main(){
   await close(pageB,'accountDialog');await pageB.locator('#openLibrary').click();assert.equal(await pageB.locator('.document-row').filter({hasText:'Mein Abgleichbrief'}).count(),2);await close(pageB,'libraryDialog');
   await pageB.evaluate(()=>globalThis.studioFlush());
   if(native){
-    const {DatabaseSync}=require('node:sqlite');const database=new DatabaseSync(path.join(directory,'pc-b/arbeitsbereich.sqlite'),{readOnly:true});const payload=database.prepare('SELECT payload FROM workspace WHERE id=1').get().payload;database.close();assert.doesNotMatch(payload,/refreshToken|idToken|Nur-fuer-den-Test-42/);
+    const {DatabaseSync}=require('node:sqlite');const database=new DatabaseSync(path.join(directory,'pc-b/arbeitsbereich.sqlite'),{readOnly:true});const payload=database.prepare("SELECT group_concat(value,'\n') AS payload FROM entries").get().payload||'';database.close();assert.doesNotMatch(payload,/refreshToken|idToken|Nur-fuer-den-Test-42/);
     const protectedFile=await fs.readFile(path.join(directory,'pc-b/anmeldung.geschuetzt'));assert.ok(protectedFile.length>100);assert.ok(!protectedFile.includes(Buffer.from(email)));assert.ok(!protectedFile.includes(Buffer.from(password)));
     await appB.close();appB=null;appB=await _electron.launch(optionsB);pageB=await appB.firstWindow();observe(pageB);await account(pageB);await pageB.locator('#accountSignedIn').waitFor({state:'visible'});assert.equal(await pageB.locator('#accountCurrentEmail').textContent(),email);
   }else{await contextB.setOffline(true);await pageB.reload();await account(pageB);assert.equal(await pageB.locator('#accountCurrentEmail').textContent(),email);await contextB.setOffline(false);}
