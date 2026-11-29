@@ -1,5 +1,5 @@
 export async function createWorkspaceStorage(nativeApi, browserStorage = globalThis.localStorage) {
-  if (!nativeApi) return { getItem: key => browserStorage.getItem(key), setItem: (key, value) => browserStorage.setItem(key, value), removeItem: key => browserStorage.removeItem(key), flush: async () => {}, subscribe: () => {} };
+  if (!nativeApi) return { getItem: key => browserStorage.getItem(key), setItem: (key, value) => browserStorage.setItem(key, value), removeItem: key => browserStorage.removeItem(key), keys: () => Object.keys(browserStorage), flush: async () => {}, subscribe: () => {} };
   let snapshot = await nativeApi.loadStorage();
   let revision = 0;
   let savedRevision = 0;
@@ -32,6 +32,7 @@ export async function createWorkspaceStorage(nativeApi, browserStorage = globalT
     getItem: key => Object.hasOwn(snapshot, key) ? snapshot[key] : null,
     setItem(key, value) { snapshot[key] = String(value); changed(); },
     removeItem(key) { delete snapshot[key]; changed(); },
+    keys: () => Object.keys(snapshot),
     flush,
     subscribe(callback) { listeners.add(callback); return () => listeners.delete(callback); },
   };

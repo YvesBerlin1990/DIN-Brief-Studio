@@ -576,6 +576,7 @@ function enterWorkspace(user) {
       welcomedUserId = user.uid;
       showLibrary({reset:true,persistCurrent:false});
     }
+    if (!CLOUD_SYNC_ENABLED && user.uid === LOCAL_USER.uid) setTimeout(() => { void rescueAccountWorkspaces(); }, 0);
   } else {
     currentUserId = "";
     welcomedUserId = "";
@@ -3024,7 +3025,10 @@ globalThis.studioBeforeClose = async () => {
   return true;
 };
 globalThis.studioMenuCommand = id => { if (document.querySelector('dialog[open]')) return false; const target = document.getElementById(id); target?.click(); return Boolean(target); };
-const openExternalFileText = async text => { try { await importWorkspaceText(String(text).replace(/^\uFEFF/, '')); } catch (error) { showExportError(error, "Öffnen fehlgeschlagen"); } };
+let pendingExternalFiles = [];
+// Bei offenem Dialog (z. B. Briefdetails) erst nach dem Schließen öffnen, damit kein Entwurf in den neuen Brief gerät.
+const openExternalFileText = async text => { if (document.querySelector('dialog[open]')) { pendingExternalFiles.push(text); elements.status.textContent = "Die Datei wird geöffnet, sobald das aktuelle Fenster geschlossen ist."; return; } try { await importWorkspaceText(String(text).replace(/^\uFEFF/, '')); } catch (error) { showExportError(error, "Öffnen fehlgeschlagen"); } };
+document.addEventListener('close', () => { setTimeout(() => { if (!pendingExternalFiles.length || document.querySelector('dialog[open]')) return; const next = pendingExternalFiles.shift(); void openExternalFileText(next); }, 0); }, true);
 if (globalThis.desktopBridge?.onOpenFile) { desktopBridge.onOpenFile(file => { if (file?.text) void openExternalFileText(file.text); }); void desktopBridge.pendingOpenFile().then(file => { if (file?.text) return openExternalFileText(file.text); }).catch(error => showExportError(error, "Öffnen fehlgeschlagen")); }
 const carriesFiles = event => !event.target?.matches?.('input[type=file]') && [...(event.dataTransfer?.types || [])].includes('Files');
 document.addEventListener('dragover', event => { if (carriesFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });
@@ -3130,6 +3134,30 @@ function openSyncConflict(key,entry) {
   document.getElementById('syncOtherPreview').textContent=entry.conflict.remoteDeleted?'Auf dem anderen PC entfernt.':describe(other);
   document.getElementById('syncKeepBoth').hidden=Boolean(entry.conflict.remoteDeleted||entry.conflict.localDeleted);
   document.getElementById('syncConflictDialog').showModal();
+}
+
+// Solange das Konto ausgeblendet ist: Briefe früher angemeldeter Konten einmalig in die lokale Ablage übernehmen.
+// Die Kontodaten selbst bleiben unverändert erhalten.
+const ACCOUNT_RESCUE_KEY = "din-brief-studio.accountRescue.v1";
+async function rescueAccountWorkspaces() {
+  try {
+    const done = new Set(JSON.parse(appStorage.getItem(ACCOUNT_RESCUE_KEY) || "[]"));
+    const prefix = `${LIBRARY_KEY}.account.`;
+    const scopes = (appStorage.keys?.() || []).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)).filter(uid => uid && uid !== LOCAL_USER.uid && !done.has(uid));
+    if (!scopes.length) return;
+    let copied = 0;
+    for (const uid of scopes) {
+      const before = documents.length;
+      await copyWorkspaceToScope(uid, LOCAL_USER.uid);
+      copied += Math.max(0, documents.length - before);
+      done.add(uid);
+      appStorage.setItem(ACCOUNT_RESCUE_KEY, JSON.stringify([...done]));
+    }
+    await appStorage.flush();
+    if (copied) { renderDocumentLibrary(); elements.status.textContent = `${copied} ${copied === 1 ? "Brief" : "Briefe"} aus deinem früheren Konto in die lokale Ablage übernommen`; }
+  } catch {
+    elements.status.textContent = "Briefe aus dem früheren Konto konnten nicht übernommen werden. Sie bleiben gespeichert.";
+  }
 }
 
 async function copyWorkspaceToScope(from,to) {
