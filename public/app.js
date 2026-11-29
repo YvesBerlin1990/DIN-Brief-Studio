@@ -2119,7 +2119,7 @@ async function saveProjectFile() {
     const payload={schemaVersion:3,kind:'din-brief-document',app:'DIN-Brief Studio',savedAt:new Date().toISOString(),title:active?.title||state.subject,filing:normalizeFiling(active?.filing),letter:Object.fromEntries(Object.entries(state).filter(([key])=>key!=='signatureData')),assets:await assetStore.exportAssets(refs)};
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     if(blob.size>ARCHIVE_LIMIT)throw new Error('Die Briefdatei ist größer als 128 MB. Bitte die Anlagendateien einzeln speichern.');
-    const saved=await downloadBlob(blob,`${buildPdfFilename()}.dinbrief.json`);
+    const saved=await downloadBlob(blob,`${buildPdfFilename()}.dinbrief`);
     elements.status.textContent=saved?'Briefdatei gespeichert':'Speichern abgebrochen';
   }catch(error){showExportError(error,'Briefdatei konnte nicht gespeichert werden');}
 }

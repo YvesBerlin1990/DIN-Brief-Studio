@@ -192,13 +192,13 @@ Unter „Meine Briefe“ unten „Datensicherung und Dateien“ öffnen und „A
 
 Mit „Sicherung einlesen“ kannst du die Daten wieder einlesen. Bestehende Daten bleiben erhalten. Die eingelesenen Briefe erscheinen als zusätzliche Kopien. Briefe aus einem gesicherten Papierkorb bleiben auch nach dem Einlesen im Papierkorb. Verwende für diese neuen Sicherungen Version 0.5.0 oder neuer. Sicherungen aus älteren Versionen lassen sich weiterhin einlesen. Vor der Übernahme werden auch die gespeicherten Dateien geprüft.
 
-Eine einzelne bearbeitbare Briefdatei enthält den aktuellen Brief mit seinem Namen für die Übersicht, seinen Ablageangaben, Anlagendateien, seinem Briefkopf und seinen Bildern. Zum Mitnehmen des Papierkorbs, gespeicherter Briefkopf-Vorlagen und früherer Fassungen verwende „Alle Daten sichern“. Briefdateien und Sicherungsdateien dürfen bis zu 128 MB groß sein. Die bearbeitbaren Dateien enthalten auch deine privaten Ablagenotizen; zum Weitergeben des fertigen Briefs eignen sich PDF oder Word.
+Eine einzelne bearbeitbare Briefdatei enthält den aktuellen Brief mit seinem Namen für die Übersicht, seinen Ablageangaben, Anlagendateien, seinem Briefkopf und seinen Bildern. Zum Mitnehmen des Papierkorbs, gespeicherter Briefkopf-Vorlagen und früherer Fassungen verwende „Alle Daten sichern“. Briefdateien und Sicherungsdateien dürfen bis zu 128 MB groß sein. Die bearbeitbaren Dateien enthalten auch deine privaten Ablagenotizen; zum Weitergeben des fertigen Briefs eignen sich PDF oder Word. Briefdateien haben die Endung `.dinbrief` und öffnen sich per Doppelklick in DIN-Brief Studio.
 
 Die Windows-App speichert ihre Daten einschließlich der Dateien unter `%APPDATA%\DIN-Brief Studio`. Beim Start legt sie dort bei Bedarf eine tägliche Sicherung an und behält die letzten sieben Sicherungstage. Beim Wechsel auf die neue Dateiablage wird zusätzlich der vorherige Stand gesichert. Eine Deinstallation entfernt diesen Datenordner nicht. Bei umfangreichen Beständen kannst du die App schließen und diesen gesamten Ordner an einen zweiten Ort kopieren.
 
 ## Vorhandene Browserdaten übernehmen
 
-Die frühere Webversion wird nicht mehr angeboten. Die Windows-App und der Browser haben getrennte Speicherorte. Wer die Browser-App noch geöffnet hat, wählt dort unter „Meine Briefe“ die Funktion „Alle Daten sichern“ wählen. Anschließend die Sicherung in der Windows-App importieren. Alte einzelne `.dinbrief.json`-Dateien lassen sich ebenfalls öffnen.
+Die frühere Webversion wird nicht mehr angeboten. Die Windows-App und der Browser haben getrennte Speicherorte. Wer die Browser-App noch geöffnet hat, wählt dort unter „Meine Briefe“ die Funktion „Alle Daten sichern“. Anschließend die Sicherung in der Windows-App importieren. Alte einzelne `.dinbrief.json`-Dateien lassen sich ebenfalls öffnen.
 
 ## Konto und Abgleich
 
@@ -224,7 +224,7 @@ node node_modules/electron/install.js
 npm run desktop
 ```
 
-Mit `npm run desktop:dist` entsteht der Windows-Installer; dabei laufen die Codeprüfung und 116 Fachtests. `npm run test:navigation` prüft bei laufender interner Test-Vorschau die neue Startseite, Öffnen, Suche, Entwürfe, Erinnerungen, Fassungen, Kopieren, Papierkorb, Sicherung sowie neue Briefe aus Vorlagen und Textbausteinen. Es prüft außerdem die Übersicht ohne Internet und 15 Ansichten der Übersicht. `npm run test:navigation:packaged` prüft die Abläufe mit der gepackten Windows-App und einem vollständigen Neustart.
+Mit `npm run desktop:dist` entsteht der Windows-Installer; dabei laufen die Codeprüfung und 133 Fachtests. `npm run test:navigation` prüft bei laufender interner Test-Vorschau die neue Startseite, Öffnen, Suche, Entwürfe, Erinnerungen, Fassungen, Kopieren, Papierkorb, Sicherung sowie neue Briefe aus Vorlagen und Textbausteinen. Es prüft außerdem die Übersicht ohne Internet und 15 Ansichten der Übersicht. `npm run test:navigation:packaged` prüft die Abläufe mit der gepackten Windows-App und einem vollständigen Neustart.
 
 `npm run test:desktop:packaged` prüft zusätzlich echte Dateidialoge, alte Briefdateien, PDF, Word, Zwischenablage, Vorschau, Druckaufruf und das Einlesen vollständiger Sicherungen. Die Prüfungen verwenden eigene Testablagen. Druckaufrufe und externe Programme werden abgefangen.
 

@@ -40,7 +40,7 @@ Die Windows-App dient privaten Briefen einschließlich Schreiben an Ämter und G
 
 Form A und B, Anschriften, Druckmarken und A4-Ausgabe sind geprüft. Vorschau und PDF verwenden dieselbe Seitenberechnung; der Abschluss bleibt mit dem letzten Textabschnitt zusammen. Kopierter PDF-Text wird für beide Briefschriften geprüft.
 
-Der dokumentierte Stand umfasst 116 Fachprüfungen, 215 Ansichten zur Lesbarkeit und Bedienungsprüfungen in Browser und Windows. Der Bericht mit Quellen und fiktiven Beispielbriefen liegt im Projektordner unter Unterlagen/Briefpruefung/. Die öffentlich dokumentierten DIN-Grundmaße wurden geprüft; der vollständige Normtext und ein physischer Probedruck wurden nicht geprüft. Word berechnet seine eigenen Seitenumbrüche.
+Der dokumentierte Stand umfasst 133 Fachprüfungen, 215 Ansichten zur Lesbarkeit und Bedienungsprüfungen in Browser und Windows. Der Bericht mit Quellen und fiktiven Beispielbriefen liegt im Projektordner unter Unterlagen/Briefpruefung/. Die öffentlich dokumentierten DIN-Grundmaße wurden geprüft; der vollständige Normtext und ein physischer Probedruck wurden nicht geprüft. Word berechnet seine eigenen Seitenumbrüche.
 
 ## Weitere Arbeiten
 
