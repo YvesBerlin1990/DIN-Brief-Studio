@@ -6,6 +6,8 @@ Die Updates kommen aus den Releases des **öffentlichen** Repositorys `YvesBerli
 
 ## Einmalig einrichten
 
+Du brauchst Windows 11 x64, Node.js 24 mit npm, Git und die GitHub CLI (`gh`) im PATH. Der gesetzte `GH_TOKEN` authentifiziert auch die GitHub CLI. Bei aktiviertem E-Mail-Schutz verwende im Klon vor deinen Commits deine [GitHub-noreply-Adresse](https://docs.github.com/en/account-and-profile/concepts/email-addresses).
+
 1. **Release-Ziel prüfen:** Das bestehende Repository `YvesBerlin1990/DIN-Brief-Studio` muss auf GitHub öffentlich sein. Es enthält den Quellcode und die Windows-Veröffentlichungen. Das Ziel ist in `package.json` → `build.publish` festgelegt.
 2. **Token erstellen:** GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → „Generate new token“.
    - Repository access: **Only select repositories** → `DIN-Brief-Studio`
@@ -20,7 +22,7 @@ In PowerShell im Projektordner, mit committetem, sauberem Stand:
 npm version patch
 ```
 
-Erhöht die Version (z. B. 0.10.2 → 0.10.3) und legt einen Commit samt Tag an. Für größere Änderungen `npm version minor`.
+Erhöht die Version (z. B. 0.11.0 → 0.11.1) und legt einen Commit samt Tag an. Für größere Änderungen `npm version minor`.
 
 Danach den aktuellen Veröffentlichungsbranch samt Tag pushen:
 
@@ -40,17 +42,19 @@ Fragt den Token verdeckt ab und setzt ihn nur für dieses PowerShell-Fenster. De
 npm run release
 ```
 
-Das Skript `tools/release.mjs`:
+Das Skript `tools/release/release.mjs`:
 
 1. prüft, dass Windows läuft, der Token gesetzt ist, keine offenen Änderungen bestehen und die Version neuer ist als die zuletzt veröffentlichte,
 2. führt `npm run test:windows` aus (Build und alle Prüfungen mit der echten .exe); auch das Update-Ziel in `resources/app-update.yml` wird geprüft,
 3. erstellt den Installer aus dieser App zunächst ohne Upload,
 4. entpackt das App-Paket aus dem fertigen Installer und prüft dessen `resources/app-update.yml`, das Release-Ziel, `latest.yml`, die SHA-512-Prüfsumme und die Blockmap,
-5. lädt genau die geprüften Dateien hoch und bestätigt Version und alle drei Dateien über die öffentliche GitHub-API. Bei einem Fehler wird vor dem Upload angehalten.
+5. lädt genau die geprüften Dateien über die GitHub CLI in einen Entwurf, kontrolliert sie und veröffentlicht anschließend die Version. Danach bestätigt es Version und alle drei Dateien über die öffentliche GitHub-API. Bei Fehlern der Erstellung oder Installer-Prüfung wird nichts hochgeladen.
 
-Der Build-Hook `tools/prepare-update-config.cjs` schreibt die Update-Konfiguration auch bei `--dir`-Builds. So ist sie bereits vorhanden, wenn der Installer später mit `--prepackaged` erstellt wird. `npm run test:installer` prüft einen bereits gebauten Installer separat.
+Der Build-Hook `tools/build/prepare-update-config.cjs` schreibt die Update-Konfiguration auch bei `--dir`-Builds. So ist sie bereits vorhanden, wenn der Installer später mit `--prepackaged` erstellt wird. `npm run test:installer` prüft einen bereits gebauten Installer separat.
 
 Mit `npm run release -- --ohne-tests` werden die Windows-Bedienungsprüfungen übersprungen, wenn sie für diesen App-Stand bereits bestanden sind. Der Build und die Prüfung des fertigen Installers laufen weiterhin.
+
+Ist ein Upload nach erfolgreicher Installer-Prüfung fehlgeschlagen, verwendet `npm run release -- --nur-upload` die bestehenden Dateien. Der Installer wird erneut entpackt und geprüft, aber nicht neu gebaut. Der Upload verwendet die GitHub CLI (`gh` muss im PATH liegen). Sie legt einen Entwurf an, lädt die geprüften Dateien hoch und veröffentlicht ihn erst nach Kontrolle aller drei Dateien. Ein vorhandener Entwurf derselben Version kann nach einem abgebrochenen Upload vervollständigt werden; eine bereits veröffentlichte Version wird nicht überschrieben.
 
 ## Hinweise
 

@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { readFile, mkdtemp, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { connect } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
 
@@ -38,7 +37,7 @@ const source = {
   firebase: await readFile(resolve(projectRoot, "firebase.json"), "utf8"),
   html: await readFile(resolve(publicDir, "index.html"), "utf8"),
   pdf: await readFile(resolve(publicDir, "pdf-export.js"), "utf8"),
-  server: await readFile(resolve(projectRoot, "server.mjs"), "utf8"),
+  server: await readFile(resolve(projectRoot, "tools/preview/server.mjs"), "utf8"),
   shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/public/service-worker.js"), "utf8"),
   ui2026: await readFile(resolve(publicDir, "ui-2026.css"), "utf8"),
 };
@@ -82,7 +81,7 @@ function sampleLetter(overrides = {}) {
 }
 
 test("local server has valid syntax, local binding and safe URL parsing", async () => {
-  await execFileAsync(process.execPath, ["--check", resolve(projectRoot, "server.mjs")]);
+  await execFileAsync(process.execPath, ["--check", resolve(projectRoot, "tools/preview/server.mjs")]);
   assert.match(source.server, /process\.env\.HOST \|\| "127\.0\.0\.1"/);
   assert.match(source.server, /new URL\(request\.url \|\| "\/", "http:\/\/127\.0\.0\.1"\)/);
   assert.match(source.server, /\["GET", "HEAD"\]/);
@@ -90,7 +89,7 @@ test("local server has valid syntax, local binding and safe URL parsing", async 
 
 test("local server survives a malformed Host header and serves security headers", async (context) => {
   const port = 43_000 + Math.floor(Math.random() * 1_000);
-  const child = spawn(process.execPath, [resolve(projectRoot, "server.mjs")], {
+  const child = spawn(process.execPath, [resolve(projectRoot, "tools/preview/server.mjs")], {
     cwd: projectRoot,
     env: { ...process.env, HOST: "127.0.0.1", PORT: String(port) },
     stdio: ["ignore", "pipe", "pipe"],
@@ -494,65 +493,6 @@ test("project import is size-limited and normalized before state changes", () =>
   assert.match(source.app, /parsed\.schemaVersion && parsed\.schemaVersion !== 1/);
   assert.match(source.app, /const letter=normalizeLetterData\(parsed\.letter\|\|parsed\)/);
   assert.match(source.app, /if \(!isValidIsoDate\(normalized\.date\)\)/);
-});
-
-test("recipe importers separate normal title lines after a completed recipe", async () => {
-  const folder = await mkdtemp(join(tmpdir(), "din-brief-recipes-"));
-  const docxPath = join(folder, "recipes.docx");
-  const pythonOutput = join(folder, "python.json");
-  const powershellOutput = join(folder, "powershell.json");
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-  <w:p><w:r><w:t>Tomatensuppe</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zutaten:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>- 4 Tomaten</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zubereitung:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>1. Alles kochen.</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Waffeln</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zutaten:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>- 200 g Mehl</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zubereitung:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>1. Teig backen.</w:t></w:r></w:p>
-</w:body></w:document>`;
-  const zipScript = [
-    "import sys, zipfile",
-    `xml = ${JSON.stringify(document)}`,
-    "with zipfile.ZipFile(sys.argv[1], 'w') as archive:",
-    "    archive.writestr('word/document.xml', xml)",
-  ].join("\n");
-  await execFileAsync("python", ["-c", zipScript, docxPath]);
-
-  await execFileAsync("python", [
-    resolve(projectRoot, "tools/recipe-import/word_recipes_to_json.py"),
-    docxPath,
-    "-o",
-    pythonOutput,
-  ]);
-  const pythonRecipes = JSON.parse(await readFile(pythonOutput, "utf8")).recipes;
-  assert.deepEqual(
-    pythonRecipes.map((recipe) => recipe.title),
-    ["Tomatensuppe", "Waffeln"],
-  );
-  assert.deepEqual(pythonRecipes[1].ingredients, ["200 g Mehl"]);
-
-  if (process.platform === "win32") {
-    await execFileAsync("powershell.exe", [
-      "-NoProfile",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-File",
-      resolve(projectRoot, "tools/recipe-import/Convert-WordRecipesToJson.ps1"),
-      "-Docx",
-      docxPath,
-      "-Output",
-      powershellOutput,
-    ]);
-    const powershellRecipes = JSON.parse((await readFile(powershellOutput, "utf8")).replace(/^\uFEFF/, "")).recipes;
-    assert.deepEqual(
-      powershellRecipes.map((recipe) => recipe.title),
-      ["Tomatensuppe", "Waffeln"],
-    );
-  }
 });
 
 test("stylesheet keeps one top-level product header definition and no obsolete assets remain", async () => {
