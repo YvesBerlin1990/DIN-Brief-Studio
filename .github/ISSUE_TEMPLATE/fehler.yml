@@ -6,13 +6,6 @@ body:
     attributes:
       value: Bitte keine echten Briefe, Anschriften, Passwörter oder Kontodaten hochladen. Screenshots vorher bereinigen.
   - type: input
-    id: version
-    attributes:
-      label: Programmversion
-      placeholder: Zum Beispiel 0.10.2
-    validations:
-      required: true
-  - type: input
     id: windows
     attributes:
       label: Windows-Version

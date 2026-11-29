@@ -1,241 +1,109 @@
 # DIN-Brief Studio für Windows
 
-Version 0.10.2 aktualisiert verwendete Hilfsbibliotheken. „Meine Briefe“ bleibt großzügig und übersichtlich gegliedert. Ein kühler grauer Hintergrund, die helle Briefliste und ein sanft blauer Briefauszug geben der Übersicht mehr Struktur. Die App bleibt lokal ohne Pflichtkonto nutzbar.
+Mit DIN-Brief Studio schreibst du private Briefe, findest gespeicherte Entwürfe wieder und erstellst PDF- oder Word-Dateien. Die App arbeitet lokal ohne Konto. Die Oberfläche verwendet Tintenblau, Ocker und warmes Papierweiß.
 
-## Installieren und starten
+## Installieren und aktualisieren
 
-1. Den Installer `DIN-Brief-Studio-0.10.2-Windows-x64-Setup.exe` aus der [aktuellen GitHub-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest) herunterladen und öffnen.
-2. Den Installationsort auswählen und die Installation abschließen.
-3. DIN-Brief Studio über das Startmenü öffnen.
+1. Öffne die [Windows-Veröffentlichungen auf GitHub](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest).
+2. Lade den angebotenen Windows-x64-Installer herunter und starte ihn.
+3. Wähle den Installationsort und öffne die App danach über das Startmenü.
 
-Die App benötigt zum Schreiben und Speichern keine Internetverbindung und kein Konto. Zusätzliche Entwicklungsprogramme sind nicht erforderlich.
+Den aktuellen Veröffentlichungsstand findest du in der [README](../README.md#installieren). Für die normale Nutzung brauchst du Windows 11 x64, aber keine Entwicklungswerkzeuge.
 
-## Briefe schreiben und speichern
+Der Installer ist noch nicht digital signiert. Windows SmartScreen kann deshalb eine Warnung anzeigen. Wenn du den Installer bewusst aus der angegebenen Veröffentlichung geladen hast, kannst du über **Weitere Informationen → Trotzdem ausführen** fortfahren.
 
-Die App startet mit „Meine Briefe“. Oben bleiben „Meine Briefe“, „Vorlagen“, „Dateien“ und „Neuer Brief“ erreichbar. Mit „Neuer Brief“ beginnst du leer, mit „Mit Schreibhilfe beginnen“ führt dich die App durch die Eingabe. „Brief fortsetzen“ öffnet den zuletzt geöffneten Brief.
+Ab 0.11.0 sucht die App beim Start und alle sechs Stunden nach Updates. Sie lädt neue Versionen im Hintergrund und installiert sie beim Beenden. **Hilfe → Nach Updates suchen …** startet die Suche von Hand. **Hilfe → Über DIN-Brief Studio** zeigt deine installierte Version.
 
-Die Übersicht bietet „Alle Briefe“, „Entwürfe“, „Erinnerungen“ und „Papierkorb“. Klicke den Namen eines Briefs, um ihn zu öffnen. Im Menü „…“ an jedem Brief findest du Ablage, frühere Fassungen, Kopie und Papierkorb. „Filtern und sortieren“ öffnet zusätzliche Auswahlmöglichkeiten. Vollständig leere, unbenannte Arbeitsentwürfe werden ausgeblendet; sie bleiben in der Sicherung erhalten.
+**Version 0.10.2 aktualisiert sich noch nicht selbst.** Installiere den neuen Installer einmal von Hand. Schreiben und lokales Speichern funktionieren auch ohne Internet.
 
-Ein geöffneter Brief hat die drei Bereiche „Briefangaben“, „Schreiben“ und „Fertigstellen“. Über „Meine Briefe“ gelangst du zurück zur Übersicht. Änderungen bleiben dabei erhalten. Unter „Vorlagen“ findest du getrennte Bereiche für Briefvorlagen, Textbausteine und eigene Briefköpfe. Eine Auswahl zeigt zuerst eine Vorschau. Erst die Schaltfläche zum Verwenden verändert einen Brief.
+## Einen Brief beginnen
 
-„Briefname · nur in deiner Übersicht“ dient nur zum Wiederfinden eines gespeicherten Briefs. Dieser Name wird nicht auf den Brief gedruckt. Der Betreff aus dem Bereich „Schreiben“ erscheint dagegen auf dem Brief. Hinweise auf fehlende Absenderangaben stehen direkt beim Absender. Offene Platzhalter werden bei Bedarf oberhalb der Briefvorschau angezeigt. Diese Hinweise werden nicht mitgedruckt. Der allgemeine Versandhinweis ist bei passenden Vorlagen unter „Fertigstellen“ zu finden. Er ist zunächst zugeklappt und lässt sich mit „Hinweis zum Versand“ öffnen.
+Die App startet mit **Meine Briefe**. **Neuer Brief** öffnet einen leeren Brief. Über den kleinen Pfeil daneben wählst du:
 
-Änderungen werden automatisch gespeichert. Der Brief lässt sich außerdem als PDF, Word-Datei oder bearbeitbare Briefdatei speichern. Rechts über der Briefvorschau wählst du unter „Ansicht“ die Vergrößerung. Zur Auswahl stehen „Ganze Seite“, „Seitenbreite“ sowie 50, 75, 85, 100, 125, 150, 175, 200, 250 und 300 Prozent. Minus und Plus wechseln zur nächsten kleineren oder größeren Stufe. Bei großen Ansichten kannst du die Briefseite waagerecht und senkrecht verschieben. Die Ansichtsleiste bleibt erreichbar. Die Vergrößerung gilt nur für den Bildschirm; das Druckformat bleibt A4.
+- **Leerer Brief:** direkt mit deinen Angaben beginnen.
+- **Aus Vorlage:** zuerst einen passenden Entwurf ansehen.
+- **Mit Schreibhilfe:** dein Anliegen Schritt für Schritt vorbereiten und anschließend in den Editor übernehmen.
 
-Über der Briefvorschau steht eine einzelne Angabe zum Umschlag: „Für Fensterumschlag“ oder „Für Umschlag ohne Fenster“. Fehlt die Empfängeradresse oder ist sie zu lang, erscheint dort stattdessen der entsprechende Hinweis. Die Auswahl zwischen Form A und Form B findest du unter „Fertigstellen“.
+Einen gespeicherten Brief öffnest du über seinen Namen oder **Brief fortsetzen**. Über **Meine Briefe** kommst du jederzeit zur Übersicht zurück; deine Änderungen werden automatisch gespeichert.
 
-Faltmarken und Lochmarke stellst du unter „Fertigstellen“ → „Druckeinstellungen“ im Bereich „Druckmarken“ ein. Beide lassen sich unabhängig ein- oder ausschalten. Diese Einstellung wird im Brief gespeichert und gilt auch für PDF, Word und den Ausdruck.
+## 1. Briefangaben
 
-## Briefübersicht
+Trage unter **Empfänger** die Anschrift ein und wechsle anschließend zu **Absender**. Die **Eingabehilfe öffnen** bietet einzelne Felder für Deutschland, Postfach und Ausland. Zusätze wie Abteilung oder Ansprechpartner kannst du ergänzen. **Adresse übernehmen** fügt die Anschrift ein; Abbrechen lässt den bisherigen Stand bestehen.
 
-„Meine Briefe“ nutzt breite Fenster besser aus. Größere Briefnamen, Empfänger und Betreff erleichtern das Wiederfinden. Der zuletzt geöffnete Brief ist dezent blau hervorgehoben. Suche und Filter bleiben direkt bei der Liste.
+Unter **Datum, Nummern und Anlagenliste** findest du Ort, Datum sowie Kunden-, Vertrags- und Aktenzeichen. Der Name des Briefs in deiner Übersicht dient nur zum Wiederfinden. Auf dem Brief erscheint der Betreff aus dem Schritt Schreiben.
 
-In breiten Fenstern steht daneben ein lesbarer Einblick mit Empfänger, Betreff und Textauszug. „Brief fortsetzen“ führt zum zuletzt geöffneten Brief zurück. Schränkst du die Liste durch Suche oder Filter ein, zeigt der Einblick einen Brief aus dieser Auswahl. Mit „Brief öffnen“ gelangst du genau zu diesem Brief. Der Auszug dient dem schnellen Wiedererkennen; die vollständige Briefseite öffnest du im Schreibbereich.
+## 2. Schreiben
 
-In schmaleren Fenstern wird der Einblick als kompakter Bereich oberhalb der Liste angezeigt. Wenn noch keine Briefe vorhanden sind, kannst du direkt einen Brief beginnen oder Vorlagen ansehen. Die Speicherbestätigung steht in der Übersicht oben und verdeckt keine Einträge.
+Bearbeite Betreff, Anrede, Brieftext, Grußformel und Namen direkt auf dem Brief. Über der Seite stehen Schrift, Größe, **Fett**, **Kursiv**, **Aufzählung** und **Nummerierte Liste**. Rückgängig und Wiederholen helfen bei Korrekturen.
 
-## Vorlagen, Anschriften und Briefaufbau
+**Rechtschreibung prüfen** verwendet ein deutsches Offline-Wörterbuch. Du kannst Vorschläge übernehmen und eigene Wörter ergänzen. Mit **Strg + Umschalt + Leertaste** setzt du ein geschütztes Leerzeichen, etwa zwischen „12“ und „€“.
 
-**Vorhandene Nummern verwenden:** Wenn du eine Briefvorlage auswählst und passende Kunden-, Vertrags- oder Aktenzeichen bereits im geöffneten Brief stehen, erscheint „Vorhandene Nummern verwenden“. In der Vorschau siehst du das Ergebnis. Du kannst die Übernahme ausschalten. Bei einem neuen Brief werden die verwendeten Nummern auch in dessen Briefangaben übernommen. Der Text eines geöffneten Briefs wird erst nach deiner Bestätigung ersetzt und vorher als frühere Fassung gesichert.
+Mit **Seitenleiste einblenden** erreichst du Anlagen, Briefkopf, Bildunterschrift und Abstände. **Seitenleiste ausblenden** schafft wieder Platz. Im Schreibschritt ist sie zunächst geschlossen. **Zurück**, **Weiter** oder die drei Schritte oben wechseln den Bereich, ohne deine Eingaben zu verwerfen.
 
-Auch unter „Fertigstellen“ lassen sich passende Angaben über „Vorhandene Nummern einsetzen“ übernehmen. Die App zeigt zuerst, welche Werte eingesetzt werden. Unklare Stellen wie [Datum] bleiben zum eigenen Ausfüllen stehen. Formatierungen und Listen bleiben erhalten.
+Unter **Ansicht** vergrößerst oder verkleinerst du die Briefseite. Ganze Seite, Seitenbreite und feste Prozentwerte betreffen nur die Bildschirmdarstellung; die Ausgabe bleibt A4. Mehrseitige Briefe bleiben direkt auf ihren Seiten bearbeitbar.
 
-**Anschrift und Briefaufbau:** Form A verwendet jetzt denselben Aufbau wie Form B, um 18 mm nach oben versetzt. Das betrifft Anschrift, Datum und Beginn des Brieftexts. Bei älteren Form-A-Briefen wird der frühere Standardabstand angepasst; abweichende eigene Abstandseinstellungen bleiben erhalten. Die kleine Absenderzeile über der Anschrift wird dunkel und ohne Unterstreichung ausgegeben. Sie bleibt mindestens 8 Punkt groß. Zu lange Zeilen müssen gekürzt werden.
+## 3. Fertigstellen
 
-Die Standardanschrift bietet bis zu sechs Zeilen. Leere Zeilen werden in der Briefausgabe ausgelassen. Lange Anschriften werden in Vorschau und PDF gleich eingepasst. Reicht der Platz nicht, führt die Abschlussprüfung direkt zur Anschrift. Zu umfangreiche Kontaktangaben, Bezugsnummern und zu lange Ortsangaben werden ebenfalls vor der Ausgabe gemeldet. Die Kontakt- und Bezugsangaben werden dafür nicht auf winzige Schrift verkleinert.
+Die Briefprüfung zeigt zuerst offene Punkte. Mit **Bearbeiten** gelangst du zur jeweiligen Angabe. **Alle Prüfpunkte ansehen** öffnet die vollständige Liste. Fehlende oder zu lange Anschriften und andere Platzprobleme müssen vor der Ausgabe behoben werden. Bewusst ausgeschaltete Druckmarken gelten nicht als Fehler.
 
-**Zusammengehörige Angaben:** Mit Strg + Umschalt + Leertaste setzt du im Brieftext ein geschütztes Leerzeichen. So bleiben zum Beispiel „12 €“ oder „§ 12“ beim Zeilenwechsel zusammen.
+Wenn dein Brief bereit ist, kannst du **PDF speichern**, **Word-Datei speichern**, **Drucken** oder **Briefvorschau öffnen** wählen. Unter **Druckeinstellungen** liegen Form A und B, Faltmarken, Lochmarke und weitere Einstellungen. Die Markierungen lassen sich unabhängig schalten und werden mit dem Brief gespeichert.
 
-A4 beschreibt das Papierformat 210 × 297 mm. Für die Anordnung des Briefs ist DIN 5008 maßgeblich. Die öffentlich dokumentierten Grundmaße sowie die Postvorgaben wurden geprüft. Eine vollständige Prüfung gegen den kostenpflichtigen Normtext ist damit nicht verbunden. Einen Ausdruck mit dem eigenen Drucker und Fensterumschlag bitte mit „Tatsächliche Größe“ beziehungsweise 100 % prüfen. Die ausführlichen Ergebnisse und vier fiktive Beispielbriefe liegen unter Unterlagen/Briefpruefung/.
+PDF und Schreibansicht verwenden dieselbe Seitenberechnung. Grußformel und Name bleiben möglichst beim letzten Textabschnitt. Word-Dateien sind bearbeitbar; Word berechnet die Seitenumbrüche selbst.
 
-## Text aus der PDF kopieren
+Für einen Ausdruck wählst du im PDF-Programm A4 und **100 Prozent** beziehungsweise **Tatsächliche Größe**. Prüfe einen Probedruck mit deinem Drucker und Umschlag. Die vollständige DIN-5008-Norm wurde nicht geprüft.
 
-Wörter wie „schriftlich“, „Auskunft“, „Anschriften“, „Hälfte“ und „Fachkraft“ lassen sich aus neu gespeicherten PDFs korrekt kopieren und suchen. Die Korrektur gilt für beide Briefschriften sowie für normale, fette, kursive und fett-kursive Texte. Auch bei einem Formatwechsel innerhalb eines Wortes wird kein zusätzliches Leerzeichen mehr erzeugt. Absender, Anschrift, Betreff, Brieftext, Fußzeile und Anlagenliste werden einbezogen.
+## Vorlagen, Textbausteine und Briefköpfe
 
-Du musst dafür nichts einstellen. Bereits erstellte PDFs bitte über den gespeicherten Brief erneut als PDF speichern. Die Korrektur betrifft die neu erzeugte Datei; vorhandene PDF-Dateien werden nicht nachträglich verändert. Schriftgrößen, Farben und die Bedienoberfläche bleiben erhalten. Die mehrseitige Vorschau verwendet weiterhin dieselbe Seitenberechnung wie die PDF.
+Unter **Vorlagen** gibt es drei getrennte Bereiche:
 
-Die Prüfung liest die tatsächlichen PDF-Dateien mit zwei unabhängigen Werkzeugen aus. Zusätzlich werden beide Schriftarten, Umlaute, ß, Namen mit Akzenten, Sonderzeichen und ein langer Brief in der Browser- und Windows-Ausgabe geprüft. Der lange Beispielbrief behält drei Seiten.
+| Bereich | So verwendest du ihn |
+| --- | --- |
+| Briefvorlagen | Suche oder filtere die 30 Entwürfe nach deinem Anliegen. Eine Auswahl zeigt zunächst eine Vorschau. **Neuen Brief mit dieser Vorlage beginnen** legt einen Brief an. **Text im geöffneten Brief ersetzen** fragt vorher nach und sichert den bisherigen Text als frühere Fassung. |
+| Textbausteine | Lege mit **Neuer Textbaustein** eigene Texte an. Aus einem geöffneten Brief wird der Text angehängt; aus der Übersicht entsteht ein neuer Brief. Gleiche Namen ersetzen einander nicht. |
+| Eigene Briefköpfe | Speichere Name, Zusatz, Kontakt, Logo und Fußzeile als Vorlage. Beim Verwenden erhält dein Brief eine eigene Kopie; spätere Änderungen der Vorlage verändern ihn nicht. |
 
-## Mehrseitige Briefe
+Ersetze Angaben in eckigen Klammern. Passende vorhandene Kunden-, Vertrags- und Aktenzeichen kannst du vor der Übernahme gezielt einsetzen. Unklare Platzhalter bleiben zum eigenen Ausfüllen stehen. Hinweise und Quellen zur Vorlage werden nicht mitgedruckt.
 
-Der Brief bleibt direkt auf den Seiten bearbeitbar. Zeilen, Seitenumbrüche, Anlagenliste und Fußzeilen werden gemeinsam für die Schreibansicht und die PDF berechnet. Zwischen den A4-Blättern ist ein schmaler grauer Abstand sichtbar. Er gehört nur zur Ansicht. Fußzeilen und Seitenzahlen stehen auf jedem Blatt an ihrer vorgesehenen Stelle. Eine kleine Lücke über der Werkzeugleiste beim Scrollen ist entfernt.
+Vorlagen für Behörden und Gerichte sind für die jeweils beschriebene Verwendung gedacht. Beachte Fristen, vorgeschriebene Formulare und Versandwege. Bei ungespeicherten Vorlagenänderungen fragt die App vor einem Wechsel nach.
 
-Am Briefende wird bei Bedarf zuerst der Abstand vor der Grußformel um höchstens 2 mm verkürzt. Reicht das nicht, wechseln die letzten Textzeilen zusammen mit Grußformel und Unterschrift auf die nächste Seite. Schriftgröße und gespeicherter Text bleiben erhalten. Im geprüften langen Beispielbrief stehen Abschluss und Name jetzt auf Seite 3; die fast leere vierte Seite entfällt.
+## Anlagen, Logo und Unterschrift
 
-„Vorschau öffnen“ und „Drucken“ öffnen die fertige PDF. Für den Ausdruck im PDF-Programm A4 und „Tatsächliche Größe“ beziehungsweise 100 % wählen. So bleiben die angezeigten Seitenumbrüche erhalten. Angehängte Dateien folgen in der PDF auf den Brief; ihre zusätzlichen Seiten werden gesondert angegeben. In der Schreibansicht stehen die Briefseiten, die vollständige Ausgabe mit Anlagendateien sieht man über „Vorschau öffnen“.
+Öffne beim Schreiben die Seitenleiste. Du kannst PDF- und Bilddateien hinzufügen, ihre Reihenfolge ändern und sie wieder entfernen. Die Anlagenliste im Brief ist unabhängig von den beigefügten Dateien. In der fertigen PDF folgen die Anlagendateien auf den Brief; die vollständige Ausgabe siehst du über die Briefvorschau.
 
-Geprüft sind kurze und lange Briefe, große Schrift, beide Briefformen, Listen, manuelle Zeilenwechsel, Textbearbeitung, Rückgängig, Speichern und erneutes Öffnen. Word-Dateien bleiben als bearbeitbare Ausgabe verfügbar; Word berechnet Seitenumbrüche selbst.
+Ein eigener Briefkopf kann Logo und Fußzeile enthalten. Unter **Unterschrift als Bild** fügst du ein PNG- oder JPG-Bild ein und wählst eine passende Größe. Briefkopf, Logo, Fußzeile und Bildunterschrift werden in PDF und Word übernommen.
 
-## Anschrift für Fensterumschläge
+## Briefe ablegen und wiederfinden
 
-Bei Briefen für Fensterumschläge (Form B) entfällt die doppelte Absenderanschrift rechts. Dort stehen bei Bedarf weiterhin Kontaktangaben sowie Kunden-, Vertrags- und Aktenzeichen. Die kleine Absenderzeile beginnt wie die Empfängeradresse 25 mm vom linken Blattrand entfernt. Ohne Versandzusätze steht sie unmittelbar über der Anschrift. Die große ungenutzte Lücke entfällt. Bei Form B bleibt der Empfängerbereich bei 62,7 mm von oben; Form A verwendet 44,7 mm. Die Faltmarken von Form A stehen bei 87 und 192 mm, die von Form B bei 105 und 210 mm. Die Lochmarke bleibt in der Blattmitte bei 148,5 mm.
+**Meine Briefe** bietet **Alle Briefe**, **Entwürfe**, **Erinnerungen** und **Papierkorb**. Suche und **Filtern und sortieren** helfen beim Wiederfinden. In breiten Fenstern steht daneben ein Briefauszug; **Brief öffnen** öffnet genau den angezeigten Brief.
 
-Die Positionen gelten für die Schreibansicht, PDF und Word. Briefe mit einer eigenen Absenderzeile und Briefe mit automatisch gebildeter Absenderzeile werden gleich behandelt. Bereits gespeicherte Texte und Anschriften werden nicht umgeschrieben. Ein Probedruck mit dem eigenen Fensterumschlag bleibt sinnvoll.
+Im Menü **…** eines Briefs findest du Ablage, frühere Fassungen, Kopie und Papierkorb. Unter **Ablage** kannst du Gruppe, Bearbeitungsstand, Erinnerung und private Notizen ergänzen. Diese Angaben erscheinen nicht auf dem gedruckten Brief.
 
-## Vorlagen übersichtlich verwenden
+Mit **In den Papierkorb** bleibt ein Brief zunächst wiederherstellbar. **Wiederherstellen** holt ihn einschließlich früherer Fassungen zurück. Erst **Endgültig löschen** entfernt ihn aus dieser Ablage. Vorhandene Sicherungsdateien bleiben bestehen.
 
-„Vorlagen“ ist eine eigene Seite. Die drei Reiter sind „Briefvorlagen“, „Textbausteine“ und „Eigene Briefköpfe“. Suche und die Auswahl nach Anliegen helfen beim Finden. „Zurück zum Brief“ führt zum zuvor geöffneten Brief; wurde die Seite aus der Übersicht geöffnet, geht es zu „Meine Briefe“ zurück.
+## Frühere Fassungen und Sicherungen
 
-Bei den **Briefvorlagen** zeigt ein Klick zunächst den Entwurf. „Neuen Brief mit dieser Vorlage beginnen“ legt einen eigenen Brief an. „Text im geöffneten Brief ersetzen“ erscheint nur, wenn zuvor ein Brief geöffnet war. Vor dem Ersetzen fragt die App nach. Anschriften und Ablage bleiben erhalten, der bisherige Text wird als frühere Fassung gesichert. Angaben in eckigen Klammern anschließend ausfüllen. Unter „Hinweise und Quellen“ stehen passende Hinweise und Links, die nicht gedruckt werden.
+Öffne im Briefmenü **… → Frühere Fassungen**. Wähle einen Stand aus und prüfe den Inhalt. Erst **Diese Fassung wiederherstellen** übernimmt ihn. Auch der bisherige Stand bleibt dabei als frühere Fassung erhalten.
 
-Es gibt 30 Briefvorlagen für den privaten Gebrauch. Die Themen sind Alltag, Verträge und Einkäufe, Geld und Bank, Wohnen und Miete, Versicherungen, Bewerbungen, Datenschutz, Ämter und Behörden sowie Gerichte. Schreiben an Unternehmen sind aus deiner Sicht als Privatperson formuliert. Die bisherige Rechnungserinnerung ist jetzt eine Erinnerung an eine vereinbarte private Rückzahlung. Bewerbungen bleiben für deine persönliche Stellensuche erhalten.
+Die App sichert frühere Stände während der Arbeit und vor größeren Änderungen. Mit **Fassung sichern** kannst du selbst einen Stand festhalten. Pro Brief bleiben bis zu 30 frühere Fassungen erhalten; bei sehr großen Briefen können es weniger sein.
 
-Neu sind „Mangel in der Mietwohnung melden“, „Antrag an eine Behörde schreiben“, „Unterlagen an eine Behörde nachreichen“ sowie drei Schreiben für laufende Gerichtsverfahren: Unterlagen einreichen, neue Anschrift mitteilen und nach dem Stand fragen. Die allgemeine Terminvorlage gilt für private Termine. Der Widerspruch ist ausdrücklich auf behördliche Bescheide beschränkt, bei denen dieser Rechtsbehelf vorgesehen ist.
+Unter **Meine Briefe → Datensicherung und Dateien → Alle Daten sichern** erstellst du eine vollständige Sicherung. Sie enthält Briefe, Textgestaltung, Fassungen, Papierkorb, Ablageangaben, Erinnerungen, Anlagen, Bilder, Briefköpfe, Textbausteine und eigenes Wörterbuch. Bewahre eine Kopie an einem zweiten Ort auf.
 
-Bei Ämtern vorgeschriebene Formulare und Einreichungswege beachten. Bei Gerichten auch Aktenzeichen, Fristen, Formvorgaben und eine gegebenenfalls erforderliche anwaltliche Vertretung prüfen. Für formgebundene Schreiben reicht eine gewöhnliche E-Mail nicht aus. Unter „Hinweise und Quellen“ sind offizielle Informationen zu sicheren elektronischen Wegen verlinkt. Die Vorlagen für Gerichte sind Begleit- und Mitteilungsschreiben, keine universellen Klagen oder Rechtsmittel. Hinweise werden nicht gedruckt. Vorhandene Briefe und eigene Vorlagen werden nicht automatisch umgeschrieben.
+**Sicherung einlesen** fügt die gesicherten Briefe als zusätzliche Kopien hinzu. Bestehende Briefe bleiben erhalten. Automatische tägliche Sicherungen liegen ebenfalls auf deinem PC; die App behält sieben Sicherungstage und verwendet sie bei Bedarf zur Wiederherstellung einer beschädigten Ablage.
 
-Unter **Textbausteine** stehen eigene Texte und passende Textvorschläge getrennt in der Liste. „Neuer Textbaustein“ beginnt einen neuen Eintrag. Name und Text bearbeiten und „Textbaustein speichern“ wählen. Gleiche Namen ersetzen einander nicht. Der Name bleibt intern; eingefügt wird nur der Text. Aus einem geöffneten Brief heraus wird der Text angehängt und der bestehende Text bleibt erhalten. Aus der Übersicht heraus entsteht ein neuer Brief. Ein Textvorschlag kann als eigener Baustein gespeichert werden. Löschen entfernt nur die Vorlage, keine schon eingefügten Texte.
+Die lokale Ablage liegt unter `%APPDATA%\DIN-Brief Studio`. Eine Deinstallation entfernt sie nicht. Wenn du den gesamten Datenordner kopieren möchtest, schließe die App vorher.
 
-Unter **Eigene Briefköpfe** einen Eintrag wählen oder „Neuer Briefkopf“ verwenden. Name für die Auswahl, dein Name auf dem Brief, Zusatz, Kontakt, Fußzeile und Logo sind getrennte Angaben. Die Vorschau zeigt den Entwurf. Mit „Briefkopf speichern“ bleibt er in der Auswahl. „Diesen Briefkopf im geöffneten Brief verwenden“ übernimmt eine Kopie in den zuvor geöffneten Brief. Aus der Übersicht beginnt damit ein neuer Brief. Bereits verwendete Briefköpfe bleiben eigenständige Bestandteile ihrer Briefe.
+## .dinbrief-Dateien öffnen und weitergeben
 
-Bei ungespeicherten Änderungen fragt die App vor dem Wechseln oder Schließen nach. „Abbrechen“ erhält den Entwurf; „Änderungen verwerfen“ lädt wieder den gespeicherten Stand. Die lokale Nutzung, vollständige Sicherung und der optionale Abgleich der eigenen Textbausteine und Briefköpfe bleiben erhalten.
+Über **Datei → Briefdatei speichern …** speicherst du einen bearbeitbaren Brief als `.dinbrief`. Ein Doppelklick auf die Datei öffnet sie in DIN-Brief Studio. Du kannst sie auch auf das App-Fenster ziehen oder über **Datei → Briefdatei oder Sicherung öffnen …** auswählen. Alte `.dinbrief.json`-Dateien lassen sich weiterhin öffnen.
 
-## Einfach durch die Brieferstellung
+Eine Briefdatei enthält den aktuellen Brief samt Ablageangaben, Anlagen und Bildern. Für frühere Fassungen und deine gesamten Vorlagen verwendest du die vollständige Datensicherung. Brief- und Sicherungsdateien dürfen bis zu 128 MB groß sein.
 
-Unter „Briefangaben“ stehen Empfänger, Absender sowie „Datum, Nummern und Anlagenliste“. Im Bereich „Schreiben“ bearbeitest du Betreff, Anrede, Brieftext, Grußformel und Namen direkt an ihrer Stelle auf dem Brief. Die Textgestaltung steht darüber. „Seitenleiste einblenden“ zeigt bei Bedarf die Leiste für Anlagen, Briefkopf, Unterschrift und Abstände. „Zurück“ und „Weiter zum Fertigstellen“ stehen beim Schreiben oben neben der Schrittfolge. Sie führen zu den Briefangaben beziehungsweise zur Ausgabe. Mit „Zurück“ oder den drei Schritten oben kannst du jederzeit wechseln; deine Eingaben bleiben erhalten.
+Bearbeitbare Briefdateien enthalten auch private Ablagenotizen. Zum Weitergeben eines fertigen Schreibens eignen sich PDF oder Word. Unter **Brieftext weitergeben** stehen weitere Möglichkeiten bereit.
 
-In allen Schritten schafft „Seitenleiste ausblenden“ Platz für den Brief. „Seitenleiste einblenden“ zeigt sie wieder. Beim Schreiben ist die Seitenleiste mit Anlagen und Briefgestaltung zunächst geschlossen. Die Eingabeleiste beginnt etwas breiter; eine selbst gewählte Breite bleibt erhalten.
+## Lokale Nutzung und Hilfe
 
-Unter „Fertigstellen“ zeigt die Prüfung zuerst die offenen Punkte. „Bearbeiten“ führt direkt zur betroffenen Angabe und öffnet nötige Zusatzfelder. Eine fehlende Empfängeradresse wird dabei nur einmal gezählt. Unter „Alle Prüfpunkte ansehen“ kannst du die vollständige Prüfung öffnen. Speichern und Drucken stehen vor den zugeklappten „Druckeinstellungen“. Bewusst ausgeschaltete Falt- und Lochmarken gelten nicht als Fehler.
+Konto und Online-Abgleich sind vorübergehend ausgeblendet. Briefe bleiben in der lokalen Ablage. Für den Wechsel auf einen anderen PC verwendest du eine vollständige Sicherung. Die technische Dokumentation dazu liegt unter [Konto und Abgleich](firebase-sync.md).
 
-## Anschriften eingeben
+Unter **Hilfe** findest du Updatesuche, Versionsangabe und Lizenzen. Für Fehler oder Vorschläge nutze die [GitHub-Vorlagen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/issues/new/choose) und bereinige Screenshots vorher von echten Briefdaten.
 
-Unter „Briefangaben“ wählst du zwischen „Empfänger“ und „Absender“. Es ist jeweils nur der gewählte Bereich sichtbar. Du kannst jederzeit wechseln. Mit „Weiter zum Absender“ gelangst du zu deinen Angaben und anschließend mit „Weiter zum Schreiben“ zum Brieftext.
-
-Unter „Empfänger“ kannst du die gesamte Adresse direkt eingeben. „Eingabehilfe öffnen“ öffnet ein eigenes Fenster für Name, Straße oder Postfach sowie Ort. Abteilung oder Ansprechpartner lassen sich bei Bedarf ergänzen. Eine passende vorhandene Anschrift wird vorausgefüllt. Wähle zwischen Deutschland, Postfach und Ausland und bestätige mit „Adresse übernehmen“. „Abbrechen“ und die Escape-Taste lassen die bisherige Adresse unverändert. Du kannst die übernommene Adresse anschließend weiterhin frei bearbeiten.
-
-Unter „Absender“ stehen dein Name, Straße oder Postfach sowie Postleitzahl und Ort. Der Name wird auch am Briefende verwendet. E-Mail-Adresse, Telefonnummer und Land kannst du unter „Kontakt und Land“ ergänzen.
-
-„Absenderzeile im Fenster“ enthält die kleine Zeile über der Empfängeradresse. Sie wird bei neuen Briefen automatisch aus deinen Angaben gebildet. Wenn du dort einen eigenen Text eingibst, bleibt dieser erhalten. Der Zusatz „Eigener Text“ zeigt das auch im zugeklappten Bereich an. Mit „Automatisch aus meiner Adresse bilden“ wechselst du zurück. Eigene Absenderzeilen aus älteren Briefen bleiben erhalten.
-
-Bei einem deutschen Postfach ersetzt die Postfachzeile Straße und Hausnummer. Die Anschrift steht ohne Leerzeilen linksbündig. Bei Auslandsanschriften kannst du die Ortszeile mit Postleitzahl und gegebenenfalls Region in der vor Ort üblichen Reihenfolge eingeben. Die Hilfe setzt Ortszeile und Zielland in Großbuchstaben; das Zielland steht zuletzt. Ein Länderkürzel gehört nicht vor die Postleitzahl. Siehe die Hinweise der Deutschen Post zu [Briefumschlägen](https://www.deutschepost.de/de/b/briefumschlag-richtig-beschriften.html) und [Auslandsanschriften](https://www.deutschepost.de/de/b/briefe-ins-ausland/brief-beschriften.html).
-
-Ein eigenes Adressbuch gehört auf deinen Wunsch nicht mehr zur Oberfläche. Anschriften stehen direkt im jeweiligen Brief. Vorhandene Briefanschriften und ältere gespeicherte Adressdaten bleiben erhalten; vollständige Sicherungen nehmen die alten Daten weiterhin mit.
-
-## Briefe ordnen und wiederfinden
-
-Mit „Ablage“ oben am Brief oder beim jeweiligen Brief unter „Meine Briefe“ kannst du eine Gruppe und einen Bearbeitungsstand vergeben. Gruppen sind frei benennbar, zum Beispiel „Versicherung“ oder „Wohnung“. Als Stand stehen „Entwurf“, „Fertig“ und „Versendet“ zur Verfügung. Bei „Versendet“ kannst du das Versanddatum festhalten. Der vorgeschlagene heutige Tag lässt sich ändern. Der Stand dokumentiert deine eigene Angabe; die App verschickt den Brief dadurch nicht.
-
-Unter „Meine Briefe“ sucht das Suchfeld auch im Brieftext, in Anschriften, Nummern, Anlagennamen und deinen Ablagenotizen. Mehrere Suchwörter müssen alle vorkommen. Umlaute lassen sich auch ohne Umlaut suchen. Mit Gruppe und Bearbeitungsstand grenzt du die Liste ein. „Antwort steht noch aus“ zeigt entsprechend markierte Briefe. Unter „Sortierung“ kannst du nach letzter Änderung, Name, Empfänger oder Erinnerung ordnen. „Filter zurücksetzen“ zeigt wieder die gesamte gewählte Liste.
-
-Eine Kopie übernimmt die Gruppe. Sie beginnt als neuer Entwurf ohne Versanddatum, offene Antwort oder Erinnerung. Eine frühere Brieffassung wiederherzustellen verändert die aktuelle Ablage nicht. Nach dem Zurückholen aus dem Papierkorb stehen die bisherigen Ablageangaben wieder zur Verfügung.
-
-## An Antworten und eigene Termine erinnern
-
-In „Ablage“ den Bereich „Erinnerung“ öffnen. Dort kannst du einen Tag, eine Notiz und „Antwort steht noch aus“ eintragen. Das Datum bestimmst du selbst. Fällige Erinnerungen erscheinen oben am geöffneten Brief und gesammelt unter „Meine Briefe“ → „Erinnerungen“. Zukünftige Erinnerungen stehen ebenfalls in dieser Liste. Erledigte Erinnerungen blendet die Liste aus; ihre Angaben bleiben beim Brief erhalten.
-
-Die Anzeige richtet sich nach dem Kalendertag deines PCs. Sie wird beim Öffnen und während der Nutzung aktualisiert. Bei geschlossener App gibt es keine Windows-Benachrichtigung. Briefe im Papierkorb lösen keinen Hinweis aus. Die App berechnet keine Fristen aus dem Brieftext.
-
-Gruppen, Bearbeitungsstand, Versanddatum, Erinnerungen und Ablagenotizen dienen nur deiner Übersicht. Sie werden nicht auf den Brief gedruckt und nicht in PDF, Word oder den kopierten Brieftext übernommen. Mit „Speichern“ bestätigst du Änderungen an der Ablage; „Abbrechen“ verwirft sie.
-
-## Schrift und Text gestalten
-
-Die Leiste über dem Brief hat feste Gruppen: „Schrift“ und „Größe“, Fett/Kursiv, Listen sowie Rückgängig/Wiederholen. Rechtschreibprüfung und Ansicht stehen darüber. Bei kleineren Fenstern wechseln ganze Gruppen gemeinsam in die nächste Zeile. Die Beschriftungen und Auswahllisten bleiben lesbar.
-
-Unter „Schreiben“ kannst du zwischen Source Sans 3 und Source Serif 4 wählen. Als Schriftgröße stehen 11, 12, 13, 14 und 16 Punkt zur Verfügung. Neue Briefe beginnen mit 12 Punkt. Bei älteren Briefdateien bleibt die bisherige Größe von 11 Punkt erhalten, bis du sie änderst.
-
-Markiere Text und wähle „Fett“ oder „Kursiv“. Mit „Aufzählung“ und „Nummerierte Liste“ erstellst du Listen. Es gibt dafür nur noch einen Brieftext-Editor direkt auf der Briefseite. Leere Stellen sind mit Eingabehinweisen gekennzeichnet; diese Hinweise erscheinen nicht in PDF, Word oder im Ausdruck. „Rückgängig“ und „Wiederholen“ gelten für Textänderungen, Formatierungen und die Schriftwahl. Die Tastenkürzel sind Strg+Z und Strg+Y; für Fett und Kursiv Strg+B und Strg+I.
-
-Anrede und Grußformel bearbeitest du direkt auf dem Brief. Fett, Kursiv und Listen gelten für den Brieftext; klicke dafür zuerst in diesen Text. Der Betreff ist automatisch hervorgehoben. Schrift und Formatierungen bleiben beim Speichern sowie bei der Ausgabe als PDF und Word-Datei erhalten. Word-Listen lassen sich anschließend weiterbearbeiten.
-
-## Rechtschreibung prüfen
-
-„Rechtschreibung prüfen“ über dem Brief öffnet die Korrekturvorschläge in der seitlichen Leiste. Geprüft werden Betreff, Anrede, Brieftext und Grußformel mit einem mitgelieferten deutschen Wörterbuch. Das funktioniert ohne Internetverbindung. Dein Text wird dafür nicht an einen anderen Dienst gesendet.
-
-Bei einem möglichen Fehler kannst du einen Vorschlag auswählen oder selbst die richtige Schreibweise eintragen. Mit „Alle ersetzen“ übernimmst du die Änderung für alle gleichen Fundstellen. „Wort ignorieren“ übergeht ein Wort für den geöffneten Brief. Namen und Fachbegriffe kannst du in dein eigenes Wörterbuch aufnehmen. Unter „Eigene Wörter“ lassen sie sich wieder entfernen.
-
-Die Prüfung sucht nach möglichen Rechtschreibfehlern. Grammatik und Stil prüft sie nicht. Die Markierungen erscheinen nur während der Bearbeitung und werden nicht auf den Brief gedruckt.
-
-## Anlagendateien hinzufügen
-
-Unter „Schreiben“ „Seitenleiste einblenden“ wählen und den Bereich „Anlagendateien“ aufklappen und „Dateien hinzufügen“ wählen. PDF-Dateien sowie PNG- und JPG-Bilder werden als Kopien beim Brief gespeichert. Die Originaldateien bleiben erhalten. Du kannst die gespeicherten Kopien öffnen, einzeln speichern, mit „Nach oben“ und „Nach unten“ sortieren oder aus dem Brief entfernen.
-
-Die gedruckte Anlagenliste bleibt davon getrennt. Sie wird unter „Briefangaben“ → „Datum, Nummern und Anlagenliste“ oder bei den Anlagendateien über „Gedruckte Anlagenliste bearbeiten“ geöffnet. „Dateinamen als Anlagenliste übernehmen“ trägt auf Wunsch die Dateinamen ein; eine bereits ausgefüllte Liste wird erst nach Bestätigung ersetzt.
-
-Unter „Fertigstellen“ bestimmt „Anlagendateien in PDF und Druck aufnehmen“, ob die Dateien hinter dem Brief angefügt werden. Die Reihenfolge entspricht der Dateiliste. PDF-Anlagen behalten Seitenformat und Ausrichtung. Jedes Bild wird proportional auf einer eigenen A4-Seite ausgegeben. Die Word-Datei enthält den Brief einschließlich seiner gedruckten Anlagenliste; die Anlagendateien werden dort nicht angefügt.
-
-Eine Datei darf höchstens 20 MB groß sein. Pro Brief sind bis zu 20 Dateien mit zusammen 50 MB möglich. Bilder dürfen bis zu 24 Millionen Bildpunkte haben. PDF-Dateien mit Kennwortschutz werden nicht übernommen.
-
-## Eigenen Briefkopf verwenden
-
-Unter „Schreiben“ „Seitenleiste einblenden“ wählen und den Bereich „Eigener Briefkopf“ aufklappen und „Für diesen Brief verwenden“ einschalten. Dein Name, eine optionale Zusatzzeile, eine Kontaktzeile, ein Logo als PNG oder JPG und eine Fußzeile mit bis zu zwei Zeilen stehen zur Verfügung.
-
-Der Briefkopf erscheint oben auf der ersten Briefseite. Die Fußzeile steht auf allen Briefseiten. PDF-Anlagen erhalten keinen zusätzlichen Briefkopf. Form A und Form B behalten ihre Anschriftfelder und den Beginn des Brieftexts. Das Logo wird proportional eingepasst.
-
-Unter „Vorlagen“ → „Eigene Briefköpfe“ verwaltest du die gespeicherten Briefköpfe. In der Briefgestaltung kannst du einen gespeicherten Briefkopf auswählen und mit „Für diesen Brief übernehmen“ ausdrücklich anwenden. Die Auswahl allein verändert nichts. „Diesen Briefkopf als Vorlage vorbereiten“ öffnet die Verwaltung mit einer Kopie des aktuellen Briefkopfs. Dort einen Namen vergeben und „Briefkopf speichern“ wählen. Der Vorlagenname wird nicht gedruckt. Änderungen und Löschungen von Vorlagen verändern bereits geschriebene Briefe nicht.
-
-## Unterschrift als Bild und Drucken
-
-Unter „Schreiben“ → „Seitenleiste einblenden“ → „Unterschrift als Bild“ kannst du ein PNG- oder JPG-Bild deiner handschriftlichen Unterschrift auswählen. Es wird proportional zwischen Grußformel und Name eingepasst. Du kannst eine maximale Breite von 3,5, 4,5 oder 5,5 cm wählen oder das Bild wieder entfernen. Die Funktion fügt das Bild auf den Brief ein.
-
-Briefkopf, Logo, Fußzeile und Bildunterschrift werden in PDF und Word übernommen. Beim Drucken eines Briefs mit diesen Ergänzungen oder angefügten Dateien öffnet sich die fertige PDF im eingerichteten PDF-Programm. Dort kannst du Drucker, Seiten und Kopien auswählen. Für einen Papierausdruck A4 und 100 Prozent beziehungsweise „Tatsächliche Größe“ wählen.
-
-## Frühere Fassungen wiederherstellen
-
-Unter „Meine Briefe“ im Menü „…“ des gewünschten Briefs „Frühere Fassungen“ wählen. Für den gerade geöffneten Brief geht das auch über „Dateien“ und „Fassungen ansehen“.
-
-Links stehen der aktuelle Brief und seine gesicherten Fassungen. Wähle eine Fassung aus, um ihren Text, ihre Formatierung und die Briefangaben anzusehen. Die Auswahl allein verändert deinen Brief nicht. Mit „Diese Fassung wiederherstellen“ kannst du anschließend mit diesem Stand weiterarbeiten. Dabei bleibt auch der jetzige Stand als frühere Fassung erhalten.
-
-Der aktuelle Brief wird weiterhin automatisch gespeichert. Frühere Stände werden beim Weiterarbeiten in Abständen von etwa zwei Minuten und beim ersten Ändern nach dem Öffnen gesichert. Vor einem Vorlagenwechsel, dem Übernehmen gespeicherter Absender oder Empfänger, dem Übernehmen des Brief-Assistenten und dem Speichern geänderter Briefdetails entsteht zusätzlich eine Fassung. Das gilt auch für das Hinzufügen, Sortieren und Entfernen von Anlagendateien und Bildern sowie das Übernehmen eines Briefkopfs. „Änderung zurücknehmen“ führt direkt zu diesem vorherigen Stand zurück. Dateien und Bilder früherer Fassungen bleiben dafür verfügbar.
-
-Mit „Fassung sichern“ kannst du einen Stand selbst festhalten. Pro Brief bleiben bis zu 30 frühere Fassungen erhalten; bei sehr großen Briefen können es weniger sein. Ältere Fassungen werden zuerst ersetzt. Diese Funktion beginnt mit Version 0.3.0. Für Änderungen aus älteren Programmversionen lassen sich nachträglich keine Fassungen erzeugen.
-
-## Gelöschte Briefe zurückholen
-
-„In den Papierkorb“ im Menü „…“ verschiebt einen Brief zunächst in den Papierkorb. Du findest ihn unter „Meine Briefe“ und „Papierkorb“. Mit „Wiederherstellen“ kommt er einschließlich seiner früheren Fassungen zurück in die Briefübersicht.
-
-Der Papierkorb wird nicht automatisch geleert. Erst „Endgültig löschen“ entfernt den gewählten Brief und seine Fassungen aus diesem Arbeitsbereich. Bereits angelegte Sicherungsdateien bleiben erhalten.
-
-## Alle Daten sichern
-
-Unter „Meine Briefe“ unten „Datensicherung und Dateien“ öffnen und „Alle Daten sichern“ wählen. Die Sicherung enthält Briefe einschließlich ihrer Textgestaltung und früheren Fassungen, Gruppen, Bearbeitungsstände, Erinnerungen, Ablagenotizen, den Papierkorb, Anlagendateien, Logos, Bildunterschriften, gespeicherte Briefköpfe, Absenderprofile, Empfänger, eigene Textbausteine und dein eigenes Wörterbuch. Identische Dateien werden innerhalb der Sicherung nur einmal abgelegt. Bewahre die Sicherung an einem zweiten Ort auf.
-
-Mit „Sicherung einlesen“ kannst du die Daten wieder einlesen. Bestehende Daten bleiben erhalten. Die eingelesenen Briefe erscheinen als zusätzliche Kopien. Briefe aus einem gesicherten Papierkorb bleiben auch nach dem Einlesen im Papierkorb. Verwende für diese neuen Sicherungen Version 0.5.0 oder neuer. Sicherungen aus älteren Versionen lassen sich weiterhin einlesen. Vor der Übernahme werden auch die gespeicherten Dateien geprüft.
-
-Eine einzelne bearbeitbare Briefdatei enthält den aktuellen Brief mit seinem Namen für die Übersicht, seinen Ablageangaben, Anlagendateien, seinem Briefkopf und seinen Bildern. Zum Mitnehmen des Papierkorbs, gespeicherter Briefkopf-Vorlagen und früherer Fassungen verwende „Alle Daten sichern“. Briefdateien und Sicherungsdateien dürfen bis zu 128 MB groß sein. Die bearbeitbaren Dateien enthalten auch deine privaten Ablagenotizen; zum Weitergeben des fertigen Briefs eignen sich PDF oder Word. Briefdateien haben die Endung `.dinbrief` und öffnen sich per Doppelklick in DIN-Brief Studio.
-
-Die Windows-App speichert ihre Daten einschließlich der Dateien unter `%APPDATA%\DIN-Brief Studio`. Beim Start legt sie dort bei Bedarf eine tägliche Sicherung an und behält die letzten sieben Sicherungstage. Beim Wechsel auf die neue Dateiablage wird zusätzlich der vorherige Stand gesichert. Eine Deinstallation entfernt diesen Datenordner nicht. Bei umfangreichen Beständen kannst du die App schließen und diesen gesamten Ordner an einen zweiten Ort kopieren.
-
-## Vorhandene Browserdaten übernehmen
-
-Die frühere Webversion wird nicht mehr angeboten. Die Windows-App und der Browser haben getrennte Speicherorte. Wer die Browser-App noch geöffnet hat, wählt dort unter „Meine Briefe“ die Funktion „Alle Daten sichern“. Anschließend die Sicherung in der Windows-App importieren. Alte einzelne `.dinbrief.json`-Dateien lassen sich ebenfalls öffnen.
-
-## Konto und Abgleich
-
-Das optionale Konto mit Abgleich zwischen PCs ist vorübergehend ausgeblendet. Die App zeigt dafür keine Schaltfläche und baut keine Verbindung zu einem Online-Dienst auf. Briefe bleiben in der lokalen Ablage auf diesem PC. Zum Umzug auf einen anderen PC dient „Alle Daten sichern“.
-
-## Aktueller Stand
-
-Die Hauptnavigation, „Meine Briefe“ und die drei Vorlagenbereiche sind umgesetzt. Der Schreibbereich verwendet jetzt eine gemeinsame Schreibfläche und eine aufklappbare Leiste für Ergänzungen. Die Oberfläche verwendet kühles Grau und blaue Akzente. Bedienelemente verwenden mindestens 16 Pixel, Hilfstexte mindestens 14 Pixel. Zusätzliche Anschrifthilfen, Sortierung und Erinnerungsfelder lassen sich bei Bedarf öffnen. Die lokale Briefverwaltung, Sicherungen sowie PDF- und Word-Ausgabe sind enthalten.
-
-Das optionale Konto und der Abgleich sind vorübergehend ausgeblendet. Neue Versionen werden automatisch geladen und beim Beenden installiert. Die Vorschau ist noch nicht digital signiert. Die Installation auf einem frisch eingerichteten PC und der Ausdruck auf Papier müssen zusätzlich geprüft werden.
-
-## Aufbau des Projektordners
-
-Im Desktop-Projektordner liegen drei Bereiche: „Programm“ enthält den aktuellen Installer und diese Anleitung. „Unterlagen“ enthält die aktuelle Ansicht, die Briefprüfung und die gespeicherten Gesprächsunterlagen. Unter „Entwicklung“ liegen der Quellcode, die benötigten Werkzeuge und „Projekt-pruefen.bat“. Alte Installer, Versionsarchive und abgeschlossene Testablagen werden entfernt. Echte Briefdaten der installierten App liegen weiterhin außerhalb dieses Projektordners.
-
-Für einen normalen Git-Klon gelten die [Entwicklungsanleitung und Prüfabläufe](entwicklung.md). Die übergeordnete Desktop-Projektablage und portable Werkzeuge sind dafür nicht erforderlich.
-
-## Für die weitere Entwicklung
-
-```powershell
-npm ci
-node node_modules/electron/install.js
-npm run desktop
-```
-
-Mit `npm run desktop:dist` entsteht der Windows-Installer; dabei laufen die Codeprüfung und 133 Fachtests. `npm run test:navigation` prüft bei laufender interner Test-Vorschau die neue Startseite, Öffnen, Suche, Entwürfe, Erinnerungen, Fassungen, Kopieren, Papierkorb, Sicherung sowie neue Briefe aus Vorlagen und Textbausteinen. Es prüft außerdem die Übersicht ohne Internet und 15 Ansichten der Übersicht. `npm run test:navigation:packaged` prüft die Abläufe mit der gepackten Windows-App und einem vollständigen Neustart.
-
-`npm run test:desktop:packaged` prüft zusätzlich echte Dateidialoge, alte Briefdateien, PDF, Word, Zwischenablage, Vorschau, Druckaufruf und das Einlesen vollständiger Sicherungen. Die Prüfungen verwenden eigene Testablagen. Druckaufrufe und externe Programme werden abgefangen.
-
-`npm run test:text` prüft die gemeinsame Schreibfläche, Formatierungen, Listen, Rückgängig/Wiederholen im Brieftext und Betreff, Rechtschreibung, eigenes Wörterbuch sowie PDF, Word, Sicherung und Offline-Nutzung. `npm run test:text:packaged` prüft diese Abläufe einschließlich Windows-Menü und vollständigem Neustart.
-
-`npm run test:creation` prüft den Ablauf vom leeren Brief bis zur PDF, das gezielte Bearbeiten von Prüfhinweisen, Abbrechen und Speichern weiterer Briefangaben sowie das Zurückkehren nach dem Neuladen. `npm run test:creation:packaged` prüft diese Wege mit der gepackten Windows-App und echten Dateidialogen.
-
-`npm run test:templates` prüft alle 30 Vorschauen, sicheres Ersetzen mit früherer Fassung, eigene Texte, gleiche Namen, Briefkopf-Vorlagen mit Logo, unabhängige Briefkopien, Quellenaufrufe, Sicherung, Ausgabe und Nutzung ohne Internet. `npm run test:templates:packaged` prüft diese Abläufe mit der Windows-App einschließlich Schutz vor dem Schließen ungespeicherter Änderungen und vollständigem Neustart.
-
-`npm run test:library-layout` prüft den Einstieg, einen und 13 Briefe, den Textauszug, das Öffnen eines gefilterten Briefs, leere Suchergebnisse, Papierkorb und erneutes Laden. Es prüft zwölf Ansichten bis zu einer Fensterbreite von 2560 Pixeln. `npm run test:library-layout:packaged` prüft diese Abläufe in der Windows-App einschließlich Neustart.
-
-`npm run test:standards` prüft die Nummernübernahme, Bestätigungen, Formatierung, geschützte Leerzeichen, lange Kontakt- und Ortsangaben, beide Briefformen und sechszeilige Anschriften. `npm run test:standards:packaged` führt dieselben Abläufe in der gepackten Windows-App aus.
-
-`npm run audit:ui` prüft bei laufender Vorschau 215 Ansichten bei fünf Fensterbreiten auf kleine Schrift und abgeschnittene Texte. Dazu kommen die 15 Ansichten aus der Navigationsprüfung. Vollständige Sicherungen verwenden Format 4, einzelne Briefdateien Format 3; frühere Formate werden weiterhin eingelesen. Die Konto- und Abgleichprüfungen ruhen, solange das Konto ausgeblendet ist; siehe [Einrichtung und Prüfabläufe](firebase-sync.md).
+Die [Entwicklungsanleitung](entwicklung.md) beschreibt Quellcode und Prüfungen. Der aktuelle Stand wird mit **139 Fachprüfungen lokal** und **13 Windows-Bedienungsprüfungen** geprüft.

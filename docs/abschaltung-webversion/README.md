@@ -1,6 +1,8 @@
-# Frühere Webversion vom Netz nehmen
+# Archiv: Abschaltung der früheren Webversion
 
-DIN-Brief Studio gibt es nur noch als Windows-Programm. Die frühere Webversion läuft noch über Firebase Hosting (Projekt `din-brief-studio`, z. B. `din-brief-studio.web.app`). Sie hat in den Browsern ihrer Nutzer einen Service Worker mit Zwischenspeicher hinterlegt. Würde die Seite sofort gelöscht, könnte ein Browser die alte App weiter aus diesem Speicher anzeigen. Deshalb geht die Abschaltung in zwei Schritten.
+Diese Unterlagen dokumentieren die vorbereitete Abschaltung der früheren Webversion. Für die aktuelle Windows-App gilt die [README](../../README.md).
+
+Die frühere Webversion wurde über Firebase Hosting bereitgestellt (Projekt `din-brief-studio`, z. B. `din-brief-studio.web.app`). Ihr Service Worker konnte die alte App im Browser zwischenspeichern. Der hier dokumentierte Ablauf räumt deshalb zunächst diesen Speicher auf und schaltet erst danach die frühere Bereitstellung ab.
 
 ## Was dieser Ordner enthält
 
