@@ -22,7 +22,7 @@ export const templates = {
     "salutation": "Sehr geehrte Damen und Herren,",
     "closing": "Mit freundlichen Grüßen",
     "subject": "Erinnerung an die vereinbarte Rückzahlung",
-    "bodyText": "am [Datum] haben wir vereinbart, dass Sie mir [Betrag] Euro für [privater Anlass, zum Beispiel geliehenes Geld oder ausgelegte Kosten] bis zum [vereinbarter Rückzahlungstermin] zurückzahlen. Der Betrag ist bislang nicht bei mir eingegangen.\n\nBitte überweisen Sie den offenen Betrag von [Betrag] Euro bis zum [Datum] auf [Kontoverbindung].\n\nFalls Sie inzwischen gezahlt haben, betrachten Sie dieses Schreiben bitte als erledigt. Bei Rückfragen melden Sie sich bitte bei mir."
+    "bodyText": "am [Datum der Vereinbarung] haben wir vereinbart, dass Sie mir [Betrag] Euro für [privater Anlass, zum Beispiel geliehenes Geld oder ausgelegte Kosten] bis zum [vereinbarter Rückzahlungstermin] zurückzahlen. Der Betrag ist bislang nicht bei mir eingegangen.\n\nBitte überweisen Sie den offenen Betrag von [Betrag] Euro bis zum [Zahlungsfrist] auf [Kontoverbindung].\n\nFalls Sie inzwischen gezahlt haben, betrachten Sie dieses Schreiben bitte als erledigt. Bei Rückfragen melden Sie sich bitte bei mir."
   },
   "bewerbung": {
     "salutation": "Sehr geehrte Damen und Herren,",
@@ -45,7 +45,7 @@ export const templates = {
   "frist-lieferung": {
     "subject": "Fristsetzung zur Lieferung",
     "salutation": "Sehr geehrte Damen und Herren,",
-    "bodyText": "die von mir am [Datum] bestellte Ware mit der Bestellnummer [Bestellnummer] wurde bisher nicht geliefert.\n\nIch bitte Sie, die Lieferung bis spätestens zum [Datum] vorzunehmen. Sollte die Lieferung innerhalb dieser Frist nicht erfolgen, behalte ich mir weitere Schritte vor.\n\nBitte bestätigen Sie mir den aktuellen Lieferstatus schriftlich.",
+    "bodyText": "die von mir am [Bestelldatum] bestellte Ware mit der Bestellnummer [Bestellnummer] wurde bisher nicht geliefert.\n\nIch bitte Sie, die Lieferung bis spätestens zum [Lieferfrist] vorzunehmen. Sollte die Lieferung innerhalb dieser Frist nicht erfolgen, behalte ich mir weitere Schritte vor.\n\nBitte bestätigen Sie mir den aktuellen Lieferstatus schriftlich.",
     "closing": "Mit freundlichen Grüßen"
   },
   "ruecktritt-kauf": {
@@ -63,7 +63,7 @@ export const templates = {
   "sepa-lastschrift": {
     "subject": "Bitte um Klärung Ihrer Abbuchung",
     "salutation": "Sehr geehrte Damen und Herren,",
-    "bodyText": "hiermit widerspreche ich der Abbuchung vom [Datum] über [Betrag] Euro unter der Mandatsreferenz / Rechnungsnummer [Nummer].\n\nBitte prüfen Sie den Vorgang und teilen Sie mir schriftlich mit, auf welcher Grundlage die Abbuchung erfolgt ist. Sollte keine Berechtigung bestehen, erstatten Sie den Betrag bitte unverzüglich.",
+    "bodyText": "die Abbuchung vom [Datum] über [Betrag] Euro unter der Mandatsreferenz / Rechnungsnummer [Nummer] kann ich nicht zuordnen. Ich bitte Sie daher um eine Erläuterung.\n\nBitte prüfen Sie den Vorgang und teilen Sie mir schriftlich mit, auf welcher Grundlage die Abbuchung erfolgt ist. Sollte keine Berechtigung bestehen, erstatten Sie den Betrag bitte unverzüglich.",
     "closing": "Mit freundlichen Grüßen"
   },
   "dsgvo-auskunft": {
@@ -93,7 +93,7 @@ export const templates = {
   "ratenzahlung": {
     "subject": "Bitte um Ratenzahlung / Stundung",
     "salutation": "Sehr geehrte Damen und Herren,",
-    "bodyText": "ich bitte um eine einvernehmliche Lösung für die offene Forderung mit der Rechnungsnummer / dem Aktenzeichen [Nummer].\n\nDerzeit kann ich den Betrag nicht vollständig auf einmal begleichen. Ich schlage daher eine Ratenzahlung in Höhe von [Betrag] Euro monatlich ab dem [Datum] vor. Alternativ bitte ich um eine Stundung bis zum [Datum].\n\nBitte bestätigen Sie mir schriftlich, ob Sie meinem Vorschlag zustimmen.",
+    "bodyText": "ich bitte um eine einvernehmliche Lösung für die offene Forderung mit der Rechnungsnummer / dem Aktenzeichen [Nummer].\n\nDerzeit kann ich den Betrag nicht vollständig auf einmal begleichen. Ich schlage daher eine Ratenzahlung in Höhe von [Betrag] Euro monatlich ab dem [Beginn der Ratenzahlung] vor. Alternativ bitte ich um eine Stundung bis zum [Ende der Stundung].\n\nBitte bestätigen Sie mir schriftlich, ob Sie meinem Vorschlag zustimmen.",
     "closing": "Mit freundlichen Grüßen"
   },
   "versicherung-schaden": {
@@ -129,7 +129,7 @@ export const templates = {
   "sachstand": {
     "salutation": "Sehr geehrte Damen und Herren,",
     "closing": "Mit freundlichen Grüßen",
-    "subject": "Nachfrage zu meinem Anliegen vom [Datum]",
+    "subject": "Nachfrage zu meinem Anliegen vom [Datum des ersten Schreibens]",
     "bodyText": "am [Datum des ersten Schreibens] habe ich mich wegen [Anliegen] an Sie gewandt. Meine Vorgangsnummer lautet [Nummer, falls vorhanden].\n\nBitte teilen Sie mir den aktuellen Bearbeitungsstand mit und nennen Sie mir nach Möglichkeit einen Zeitpunkt für Ihre Rückmeldung.\n\nFalls Sie weitere Angaben oder Unterlagen benötigen, lassen Sie mich dies bitte wissen."
   },
   "daten-berichtigen": {

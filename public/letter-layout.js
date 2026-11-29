@@ -92,7 +92,7 @@ const PLACEHOLDER_FIELDS = [
   "closing",
 ];
 
-const placeholderPattern = /\[[^\]\n]{2,100}\]|\b(?:zum|bis|ab|vom|am)\s+\.{3,}|\.{3,}/giu;
+const placeholderPattern = /\[[^\]\n]{2,100}\]|\b(?:zum|bis|ab|vom|am)\s+(?:\.{3,}|…)|\.{3,}|…/giu;
 
 export function splitLines(value) {
   return String(value || "")
@@ -225,14 +225,15 @@ export function fitSingleLine(text, options = {}) {
   const maxPt = options.maxPt ?? 8;
   const minPt = options.minPt ?? 8;
   const measure = options.measure || defaultMeasureTextPt;
+  const bold = Boolean(options.bold);
   const maxWidthPt = mmToPt(widthMm);
-  const measuredAtMax = measure(text, maxPt, false);
+  const measuredAtMax = measure(text, maxPt, bold);
   if (!text || measuredAtMax <= maxWidthPt) {
     return { fits: true, fontSizePt: maxPt, widthPt: measuredAtMax };
   }
   const fitted = Math.floor((maxPt * maxWidthPt * 10) / measuredAtMax) / 10;
   const fontSizePt = Math.max(minPt, fitted);
-  const widthPt = measure(text, fontSizePt, false);
+  const widthPt = measure(text, fontSizePt, bold);
   return { fits: widthPt <= maxWidthPt + 0.1, fontSizePt, widthPt };
 }
 

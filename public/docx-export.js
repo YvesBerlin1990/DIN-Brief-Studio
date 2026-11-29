@@ -4,13 +4,14 @@ import {
   normalizeVerticalSpacing,
   standardVerticalSpacing,
   defaultMeasureTextPt,
+  PAGE_GEOMETRY,
   fitAddressBlock,
   fitSingleLine,
   fitInformationBlock,
   isValidIsoDate,
   wrapText,
 } from "./letter-layout.js";
-import { normalizeTypography, normalizeBodyDocument, bodyBlocks, TEXT_FONTS } from "./letter-text.js";
+import { normalizeTypography, normalizeBodyDocument, bodyBlocks, TEXT_FONTS, printableText } from "./letter-text.js";
 import { loadTextFontBytes } from "./text-fonts.js";
 import { normalizeDocumentExtras, letterheadLayout, signatureLayout, sniffAssetType } from "./document-assets.js";
 
@@ -32,7 +33,8 @@ const page = {
   heightMm: 297,
   widthDxa: 11906,
   heightDxa: 16838,
-  marginTopMm: 20,
+  // Continuation pages start at the same height as in the PDF and preview.
+  marginTopMm: PAGE_GEOMETRY.continuationTopMm,
   marginRightMm: 20,
   marginBottomMm: 20,
   marginLeftMm: 25,
@@ -48,7 +50,48 @@ export async function createDocxBlob(letterState, options = {}) {
     else if(options.assetResolver)images[ref.id]={bytes:await options.assetResolver(ref),type:ref.type,width:ref.width,height:ref.height};
     else throw new Error(`Das Bild „${ref.name}“ ist für die Word-Ausgabe nicht verfügbar.`);
   }
-  return new Blob([createDocxPackage(letterState, { fonts, images })], { type: docxMimeType });
+  const measure = await createFontMeasure(fonts.sans, options.fontkit);
+  return new Blob([createDocxPackage(letterState, { fonts, images, measure })], { type: docxMimeType });
+}
+
+// Measures text with the real metrics of the embedded sans font, exactly like
+// pdf-lib does for the PDF (sum of advance widths, no optional ligatures), so
+// both exports accept and fit the same sender, address and date lines.
+export async function createFontMeasure(fontBytes, fontkit) {
+  try {
+    if (!fontBytes?.regular) return defaultMeasureTextPt;
+    return createFontMeasureSync(fontkit || await resolveFontkit(), fontBytes);
+  } catch {
+    return defaultMeasureTextPt;
+  }
+}
+
+async function resolveFontkit() {
+  if (globalThis.fontkit) return globalThis.fontkit;
+  if (typeof document !== "undefined") {
+    // The UMD bundle registers itself as globalThis.fontkit when imported.
+    try { await import(new URL("./vendor/fontkit-1.1.1.umd.min.js", import.meta.url).href); } catch {}
+    if (globalThis.fontkit) return globalThis.fontkit;
+  }
+  const module = await import("@pdf-lib/fontkit");
+  return module.default || module;
+}
+
+export function createFontMeasureSync(fontkit, fontBytes) {
+  const features = { liga: false, clig: false, dlig: false, hlig: false };
+  const faces = { regular: fontkit.create(new Uint8Array(fontBytes.regular)) };
+  faces.semibold = fontBytes.semibold ? fontkit.create(new Uint8Array(fontBytes.semibold)) : faces.regular;
+  const cache = new Map();
+  return (text, sizePt, bold = false) => {
+    const face = bold ? faces.semibold : faces.regular;
+    const value = printableText(text);
+    const key = `${bold ? 1 : 0}:${value}`;
+    if (!cache.has(key)) {
+      const glyphs = value ? face.layout(value, { ...features }).glyphs : [];
+      cache.set(key, glyphs.reduce((sum, glyph) => sum + glyph.advanceWidth, 0) / face.unitsPerEm);
+    }
+    return cache.get(key) * sizePt;
+  };
 }
 
 export function createDocxPackage(letterState, options = {}) {
@@ -60,17 +103,17 @@ export function createDocxPackage(letterState, options = {}) {
   const files = {
     "[Content_Types].xml": contentTypesXml(state),
     "_rels/.rels": relationshipsXml(),
-    "word/document.xml": documentXml(letterState, {images}),
+    "word/document.xml": documentXml(letterState, {images, measure: options.measure}),
     "word/styles.xml": stylesXml(typography),
     "word/settings.xml": settingsXml(),
     "word/numbering.xml": numberingXml(letterState),
     "word/_rels/document.xml.rels": documentRelationshipsXml(state,images),
   };
   if(state.letterhead.enabled){
-    files['word/header1.xml']=letterheadHeaderXml(state,images);
+    files['word/header1.xml']=letterheadHeaderXml(state,images,options.measure);
     files['word/_rels/header1.xml.rels']=imageRelationshipsXml(images);
-    if(state.letterhead.footer)files['word/footer1.xml']=letterheadFooterXml(state);
   }
+  files['word/footer1.xml']=footerXml(state);
   for(const ref of refs)files[`word/media/${ref.id}.${images[ref.id].type==='image/png'?'png':'jpg'}`]=images[ref.id].bytes;
   addEmbeddedFonts(files, options.fonts || {}, typography.font);
   return createZip(files);
@@ -81,18 +124,18 @@ export function documentXml(letterState, options = {}) {
   const layout = FORM_LAYOUTS[state.layoutMode] || FORM_LAYOUTS.formB;
   const informationBlockData = hasInformationBlockData(state);
   const typography = normalizeTypography(state);
+  const measure = options.measure || defaultMeasureTextPt;
   const bodyParts = [
     printerMarksXml(state),
-    senderFrameXml(state, layout),
-    recipientFrameXml(state, layout),
-    informationBlockData ? infoBlockFrameXml(state, layout) : "",
-    dateFrameXml(state, layout),
+    senderFrameXml(state, layout, measure),
+    recipientFrameXml(state, layout, measure),
+    informationBlockData ? infoBlockFrameXml(state, layout, measure) : "",
+    dateFrameXml(state, layout, measure),
     spacerParagraph(layout.dateTopMm + 5 + state.verticalSpacing.dateSubject - page.marginTopMm),
     subjectParagraph(state.subject, state.verticalSpacing, typography),
-    standardParagraph(state.salutation, { afterMm: state.verticalSpacing.salutationBody, ...typography }),
+    standardParagraph(state.salutation, { afterMm: state.verticalSpacing.salutationBody, keepEmpty: true, ...typography }),
     ...bodyParagraphs(state, typography),
-    standardParagraph(state.closing, { afterMm: state.verticalSpacing.closingSignature, keepNext: true, ...typography }),
-    !state.closing.trim()&&state.signatureImage?spacerParagraph(state.verticalSpacing.closingSignature,true):'',
+    standardParagraph(state.closing, { afterMm: state.verticalSpacing.closingSignature, keepNext: true, keepEmpty: true, ...typography }),
     signatureParagraph(state,typography,options.images||{}),
     ...attachmentParagraphs(state.attachments, typography),
     sectionPropertiesXml(state),
@@ -139,14 +182,14 @@ function normalizeState(letterState) {
   };
 }
 
-function senderFrameXml(state, layout) {
+function senderFrameXml(state, layout, measure) {
   const text = effectiveSenderLine(state);
   const heightMm = layout.senderHeightMm || 12.7;
   const fit = fitSingleLine(text, {
     widthMm: layout.senderWidthMm,
     maxPt: 8,
     minPt: 8,
-    measure: defaultMeasureTextPt,
+    measure,
   });
   if (!fit.fits) {
     throw new Error("Die Absenderzeile ist zu lang. Bitte kürzen oder auf wesentliche Angaben beschränken.");
@@ -163,13 +206,13 @@ function senderFrameXml(state, layout) {
   });
 }
 
-function recipientFrameXml(state, layout) {
+function recipientFrameXml(state, layout, measure) {
   const fit = fitAddressBlock(state.recipient, {
     widthMm: layout.addressWidthMm,
     heightMm: layout.addressHeightMm,
     maxPt: 11,
     minPt: 8,
-    measure: defaultMeasureTextPt,
+    measure,
   });
   if (state.recipient && !fit.fits) {
     throw new Error("Die Empfängeranschrift passt nicht sicher in das Anschriftfeld.");
@@ -186,10 +229,10 @@ function recipientFrameXml(state, layout) {
   });
 }
 
-function dateFrameXml(state, layout) {
+function dateFrameXml(state, layout, measure) {
   const text = standardDateLine(state);
   if (!text) return "";
-  const fit = fitSingleLine(text, { widthMm: 65, maxPt: 11, minPt: 9, measure: defaultMeasureTextPt });
+  const fit = fitSingleLine(text, { widthMm: 65, maxPt: 11, minPt: 9, measure });
   if (!fit.fits) {
     throw new Error("Die Orts- und Datumszeile ist zu lang.");
   }
@@ -205,8 +248,8 @@ function dateFrameXml(state, layout) {
   });
 }
 
-function infoBlockFrameXml(state, layout) {
-  const fit=fitInformationBlock(letterInformationRows(state),state.layoutMode);
+function infoBlockFrameXml(state, layout, measure) {
+  const fit=fitInformationBlock(letterInformationRows(state),state.layoutMode,measure);
   if(!fit.fits)throw new Error('Kontakt- oder Bezugsangaben sind zu lang. Bitte kürzen, damit sie gut lesbar bleiben.');
   const {fontSizePt,lineHeightMm,lines}=fit,maxHeightMm=fit.heightMm;
   return framedParagraph({
@@ -265,7 +308,8 @@ function subjectParagraph(text, verticalSpacing, typography) {
 }
 
 function standardParagraph(text, options = {}) {
-  if (!text) return "";
+  // An empty salutation keeps its line in the pagination, so keep it here too.
+  if (!text && !options.keepEmpty) return "";
   return paragraphXml({
     runs: textRuns(text, { sizePt: options.fontSizePt || options.sizePt || 11, font:options.family, color: options.color || "000000" }),
     keepNext: options.keepNext,
@@ -357,7 +401,7 @@ function textRuns(text, options = {}) {
   return lines.flatMap((line, index) => [index > 0 ? breakXml() : "", runXml(line, options)]).filter(Boolean);
 }
 
-function runXml(text, options = {}) {
+function runPropertiesXml(options = {}) {
   const rPr = [
     `<w:rFonts w:ascii="${escapeXml(options.font || 'Source Sans 3')}" w:hAnsi="${escapeXml(options.font || 'Source Sans 3')}"/>`,
     options.bold ? "<w:b/>" : "",
@@ -369,8 +413,16 @@ function runXml(text, options = {}) {
   ]
     .filter(Boolean)
     .join("");
+  return `<w:rPr>${rPr}</w:rPr>`;
+}
 
-  return `<w:r><w:rPr>${rPr}</w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`;
+function runXml(text, options = {}) {
+  // Tabs become Word tabs and soft hyphens Word's optional hyphens; both are
+  // invisible inside <w:t>.
+  const parts = String(text ?? "").split(/(\t|\u00ad)/u).map((part) =>
+    part === "\t" ? "<w:tab/>" : part === "\u00ad" ? "<w:softHyphen/>" : part ? `<w:t xml:space="preserve">${escapeXml(part)}</w:t>` : "",
+  );
+  return `<w:r>${runPropertiesXml(options)}${parts.join("") || '<w:t xml:space="preserve"></w:t>'}</w:r>`;
 }
 
 function breakXml() {
@@ -384,9 +436,9 @@ function tabXml() {
 function sectionPropertiesXml(state) {
   return `<w:sectPr>
       ${state.letterhead.enabled?'<w:headerReference w:type="first" r:id="rId-header" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>':''}
-      ${state.letterhead.enabled&&state.letterhead.footer?'<w:footerReference w:type="default" r:id="rId-footer" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><w:footerReference w:type="first" r:id="rId-footer" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>':''}
+      <w:footerReference w:type="default" r:id="rId-footer" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><w:footerReference w:type="first" r:id="rId-footer" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
       <w:pgSz w:w="${page.widthDxa}" w:h="${page.heightDxa}"/>
-      <w:pgMar w:top="${mmToDxa(page.marginTopMm)}" w:right="${mmToDxa(page.marginRightMm)}" w:bottom="${mmToDxa(page.marginBottomMm)}" w:left="${mmToDxa(page.marginLeftMm)}" w:header="0" w:footer="${state.letterhead.enabled&&state.letterhead.footer?mmToDxa(7):0}" w:gutter="0"/>
+      <w:pgMar w:top="${mmToDxa(page.marginTopMm)}" w:right="${mmToDxa(page.marginRightMm)}" w:bottom="${mmToDxa(page.marginBottomMm)}" w:left="${mmToDxa(page.marginLeftMm)}" w:header="0" w:footer="${mmToDxa(state.letterhead.enabled&&state.letterhead.footer?3:9)}" w:gutter="0"/>
       ${state.letterhead.enabled?'<w:titlePg/>':''}
     </w:sectPr>`;
 }
@@ -405,7 +457,7 @@ function contentTypesXml(state) {
   <Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>
   <Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/>
   ${state.letterhead.enabled?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':''}
-  ${state.letterhead.enabled&&state.letterhead.footer?'<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>':''}
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
   <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
@@ -454,7 +506,7 @@ function settingsXml() {
 
 function documentRelationshipsXml(state,images) {
   const base='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
-  return `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${['styles','settings','fontTable','numbering'].map(name=>`<Relationship Id="rId-${name}" Type="${base}${name}" Target="${name}.xml"/>`).join('')}${state.letterhead.enabled?`<Relationship Id="rId-header" Type="${base}header" Target="header1.xml"/>`:''}${state.letterhead.enabled&&state.letterhead.footer?`<Relationship Id="rId-footer" Type="${base}footer" Target="footer1.xml"/>`:''}${imageRelationships(images)}</Relationships>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${['styles','settings','fontTable','numbering'].map(name=>`<Relationship Id="rId-${name}" Type="${base}${name}" Target="${name}.xml"/>`).join('')}${state.letterhead.enabled?`<Relationship Id="rId-header" Type="${base}header" Target="header1.xml"/>`:''}<Relationship Id="rId-footer" Type="${base}footer" Target="footer1.xml"/>${imageRelationships(images)}</Relationships>`;
 }
 
 function numberingXml(state) {
@@ -545,8 +597,13 @@ function ptToDxa(value) {
   return Math.round(value * dxaPerPt);
 }
 
+// Characters XML 1.0 forbids (control characters, U+FFFE, U+FFFF) would make
+// Word reject the whole file, so they are dropped.
+const illegalXmlCharacters = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/gu;
+
 function escapeXml(value) {
-  return String(value || "")
+  return String(value ?? "")
+    .replace(illegalXmlCharacters, "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -629,17 +686,29 @@ function imageRelationships(images) {
   return Object.entries(images).map(([id,image])=>`<Relationship Id="rId-img-${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${id}.${image.type==='image/png'?'png':'jpg'}"/>`).join('');
 }
 function imageRelationshipsXml(images) { return `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${imageRelationships(images)}</Relationships>`; }
-function letterheadHeaderXml(state,images) {
-  const logo=state.letterhead.logo,layout=letterheadLayout(state.letterhead,state.layoutMode,defaultMeasureTextPt,logo?images[logo.id]:null);
+function letterheadHeaderXml(state,images,measure=defaultMeasureTextPt) {
+  const logo=state.letterhead.logo,layout=letterheadLayout(state.letterhead,state.layoutMode,measure,logo?images[logo.id]:null);
   const parts=layout.rows.map(row=>framedParagraph({frame:{xMm:25,yMm:row.topMm,widthMm:165-(layout.logo?layout.logo.widthMm+8:0),heightMm:row.fontSizePt*25.4/72+1},runs:textRuns(row.text,{font:'Source Sans 3',sizePt:row.fontSizePt,bold:row.bold,color:'293143'}),lineSpacingDxa:ptToDxa(row.fontSizePt*1.1)}));
   if(logo)parts.push(paragraphXml({runs:[imageAnchorXml(logo.id,layout.logo,11,'Logo','page')],spacing:{beforeDxa:0,afterDxa:0,lineDxa:1,lineRule:'exact'}}));
   return `<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${parts.join('')||'<w:p/>'}</w:hdr>`;
 }
-function letterheadFooterXml(state) {
-  return `<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${state.letterhead.footer.split(/\r?\n/).map(text=>paragraphXml({runs:textRuns(text,{font:'Source Sans 3',sizePt:9,color:'4D5766'}),spacing:{beforeDxa:0,afterDxa:0,lineDxa:mmToDxa(3.6),lineRule:'exact'}})).join('')}</w:ftr>`;
+function footerXml(state) {
+  const lines=state.letterhead.enabled&&state.letterhead.footer?state.letterhead.footer.split(/\r?\n/):[];
+  const footer=lines.map(text=>paragraphXml({runs:textRuns(text,{font:'Source Sans 3',sizePt:9,color:'4D5766'}),spacing:{beforeDxa:0,afterDxa:0,lineDxa:mmToDxa(3.6),lineRule:'exact'}}));
+  return `<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${footer.join('')}${pageNumberParagraph()}</w:ftr>`;
+}
+// Like the PDF, show "Seite x von y" only when the letter has several pages.
+function pageNumberParagraph() {
+  const style={font:'Source Sans 3',sizePt:8,color:'6B737A'};
+  const rPr=runPropertiesXml(style);
+  const field=(type)=>`<w:r>${rPr}<w:fldChar w:fldCharType="${type}"/></w:r>`;
+  const instruction=text=>`<w:r>${rPr}<w:instrText xml:space="preserve">${escapeXml(text)}</w:instrText></w:r>`;
+  const simple=(code,cached)=>[field('begin'),instruction(` ${code} `),field('separate'),runXml(cached,style),field('end')].join('');
+  const runs=[field('begin'),instruction(' IF '),simple('NUMPAGES','1'),instruction(' > 1 "Seite '),simple('PAGE','1'),instruction(' von '),simple('NUMPAGES','1'),instruction('" "" '),field('separate'),field('end')];
+  return paragraphXml({runs,align:'right',spacing:{beforeDxa:0,afterDxa:0,lineDxa:mmToDxa(3.2),lineRule:'exact'}});
 }
 function signatureParagraph(state,typography,images) {
-  if(!state.signatureImage)return standardParagraph(state.senderName,{afterMm:4.2,...typography});
+  if(!state.signatureImage)return standardParagraph(state.senderName,{afterMm:4.2,keepEmpty:true,...typography});
   const ref=state.signatureImage,rect=signatureLayout(state,images[ref.id]);
   return paragraphXml({runs:[imageAnchorXml(ref.id,{...rect,xMm:25,topMm:rect.offsetTopMm},12,'Bildunterschrift','paragraph'),...textRuns(state.senderName,{font:typography.family,sizePt:typography.fontSizePt,color:'000000'})],spacing:{beforeDxa:0,afterDxa:mmToDxa(4.2),lineDxa:ptToDxa(typography.fontSizePt*typography.lineHeightFactor),lineRule:'exact'}});
 }

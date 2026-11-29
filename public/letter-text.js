@@ -108,6 +108,17 @@ export function bodyDocumentHtml(document) {
   return render(document);
 }
 
+// Characters that are invisible in the editor (soft hyphen, zero-width space,
+// word joiner, byte order mark) are neither measured nor drawn. Other spaces
+// without a glyph in the letter fonts (tab, line separator, em or ideographic
+// space ...) print as a normal space. The source text keeps every character, so
+// offsets used by the editor stay valid.
+const invisibleCharacters=/[­​⁠﻿]/gu;
+const replacedSpaces=/[^\S \n\r  ﻿]/gu;
+export function printableText(value) {
+  return String(value ?? '').replace(invisibleCharacters,'').replace(replacedSpaces,' ');
+}
+
 export function fontStyleKey(run = {}) {
   return run.bold ? (run.italic ? 'bolditalic' : 'semibold') : run.italic ? 'italic' : 'regular';
 }
@@ -117,7 +128,7 @@ export function wrapStyledRuns(runs, widthPt, fontSizePt, measure) {
 }
 
 export function wrapStyledRunLines(runs, widthPt, fontSizePt, measure) {
-  const breakableSpace=text=>/\s/u.test(text)&&!['\n','\u00a0','\u202f'].includes(text);
+  const breakableSpace=text=>/[\s​]/u.test(text)&&!['\n','\u00a0','\u202f'].includes(text);
   const characters=[];
   let offset=0;
   for(const run of runs) for(const text of Array.from(run.text)) {characters.push({text,bold:Boolean(run.bold),italic:Boolean(run.italic),from:offset,to:offset+text.length});offset+=text.length;}

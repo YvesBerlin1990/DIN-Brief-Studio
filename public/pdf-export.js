@@ -14,7 +14,7 @@ import {
   splitParagraphs,
   wrapText,
 } from "./letter-layout.js";
-import { normalizeTypography, normalizeBodyDocument, bodyBlocks, fontStyleKey } from "./letter-text.js";
+import { normalizeTypography, normalizeBodyDocument, bodyBlocks, fontStyleKey, printableText } from "./letter-text.js";
 import { loadTextFontBytes } from "./text-fonts.js";
 import { normalizeDocumentExtras, letterheadLayout, signatureLayout, fitImage, sniffAssetType } from "./document-assets.js";
 
@@ -90,7 +90,7 @@ export async function createPdfArtifact(letterState, options = {}) {
     textFonts[style] = await embedLetterFont(pdfDocument, textFontBytes[style]);
   }
   const widths=new Map();
-  const measure=(text,size,run)=>{const key=`${fontStyleKey(run)}:${size}:${text}`;if(!widths.has(key))widths.set(key,(textFonts[fontStyleKey(run)]||textFonts.regular).widthOfTextAtSize(text,size));return widths.get(key);};
+  const measure=(text,size,run)=>{const key=`${fontStyleKey(run)}:${size}:${text}`;if(!widths.has(key))widths.set(key,(textFonts[fontStyleKey(run)]||textFonts.regular).widthOfTextAtSize(printableText(text),size));return widths.get(key);};
   if(options.layoutOnly) {
     const pagination=paginateLetter(state,measure,state.signatureImage?signatureLayout(state):null);
     return {pagination,measure};
@@ -108,7 +108,7 @@ export async function createPdfArtifact(letterState, options = {}) {
   };
   const logo = state.letterhead.enabled && state.letterhead.logo ? await embedImage(state.letterhead.logo) : null;
   const signature = state.signatureImage ? await embedImage(state.signatureImage) : null;
-  const heading = state.letterhead.enabled ? letterheadLayout(state.letterhead,state.layoutMode,(text,size,bold)=>(bold?fonts.semibold:fonts.regular).widthOfTextAtSize(text,size),logo) : null;
+  const heading = state.letterhead.enabled ? letterheadLayout(state.letterhead,state.layoutMode,(text,size,bold)=>(bold?fonts.semibold:fonts.regular).widthOfTextAtSize(printableText(text),size),logo) : null;
   if (heading) {
     for (const row of heading.rows) drawTextTop(firstPage,row.text,{xMm:25,topMm:row.topMm,font:row.bold?fonts.semibold:fonts.regular,fontSizePt:row.fontSizePt,color:libraries.rgb(0.16,0.19,0.26)});
     if (logo) drawImageTop(firstPage,logo.image,heading.logo);
@@ -172,7 +172,7 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
     widthMm: layout.senderWidthMm,
     maxPt: 8,
     minPt: 8,
-    measure: (text, size) => fonts.regular.widthOfTextAtSize(text, size),
+    measure: (text, size) => fonts.regular.widthOfTextAtSize(printableText(text), size),
   });
   if (!senderFit.fits) {
     throw new PdfLayoutError("Die Absenderzeile ist zu lang. Bitte kürzen oder auf wesentliche Angaben beschränken.", "sender-overflow");
@@ -195,7 +195,7 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
     heightMm: layout.addressHeightMm,
     maxPt: 11,
     minPt: 8,
-    measure: (text, size) => fonts.regular.widthOfTextAtSize(text, size),
+    measure: (text, size) => fonts.regular.widthOfTextAtSize(printableText(text), size),
   });
   if (state.recipient && !addressFit.fits) {
     throw new PdfLayoutError(
@@ -231,7 +231,7 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
       widthMm: 65,
       maxPt: 11,
       minPt: 9,
-      measure: (text, size) => fonts.regular.widthOfTextAtSize(text, size),
+      measure: (text, size) => fonts.regular.widthOfTextAtSize(printableText(text), size),
     });
     if (!dateFit.fits) {
       throw new PdfLayoutError("Die Orts- und Datumszeile ist zu lang.", "date-overflow");
@@ -247,12 +247,12 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
 }
 
 function drawInfoBlock(pdfPage, state, layout, fonts, rgb, diagnostics) {
-  const fit=fitInformationBlock(letterInformationRows(state),state.layoutMode,(text,size)=>fonts.regular.widthOfTextAtSize(text,size));
+  const fit=fitInformationBlock(letterInformationRows(state),state.layoutMode,(text,size)=>fonts.regular.widthOfTextAtSize(printableText(text),size));
   const {widthMm,fontSizePt,lineHeightMm,lines}=fit;
   if(!fit.fits)throw new PdfLayoutError('Kontakt- oder Bezugsangaben sind zu lang. Bitte kürzen, damit sie gut lesbar bleiben.','info-overflow');
 
   lines.forEach((line, index) => {
-    const textWidthPt = fonts.regular.widthOfTextAtSize(line.text, fontSizePt);
+    const textWidthPt = fonts.regular.widthOfTextAtSize(printableText(line.text), fontSizePt);
     const topMm = layout.infoTopMm + index * lineHeightMm;
     drawTextTop(pdfPage, line.text, {
       xMm: 125 + widthMm - textWidthPt / (72 / 25.4),
@@ -312,7 +312,8 @@ function addPage(pdfDocument, diagnostics) {
   return page;
 }
 
-function drawTextTop(pdfPage, text, options) {
+function drawTextTop(pdfPage, value, options) {
+  const text = printableText(value);
   if (!text) return;
   pdfPage.drawText(text, {
     x: mmToPt(options.xMm),
@@ -336,7 +337,7 @@ function drawStyledLine(page,line,fonts,pdf) {
   for(const run of line.runs){
     const font=fonts[fontStyleKey(run)]||fonts.regular;
     if(!keys.has(font.ref))keys.set(font.ref,page.node.newFontDictionary(font.name,font.ref));
-    operators.push(pdf.setFontAndSize(keys.get(font.ref),line.fontSizePt),pdf.showText(font.encodeText(run.text)));
+    operators.push(pdf.setFontAndSize(keys.get(font.ref),line.fontSizePt),pdf.showText(font.encodeText(printableText(run.text))));
   }
   operators.push(pdf.endText(),pdf.popGraphicsState());page.pushOperators(...operators);
 }
@@ -407,9 +408,9 @@ function assertSupportedCharacters(state, fonts, textFonts) {
 }
 
 function unsupportedCharacters(text, characterSet) {
-  return Array.from(text).filter((character) => {
+  return Array.from(printableText(text)).filter((character) => {
     const codePoint = character.codePointAt(0);
-    return !/\s/u.test(character) && !characterSet.has(codePoint);
+    return !/[ \n\r]/u.test(character) && !characterSet.has(codePoint);
   });
 }
 
@@ -474,10 +475,11 @@ function standardDateLine(state) {
   return [state.place, formatDate(state.date)].filter(Boolean).join(", ");
 }
 
-function formatDate(value) {
+export function formatDate(value) {
   if (!isValidIsoDate(value)) return "";
   const [year, month, day] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }).format(
+  // The date is a calendar day, not an instant: format it in UTC as built.
+  return new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(
     new Date(Date.UTC(year, month - 1, day)),
   );
 }
