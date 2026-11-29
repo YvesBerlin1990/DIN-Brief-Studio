@@ -75,7 +75,7 @@ Bei jeder Änderung am Code läuft auf GitHub eine kurze Linux-Prüfung (Build, 
 
 ## Aus dem Quellcode starten
 
-Voraussetzungen: **Node.js 24**, npm, Git und **Python 3** für die Fachprüfungen. Für die Desktop-App wird Windows 11 x64 benötigt.
+Voraussetzungen: **Node.js 24**, npm und Git. Für die Desktop-App wird Windows 11 x64 benötigt.
 
 ```powershell
 git clone https://github.com/YvesBerlin1990/DIN-Brief-Studio.git
@@ -87,7 +87,7 @@ npm run desktop
 
 Mit `npm run desktop:dist` entsteht der Windows-Installer unter `release/`. `npm run serve` startet unter http://127.0.0.1:4173 eine Test-Vorschau. Sie dient intern ausschließlich den automatischen Prüfungen und ist kein Produkt; eine Webversion wird nicht mehr angeboten.
 
-[Entwicklung und Prüfabläufe](docs/entwicklung.md) · [Funktionsstand](docs/funktionsvergleich.md) · [Mithelfen](CONTRIBUTING.md)
+[Entwicklung und Prüfabläufe](docs/entwicklung.md) · [Mithelfen](CONTRIBUTING.md)
 
 ## Lizenzen
 

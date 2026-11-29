@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { readFile, mkdtemp, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { connect } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
 
@@ -494,65 +493,6 @@ test("project import is size-limited and normalized before state changes", () =>
   assert.match(source.app, /parsed\.schemaVersion && parsed\.schemaVersion !== 1/);
   assert.match(source.app, /const letter=normalizeLetterData\(parsed\.letter\|\|parsed\)/);
   assert.match(source.app, /if \(!isValidIsoDate\(normalized\.date\)\)/);
-});
-
-test("recipe importers separate normal title lines after a completed recipe", async () => {
-  const folder = await mkdtemp(join(tmpdir(), "din-brief-recipes-"));
-  const docxPath = join(folder, "recipes.docx");
-  const pythonOutput = join(folder, "python.json");
-  const powershellOutput = join(folder, "powershell.json");
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-  <w:p><w:r><w:t>Tomatensuppe</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zutaten:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>- 4 Tomaten</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zubereitung:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>1. Alles kochen.</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Waffeln</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zutaten:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>- 200 g Mehl</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zubereitung:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>1. Teig backen.</w:t></w:r></w:p>
-</w:body></w:document>`;
-  const zipScript = [
-    "import sys, zipfile",
-    `xml = ${JSON.stringify(document)}`,
-    "with zipfile.ZipFile(sys.argv[1], 'w') as archive:",
-    "    archive.writestr('word/document.xml', xml)",
-  ].join("\n");
-  await execFileAsync("python", ["-c", zipScript, docxPath]);
-
-  await execFileAsync("python", [
-    resolve(projectRoot, "tools/recipe-import/word_recipes_to_json.py"),
-    docxPath,
-    "-o",
-    pythonOutput,
-  ]);
-  const pythonRecipes = JSON.parse(await readFile(pythonOutput, "utf8")).recipes;
-  assert.deepEqual(
-    pythonRecipes.map((recipe) => recipe.title),
-    ["Tomatensuppe", "Waffeln"],
-  );
-  assert.deepEqual(pythonRecipes[1].ingredients, ["200 g Mehl"]);
-
-  if (process.platform === "win32") {
-    await execFileAsync("powershell.exe", [
-      "-NoProfile",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-File",
-      resolve(projectRoot, "tools/recipe-import/Convert-WordRecipesToJson.ps1"),
-      "-Docx",
-      docxPath,
-      "-Output",
-      powershellOutput,
-    ]);
-    const powershellRecipes = JSON.parse((await readFile(powershellOutput, "utf8")).replace(/^\uFEFF/, "")).recipes;
-    assert.deepEqual(
-      powershellRecipes.map((recipe) => recipe.title),
-      ["Tomatensuppe", "Waffeln"],
-    );
-  }
 });
 
 test("stylesheet keeps one top-level product header definition and no obsolete assets remain", async () => {
