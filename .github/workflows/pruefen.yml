@@ -1,18 +1,25 @@
 name: Prüfungen
 
+# Kostenlos im Rahmen des GitHub-Kontingents: nur ein kurzer Linux-Lauf (ca. 3–4 Minuten).
+# Die Prüfungen mit der echten Windows-App laufen lokal mit `npm run test:windows`
+# oder bei Bedarf manuell über den Workflow „Windows-Prüfung (manuell)“.
+
+# VORÜBERGEHEND nur manuell (Actions → „Prüfungen“ → „Run workflow“), damit keine
+# Actions-Minuten verbraucht werden. Zum Wiedereinschalten die auskommentierten
+# Auslöser push/pull_request wieder aktivieren.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - ".github/ISSUE_TEMPLATE/**"
-  pull_request:
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
+  # push:
+  #   branches: [main]
+  #   paths-ignore:
+  #     - "**/*.md"
+  #     - "docs/**"
+  #     - ".github/ISSUE_TEMPLATE/**"
+  # pull_request:
+  #   paths-ignore:
+  #     - "**/*.md"
+  #     - "docs/**"
+  #     - ".github/ISSUE_TEMPLATE/**"
 
 permissions:
   contents: read
@@ -23,15 +30,11 @@ concurrency:
 
 jobs:
   pruefen:
-    name: Prüfen (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
+    name: Prüfen (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
-      ELECTRON_SKIP_BINARY_DOWNLOAD: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - name: Quellcode laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,9 +51,3 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: Erstellen, Syntax und Fachprüfungen
         run: npm run build
-      - name: Windows-Symbole erzeugen
-        if: runner.os == 'Windows'
-        run: npm run desktop:icons
-      - name: Windows-Installer erstellen
-        if: runner.os == 'Windows'
-        run: npx --no-install electron-builder --win nsis --x64 --publish never

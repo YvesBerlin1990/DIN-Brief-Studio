@@ -3,11 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f0f2f7" />
+    <meta name="theme-color" content="#f4f2ed" />
     <title>DIN-Brief Studio</title>
     <link rel="icon" href="favicon.svg?v=2026-11-09-15" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="app-icon-192.png?v=2026-11-09-15" />
-    <link rel="manifest" href="manifest.webmanifest?v=2026-11-09-15" />
     <link rel="stylesheet" href="styles.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="ui-2026.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="studio.css?v=2026-11-09-15" />
@@ -21,7 +19,7 @@
     <link rel="stylesheet" href="writing-workspace.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="templates-page.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="pagination.css?v=2026-11-09-15" />
-    <script defer src="pwa-bootstrap.js?v=2026-11-09-15"></script>
+    <link rel="stylesheet" href="design-ink.css?v=2026-11-09-15" />
     <script defer src="auth-ui.js?v=2026-11-09-15"></script>
     <script type="module" src="app.js?v=2026-11-09-15"></script>
   </head>
@@ -92,7 +90,7 @@
     <main class="workspace" data-active-step="addresses">
       <header class="studio-topbar">
         <div class="brand-mark app-brand" aria-label="DIN-Brief Studio">
-          <span class="studio-symbol" data-icon="file-text" aria-hidden="true"></span><span class="studio-wordmark"><strong>DIN-Brief</strong><span>STUDIO</span></span>
+          <svg class="studio-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#1f3a6b"/><path d="M10.5 6.5h8.5l5 5v14h-13.5z" fill="#fffdf9"/><path d="M19 6.5v5h5z" fill="#c9d4e8"/><path d="M5.5 13.5h3.5" stroke="#d9984a" stroke-width="2" stroke-linecap="round"/><path d="M13.5 16h7.5M13.5 19.2h7.5M13.5 22.4h4.5" stroke="#1f3a6b" stroke-width="1.5" stroke-linecap="round" opacity=".5"/></svg><span class="studio-wordmark"><strong>DIN-Brief</strong><span>Studio</span></span>
         </div>
 
         <nav class="primary-navigation" aria-label="Hauptnavigation">
@@ -104,16 +102,24 @@
           <span id="connectionStatus" class="connection-status" role="status" hidden>Offline</span>
           <span id="status" class="status-pill" role="status">Automatisch gespeichert</span>
 
-          <button class="icon-btn header-file-action" type="button" data-open-dialog="fileDialog" data-icon="folder">Dateien</button>
-          <button id="newDocument" class="action-btn header-new-document" type="button" data-icon="plus">Neuer Brief</button>
-          <button class="icon-btn account-action" type="button" data-open-dialog="accountDialog" data-icon="save" aria-label="Konto und Synchronisierung öffnen">Konto</button>
+          <button class="icon-btn header-file-action" type="button" data-open-dialog="fileDialog" data-icon="folder" aria-label="Dateien" title="Dateien speichern und öffnen">Dateien</button>
+          <div class="new-document-split">
+            <button id="newDocument" class="action-btn header-new-document" type="button" data-icon="plus" title="Leeren Brief beginnen">Neuer Brief</button>
+            <button id="newDocumentMore" class="action-btn new-document-more" type="button" popovertarget="newDocumentMenu" aria-haspopup="menu" aria-label="Weitere Möglichkeiten für einen neuen Brief" title="Aus Vorlage oder mit Schreibhilfe beginnen"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div id="newDocumentMenu" class="new-document-menu" popover role="menu" aria-label="Neuer Brief">
+              <button id="newBlankDocument" type="button" role="menuitem"><strong>Leerer Brief</strong><span>Mit einem leeren DIN-Brief beginnen</span></button>
+              <button id="newFromTemplateMenu" type="button" role="menuitem"><strong>Aus Vorlage</strong><span>Fertigen Entwurf für dein Anliegen wählen</span></button>
+              <button id="startAssistant" type="button" role="menuitem"><strong>Mit Schreibhilfe</strong><span>Schritt für Schritt zum passenden Brief</span></button>
+            </div>
+          </div>
+          <button class="icon-btn account-action" type="button" data-open-dialog="accountDialog" data-icon="save" aria-label="Konto und Synchronisierung öffnen" hidden>Konto</button>
         </div>
       </header>
 
 
       <section id="libraryPage" class="library-page" aria-labelledby="libraryTitle">
         <div class="library-page-inner">
-          <header class="library-page-heading"><div><h1 id="libraryTitle" tabindex="-1">Meine Briefe</h1><p>Deine Schreiben an einem Ort.</p></div><div class="library-page-shortcuts"><button id="startAssistant" class="ghost-btn" type="button">Mit Schreibhilfe beginnen</button></div></header>
+          <header class="library-page-heading"><div><h1 id="libraryTitle" tabindex="-1">Meine Briefe</h1><p>Deine Schreiben an einem Ort.</p></div></header>
           <div class="library-layout" id="libraryLayout"><div class="library-collection"><div class="library-page-tools">
             <nav class="library-views" aria-label="Briefablage auswählen"><button id="showActiveDocuments" type="button" aria-pressed="true">Alle Briefe</button><button id="showDraftDocuments" type="button" aria-pressed="false">Entwürfe</button><button id="showReminders" type="button" aria-pressed="false">Erinnerungen</button><button id="showTrash" type="button" aria-pressed="false">Papierkorb</button></nav>
             <label class="library-search"><span class="sr-only">Briefe durchsuchen</span><input id="librarySearch" type="search" placeholder="Briefe durchsuchen …" /></label>
@@ -150,29 +156,32 @@
 
       <section class="document-toolbar" hidden aria-label="Aktueller Brief">
         <div class="document-heading">
-          <label class="document-name-label" for="documentTitle">Briefname · nur in deiner Übersicht</label>
-          <input id="documentTitle" type="text" maxlength="120" value="Unbenannter Brief" placeholder="Zum Beispiel: Kündigung Handyvertrag" aria-describedby="documentTitleHint" />
-          <p id="documentTitleHint" class="document-name-hint">Der Betreff auf dem Brief wird unter „Schreiben“ eingegeben.</p>
-          <p id="activeFilingSummary" class="filing-summary" hidden></p><button id="openDueReminders" type="button" class="ghost-btn reminder-notice" hidden></button>
-          <div id="recoveryNotice" class="recovery-notice" role="status" hidden><span id="recoveryNoticeText"></span><button id="undoMajorChange" type="button" class="ghost-btn">Änderung zurücknehmen</button><button id="dismissRecoveryNotice" type="button" class="ghost-btn" aria-label="Hinweis schließen">Schließen</button></div>
+          <label class="sr-only" for="documentTitle">Briefname – nur in deiner Übersicht</label>
+          <input id="documentTitle" type="text" maxlength="120" value="Unbenannter Brief" placeholder="Briefname, z. B. Kündigung Handyvertrag" title="Briefname – nur in deiner Übersicht. Den Betreff auf dem Brief gibst du unter „Schreiben“ ein." />
         </div>
-        <div class="document-tools"><button id="openDocumentFiling" class="icon-btn" type="button">Ablage</button><button id="toolbarPdf" class="action-btn" type="button" data-icon="download">PDF speichern</button><button id="toggleInspector" class="icon-btn" type="button" data-icon="settings" aria-pressed="true" aria-label="Eingabefelder ausblenden">Eingabefelder ausblenden</button></div>
-        <div class="document-workflow-row">
         <nav class="workflow-nav" aria-label="Geöffneten Brief bearbeiten">
           <button class="workflow-step active" type="button" data-step="addresses" aria-controls="stepAddresses" aria-pressed="true">
             <span class="tool-dot" aria-hidden="true">1</span>
             <span class="tool-label">Briefangaben</span>
           </button>
+          <span class="workflow-connector" aria-hidden="true"></span>
           <button class="workflow-step" type="button" data-step="letter" aria-controls="stepLetter" aria-pressed="false">
             <span class="tool-dot" aria-hidden="true">2</span>
             <span class="tool-label">Schreiben</span>
           </button>
+          <span class="workflow-connector" aria-hidden="true"></span>
           <button class="workflow-step" type="button" data-step="export" aria-controls="stepExport" aria-pressed="false">
             <span class="tool-dot" aria-hidden="true">3</span>
             <span class="tool-label">Fertigstellen</span>
           </button>
         </nav>
-          <div id="writingStepNavigation" class="writing-step-navigation" hidden><div class="creation-step-actions"><button type="button" class="ghost-btn" data-go-step="addresses" aria-label="Zurück zu den Briefangaben" title="Zurück zu den Briefangaben">Zurück</button><button id="continueToFinish" type="button" class="action-btn" data-go-step="export">Weiter zum Fertigstellen</button></div></div>
+        <div class="document-tools">
+          <div id="writingStepNavigation" class="writing-step-navigation" hidden><div class="creation-step-actions"><button type="button" class="ghost-btn" data-go-step="addresses" aria-label="Zurück zu den Briefangaben" title="Zurück zu den Briefangaben">Zurück</button><button id="continueToFinish" type="button" class="action-btn" data-go-step="export" aria-label="Weiter zum Fertigstellen" title="Weiter zum Fertigstellen">Weiter</button></div></div>
+          <button id="openDocumentFiling" class="icon-btn" type="button" title="Gruppe, Stand und Erinnerung festlegen">Ablage</button><button id="toggleInspector" class="icon-btn" type="button" data-icon="settings" aria-pressed="true" aria-label="Seitenleiste ausblenden"><span class="toggle-inspector-label">Seitenleiste ausblenden</span></button>
+        </div>
+        <div class="document-notices">
+          <p id="activeFilingSummary" class="filing-summary" hidden></p><button id="openDueReminders" type="button" class="ghost-btn reminder-notice" hidden></button>
+          <div id="recoveryNotice" class="recovery-notice" role="status" hidden><span id="recoveryNoticeText"></span><button id="undoMajorChange" type="button" class="ghost-btn">Änderung zurücknehmen</button><button id="dismissRecoveryNotice" type="button" class="ghost-btn" aria-label="Hinweis schließen">Schließen</button></div>
         </div>
       </section>
 
@@ -199,8 +208,8 @@
             <div id="addressSenderPane" class="address-editor-pane" role="tabpanel" aria-labelledby="addressSenderTab" hidden>
               <label id="quickSenderField" class="field-block" hidden>Gespeicherter Absender<select id="quickSender"></select></label>
               <label class="field-block">Dein Name<textarea id="senderAddressName" rows="2" autocomplete="name" placeholder="Vorname und Nachname"></textarea><small class="form-help">Steht auch am Briefende unter der Grußformel.</small></label>
-              <label class="field-block">Straße und Hausnummer oder Postfach<input id="senderStreet" type="text" autocomplete="street-address" placeholder="Musterstraße 12" /></label>
-              <label class="field-block">Postleitzahl und Ort<input id="senderCity" type="text" autocomplete="postal-code" placeholder="12345 Musterstadt" /></label>
+              <label class="field-block">Straße und Hausnummer oder Postfach<input id="senderStreet" type="text" autocomplete="address-line1" placeholder="Musterstraße 12" /></label>
+              <label class="field-block">Postleitzahl und Ort<input id="senderCity" type="text" autocomplete="off" placeholder="12345 Musterstadt" /></label>
               <p id="recipientPlausibility" class="form-help sender-address-hint" role="status" hidden></p>
               <details id="senderAdditionalOptions" class="sender-country-options address-extra"><summary>Kontakt und Land <span id="senderAdditionalCount" class="address-detail-state"></span></summary><div class="address-extra-fields">
                 <label>Kontakt (optional)<input id="senderContact" type="text" placeholder="E-Mail-Adresse oder Telefonnummer" /></label>
@@ -335,19 +344,17 @@
           </section>
 
           <section id="stepExport" class="workflow-panel" data-workflow-panel="export" hidden>
-            <div class="step-head">
-              <p class="eyebrow">Fertigstellen</p>
-              <h1>Brief speichern und drucken</h1>
-              <p class="step-intro">Prüfe die Angaben und speichere oder drucke den fertigen Brief.</p>
+            <div class="step-head finish-step-head">
+              <h1 class="sr-only">Fertigstellen</h1>
             </div>
 
-            <div class="review-panel" aria-live="polite">
+            <div class="review-panel finish-status" aria-live="polite">
               <div class="review-panel-head">
+                <span class="finish-status-mark" aria-hidden="true"></span>
                 <div>
-                  <h2>Brief prüfen</h2>
+                  <h2 id="reviewScore" class="review-score warn" tabindex="-1">Brief wird geprüft</h2>
                   <p id="reviewSummary">Briefprüfung wird aktualisiert</p>
                 </div>
-                <strong id="reviewScore" class="review-score warn" tabindex="-1">Brief wird geprüft</strong>
               </div>
               <div id="knownTemplateFields" hidden><button id="fillKnownFields" type="button" class="ghost-btn">Vorhandene Nummern einsetzen</button></div><ul id="reviewIssues" class="review-issues" aria-label="Noch zu prüfen"></ul>
               <details id="reviewDetails" class="review-details">
@@ -357,10 +364,7 @@
             </div>
 
             <div class="export-actions finish-card">
-              <div class="finish-section-head">
-                <span class="finish-section-kicker">Ausgabe</span>
-                <h2>Speichern oder drucken</h2>
-              </div>
+              <h2 class="sr-only">Speichern oder drucken</h2>
               <div class="export-primary">
                 <label id="includeAttachmentFilesField" class="extras-check" hidden><input id="includeAttachmentFiles" type="checkbox" checked />Anlagendateien in PDF und Druck aufnehmen</label>
                 <p id="documentFilesExportHint" class="form-help" hidden></p>
@@ -464,8 +468,8 @@
           <section id="writingTools" class="writing-tools" aria-label="Textgestaltung" hidden>
             <div id="textToolbar" class="text-toolbar" aria-label="Brieftext gestalten">
               <div class="text-font-controls" role="group" aria-label="Schrift und Größe">
-                <label>Schrift<select id="bodyFont"><option value="sans">Source Sans 3</option><option value="serif">Source Serif 4</option></select></label>
-                <label>Größe<select id="bodyFontSize"><option value="11">11 Punkt</option><option value="12" selected>12 Punkt</option><option value="13">13 Punkt</option><option value="14">14 Punkt</option><option value="16">16 Punkt</option></select></label>
+                <label><span class="sr-only">Schrift</span><select id="bodyFont" title="Schrift"><option value="sans">Source Sans 3</option><option value="serif">Source Serif 4</option></select></label>
+                <label><span class="sr-only">Größe</span><select id="bodyFontSize" title="Schriftgröße"><option value="11">11 Punkt</option><option value="12" selected>12 Punkt</option><option value="13">13 Punkt</option><option value="14">14 Punkt</option><option value="16">16 Punkt</option></select></label>
               </div>
               <div class="text-command-row text-emphasis" role="group" aria-label="Schriftstil für den ausgewählten Brieftext">
                 <button type="button" class="ghost-btn" data-text-command="bold" aria-pressed="false" title="Auswahl fett schreiben · Strg+B"><strong>Fett</strong></button>
@@ -562,7 +566,7 @@
 
           <section class="assistant-step is-active" data-assistant-step="1">
             <p class="eyebrow">Anliegen</p>
-            <h3>Was für einen Brief möchtest du schreiben?</h3>
+            <h3 tabindex="-1">Was für einen Brief möchtest du schreiben?</h3>
             <div class="assistant-grid">
               <label>
                 Anlass
@@ -599,7 +603,7 @@
 
           <section class="assistant-step" data-assistant-step="2" hidden>
             <p class="eyebrow">Absender</p>
-            <h3>Von wem kommt der Brief?</h3>
+            <h3 tabindex="-1">Von wem kommt der Brief?</h3>
             <div class="assistant-grid">
               <label class="assistant-span" hidden>
                 Gespeicherten Absender auswählen
@@ -611,11 +615,11 @@
               </label>
               <label>
                 Straße und Hausnummer
-                <input id="assistantSenderStreet" type="text" autocomplete="street-address" required />
+                <input id="assistantSenderStreet" type="text" autocomplete="address-line1" required />
               </label>
               <label>
                 PLZ und Ort
-                <input id="assistantSenderCity" type="text" autocomplete="postal-code" required />
+                <input id="assistantSenderCity" type="text" autocomplete="off" required />
               </label>
               <label>Land des Absenders (optional)<input id="assistantSenderCountry" type="text" maxlength="80" /></label>
               <label class="assistant-span">
@@ -627,7 +631,7 @@
 
           <section class="assistant-step" data-assistant-step="3" hidden>
             <p class="eyebrow">Empfänger</p>
-            <h3>An wen geht der Brief?</h3>
+            <h3 tabindex="-1">An wen geht der Brief?</h3>
             <div class="assistant-grid">
               <label class="assistant-span" hidden>
                 Gespeicherten Empfänger verwenden
@@ -660,7 +664,7 @@
 
           <section class="assistant-step" data-assistant-step="4" hidden>
             <p class="eyebrow">Inhalt</p>
-            <h3>Was soll im Brief stehen?</h3>
+            <h3 tabindex="-1">Was soll im Brief stehen?</h3>
             <div class="assistant-grid">
               <label class="assistant-span">
                 Betreff
@@ -699,7 +703,7 @@
 
           <section class="assistant-step" data-assistant-step="5" hidden>
             <p class="eyebrow">Abschluss</p>
-            <h3>Wie soll der Brief abgeschlossen werden?</h3>
+            <h3 tabindex="-1">Wie soll der Brief abgeschlossen werden?</h3>
             <div class="assistant-grid">
               <label>
                 Ort
@@ -728,7 +732,7 @@
 
           <section class="assistant-step" data-assistant-step="6" hidden>
             <p class="eyebrow">Prüfen</p>
-            <h3>Ist alles richtig erfasst?</h3>
+            <h3 tabindex="-1">Ist alles richtig erfasst?</h3>
             <p class="assistant-hint">Prüfe deinen Brief. Danach kannst du ihn öffnen und weiter bearbeiten.</p>
             <div id="assistantSummary" class="assistant-summary"></div>
           </section>
@@ -742,7 +746,7 @@
         </form>
       </dialog>
 
-      <dialog id="confirmDialog" class="studio-dialog confirm-dialog" aria-labelledby="confirmDialogTitle" data-no-backdrop-close>
+      <dialog id="confirmDialog" class="studio-dialog confirm-dialog" role="alertdialog" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage" data-no-backdrop-close>
         <div class="dialog-shell confirm-shell">
           <header class="dialog-head"><h2 id="confirmDialogTitle">Bitte bestätigen</h2></header>
           <p id="confirmDialogMessage"></p>
@@ -803,12 +807,12 @@
         </div>
       </dialog>
 
-      <dialog id="filingDialog" class="studio-dialog filing-dialog" aria-labelledby="filingTitle"><form id="filingForm" class="dialog-shell"><header class="dialog-head"><div><p id="filingDocumentName" class="dialog-kicker"></p><h2 id="filingTitle">Ablage und Erinnerung</h2></div><button class="icon-btn" type="button" data-close-dialog data-icon="x">Schließen</button></header>
+      <dialog id="filingDialog" class="studio-dialog filing-dialog" aria-labelledby="filingTitle" data-no-backdrop-close><form id="filingForm" class="dialog-shell"><header class="dialog-head"><div><p id="filingDocumentName" class="dialog-kicker"></p><h2 id="filingTitle">Ablage und Erinnerung</h2></div><button class="icon-btn" type="button" data-close-dialog data-icon="x">Schließen</button></header>
         <div class="filing-content"><p class="panel-intro">Diese Angaben helfen dir beim Wiederfinden. Sie werden nicht auf den Brief gedruckt.</p><div class="filing-fields"><label>Gruppe<input id="filingGroup" type="text" list="filingGroupSuggestions" maxlength="80" placeholder="Zum Beispiel: Wohnung oder Versicherung" /><datalist id="filingGroupSuggestions"></datalist></label><label>Bearbeitungsstand<select id="filingStatus"><option value="draft">Entwurf</option><option value="ready">Fertig</option><option value="sent">Versendet</option></select></label><label id="filingSentDateField" hidden>Versendet am (optional)<input id="filingSentDate" type="date" /></label></div>
         <details id="filingReminderOptions" class="filing-reminder"><summary>Erinnerung</summary><div class="filing-reminder-fields"><p class="form-help">Wähle selbst ein Datum zum Wiedervorlegen. Fällige Erinnerungen werden beim Öffnen und während der Nutzung der App angezeigt.</p><label>Erinnern am<input id="filingReminderDate" type="date" /></label><label>Notiz zur Erinnerung<textarea id="filingReminderNote" rows="3" maxlength="2000" placeholder="Zum Beispiel: Prüfen, ob eine Antwort eingegangen ist."></textarea></label><label class="address-check"><input id="filingAwaitingReply" type="checkbox" />Antwort steht noch aus</label><label class="address-check"><input id="filingReminderDone" type="checkbox" />Erinnerung erledigt</label></div></details><p id="filingError" class="address-error" role="status" hidden></p></div>
         <footer class="dialog-foot"><button type="button" class="ghost-btn" data-close-dialog>Abbrechen</button><button id="saveFiling" class="action-btn" type="submit">Ablage speichern</button></footer></form></dialog>
       <dialog id="assetPreviewDialog" class="studio-dialog asset-preview-dialog" aria-labelledby="assetPreviewTitle"><div class="dialog-shell"><header class="dialog-head"><h2 id="assetPreviewTitle">Bild ansehen</h2><button type="button" class="icon-btn" data-close-dialog data-icon="x">Schließen</button></header><div class="asset-preview-content"><img id="assetPreviewImage" alt="Gespeichertes Bild" /></div><footer class="dialog-foot"><button id="savePreviewAsset" class="ghost-btn" type="button">Datei speichern</button></footer></div></dialog>
-      <dialog id="historyDialog" class="studio-dialog history-dialog" aria-labelledby="historyTitle">
+      <dialog id="historyDialog" class="studio-dialog history-dialog" aria-labelledby="historyTitle" data-no-backdrop-close>
         <div class="dialog-shell">
           <header class="dialog-head"><div><p class="dialog-kicker" id="historyDocumentName"></p><h2 id="historyTitle">Frühere Fassungen</h2></div><button class="icon-btn dialog-close" type="button" data-close-dialog data-icon="x">Schließen</button></header>
           <div class="history-content">
@@ -847,7 +851,7 @@
       </dialog>
       <dialog id="syncConflictDialog" class="studio-dialog sync-conflict-dialog" aria-labelledby="syncConflictTitle"><div class="dialog-shell"><header class="dialog-head"><div><p class="dialog-kicker">Beide Fassungen bleiben erhalten</p><h2 id="syncConflictTitle">Fassungen vergleichen</h2></div><button class="icon-btn" type="button" data-close-dialog data-icon="x">Schließen</button></header><div class="sync-conflict-content"><p id="syncConflictName"></p><div class="sync-compare"><section><h3>Auf diesem PC</h3><pre id="syncLocalPreview"></pre></section><section><h3>Vom anderen PC</h3><pre id="syncOtherPreview"></pre></section></div><p class="form-help">Die nicht gewählte Fassung bleibt als lokale Kopie erhalten. Bei „Beide abgleichen“ stehen beide als eigene Einträge zur Verfügung.</p></div><footer class="dialog-foot account-actions"><button id="syncKeepLocal" class="ghost-btn" type="button">Meine Fassung verwenden</button><button id="syncKeepOther" class="ghost-btn" type="button">Andere Fassung verwenden</button><button id="syncKeepBoth" class="action-btn" type="button">Beide abgleichen</button></footer></div></dialog>
 
-      <dialog id="addressBuilderDialog" class="studio-dialog address-builder-dialog" aria-labelledby="addressBuilderTitle">
+      <dialog id="addressBuilderDialog" class="studio-dialog address-builder-dialog" aria-labelledby="addressBuilderTitle" data-no-backdrop-close>
         <form id="addressBuilderForm" class="dialog-shell" novalidate>
           <header class="dialog-head"><div><p class="dialog-kicker">Eingabehilfe</p><h2 id="addressBuilderTitle">Adresse zusammensetzen</h2></div><button class="icon-btn" type="button" data-close-dialog data-icon="x">Schließen</button></header>
           <div id="addressBuilder" class="address-builder-content">

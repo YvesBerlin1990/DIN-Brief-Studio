@@ -1,6 +1,10 @@
 # Mithelfen
 
-DIN-Brief Studio ist eine Windows-App für private Briefe. Die lokale Nutzung ohne Pflichtkonto, klare deutsche Begriffe, gute Lesbarkeit und der ruhige Stil sollen erhalten bleiben. Die Farben sind kühles Grau und dezentes Blau. Ein separates Adressbuch ist nicht vorgesehen.
+DIN-Brief Studio ist eine Windows-App für private Briefe. Die lokale Nutzung ohne Konto, klare deutsche Begriffe und gute Lesbarkeit sollen erhalten bleiben. Die Gestaltung verwendet Tintenblau `#1f3a6b`, Ocker `#c8893a`, warmes Papierweiß und Fraunces für Überschriften. Ein separates Adressbuch ist nicht vorgesehen.
+
+Du brauchst Node.js 24 mit npm, Git und für die App Windows 11 x64. Microsoft Edge wird für interne Bedienungsprüfungen und Screenshots verwendet. Die Browser-Vorschau (`npm run serve`) dient ausschließlich diesen internen Prüfungen.
+
+Konto und Online-Abgleich sind vorübergehend ausgeblendet. Entferne den erhaltenen Konto- und Abgleich-Code sowie die Firebase-Regeln und -Konfigurationen nicht.
 
 ## Fehler und Vorschläge
 
@@ -10,8 +14,10 @@ Bitte die [Issue-Vorlagen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/is
 
 1. Den aktuellen Stand laden und die [Entwicklungsanleitung](docs/entwicklung.md) lesen.
 2. Eine klar abgegrenzte Änderung umsetzen.
-3. `npm run build` und die zur Änderung passenden Bedienungsprüfungen ausführen.
-4. Bei sichtbaren Änderungen aktuelle Screenshots beifügen oder erneuern.
-5. In der Pull Request kurz Problem, Ergebnis und Prüfung beschreiben.
+3. `npm run build` ausführen: Syntax und alle 139 Fachprüfungen müssen lokal bestehen. Bei Änderungen an `public/` oder `desktop/` zusätzlich `npm run test:windows` vollständig ausführen.
+4. Bei sichtbaren Änderungen die vier Dokumentationsbilder mit `npm run docs:screenshots` erneuern und selbst ansehen. Verwende ausschließlich fiktive Briefdaten und beende den Testserver danach.
+5. Im Pull Request kurz Problem, Ergebnis und tatsächlich ausgeführte Prüfungen beschreiben.
 
-Generierte Testprofile, echte Briefe, Anmeldedaten, Zugangsschlüssel und Installer gehören nicht in den Quellcode. Abgeschlossene Testdateien und alte Installer nach der Prüfung entfernen. Der aktuelle Installer wird unter GitHub Releases bereitgestellt.
+GitHub Actions ist derzeit nur manuell auslösbar. Prüfe lokal und starte keine Actions-Läufe für diese Arbeiten. Verwende für öffentliche Commits deine GitHub-noreply-Adresse, wenn deine persönliche E-Mail-Adresse geschützt ist.
+
+Generierte Testprofile, echte Briefe, Anmeldedaten, Zugangsschlüssel und Installer gehören nicht in den Quellcode. Prüfe vor dem Entfernen einer Datei mit `git grep`, ob sie noch verwendet wird. Entferne abgeschlossene Inhalte von `tmp/` und `release/` nach der Prüfung. Wie Installer geprüft und veröffentlicht werden, steht unter [Neue Version veröffentlichen](docs/veroeffentlichen.md).

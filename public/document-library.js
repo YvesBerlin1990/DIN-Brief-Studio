@@ -23,9 +23,12 @@ const validDocument = value => record(value) && typeof value.id === 'string' && 
   && validFiling(value) && (value.deletedAt === undefined || timestamp(value.deletedAt))
   && (value.revisions === undefined || (Array.isArray(value.revisions) && value.revisions.length <= HISTORY_LIMIT && value.revisions.every(validVersion) && new Set(value.revisions.map(item => item.id)).size === value.revisions.length));
 
+export const TITLE_LIMIT = 120;
+export const clampTitle = value => String(value ?? '').slice(0, TITLE_LIMIT);
+
 export function createDocument(letter, title = '') {
   const now = new Date().toISOString();
-  return { id: crypto.randomUUID(), title: title || letter.subject || 'Unbenannter Brief', createdAt: now, updatedAt: now, letter: structuredClone(letter), revisions: [], filing:normalizeFiling() };
+  return { id: crypto.randomUUID(), title: clampTitle(title || letter.subject || 'Unbenannter Brief') || 'Unbenannter Brief', createdAt: now, updatedAt: now, letter: structuredClone(letter), revisions: [], filing:normalizeFiling() };
 }
 
 export function rememberVersion(document, label = 'Automatisch gesichert', { now = new Date().toISOString(), force = false } = {}) {
@@ -71,10 +74,10 @@ export function readLibrary(value) {
     const data = JSON.parse(value || '[]');
     if (!Array.isArray(data)) return [];
     return data.filter(validDocument).map(item => ({
-      id: item.id, title: item.title,
+      id: item.id, title: clampTitle(item.title),
       createdAt: timestamp(item.createdAt) ? item.createdAt : new Date().toISOString(),
       updatedAt: timestamp(item.updatedAt) ? item.updatedAt : new Date().toISOString(),
-      letter: structuredClone(item.letter), revisions: structuredClone(item.revisions || []),
+      letter: structuredClone(item.letter), revisions: structuredClone(item.revisions || []).map(version => ({ ...version, title: clampTitle(version.title) })),
       filing:normalizeFiling(item.filing),...(item.filingUpdatedAt?{filingUpdatedAt:item.filingUpdatedAt}:{}),
       ...(item.deletedAt ? { deletedAt: item.deletedAt } : {}),
     }));

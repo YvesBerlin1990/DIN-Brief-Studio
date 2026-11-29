@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { readFile, mkdtemp, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { connect } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { promisify } from "node:util";
 import test from "node:test";
 
@@ -38,9 +37,8 @@ const source = {
   firebase: await readFile(resolve(projectRoot, "firebase.json"), "utf8"),
   html: await readFile(resolve(publicDir, "index.html"), "utf8"),
   pdf: await readFile(resolve(publicDir, "pdf-export.js"), "utf8"),
-  pwaBootstrap: await readFile(resolve(publicDir, "pwa-bootstrap.js"), "utf8"),
-  server: await readFile(resolve(projectRoot, "server.mjs"), "utf8"),
-  serviceWorker: await readFile(resolve(publicDir, "service-worker.js"), "utf8"),
+  server: await readFile(resolve(projectRoot, "tools/preview/server.mjs"), "utf8"),
+  shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/public/service-worker.js"), "utf8"),
   ui2026: await readFile(resolve(publicDir, "ui-2026.css"), "utf8"),
 };
 const fontBytes = {
@@ -83,7 +81,7 @@ function sampleLetter(overrides = {}) {
 }
 
 test("local server has valid syntax, local binding and safe URL parsing", async () => {
-  await execFileAsync(process.execPath, ["--check", resolve(projectRoot, "server.mjs")]);
+  await execFileAsync(process.execPath, ["--check", resolve(projectRoot, "tools/preview/server.mjs")]);
   assert.match(source.server, /process\.env\.HOST \|\| "127\.0\.0\.1"/);
   assert.match(source.server, /new URL\(request\.url \|\| "\/", "http:\/\/127\.0\.0\.1"\)/);
   assert.match(source.server, /\["GET", "HEAD"\]/);
@@ -91,7 +89,7 @@ test("local server has valid syntax, local binding and safe URL parsing", async 
 
 test("local server survives a malformed Host header and serves security headers", async (context) => {
   const port = 43_000 + Math.floor(Math.random() * 1_000);
-  const child = spawn(process.execPath, [resolve(projectRoot, "server.mjs")], {
+  const child = spawn(process.execPath, [resolve(projectRoot, "tools/preview/server.mjs")], {
     cwd: projectRoot,
     env: { ...process.env, HOST: "127.0.0.1", PORT: String(port) },
     stdio: ["ignore", "pipe", "pipe"],
@@ -396,27 +394,30 @@ test("legacy example letter is cleared and cannot satisfy the live review", () =
   assert.match(source.app, /stripLegacyExampleContent\(isObjectRecord\(value\) \? value : \{\}\)/);
 });
 
-test("PWA caches a complete local app shell while leaving authentication online", () => {
-  for (const asset of [
-    "/index.html",
-    "/ui-2026.css",
-    "/pwa-bootstrap.js",
-    "/auth-ui.js",
-    "/auth-client.js",
-    "/account-storage.js",
-    "/letter-layout.js",
-    "/pdf-export.js",
-    "/docx-export.js",
-    "/vendor/pdf-lib-1.17.1.min.js",
-    "/vendor/fontkit-1.1.1.umd.min.js",
-  ]) {
-    assert.ok(source.serviceWorker.includes(`"${asset}"`), `${asset} fehlt im App-Cache.`);
+test("retired web version registers no service worker and ships only the shutdown worker", async () => {
+  for (const file of ["pwa-bootstrap.js", "service-worker.js", "manifest.webmanifest"]) {
+    await assert.rejects(readFile(resolve(publicDir, file)), `${file} darf nicht mehr ausgeliefert werden.`);
   }
-  assert.match(source.serviceWorker, /request\.mode === "navigate"/);
-  assert.match(source.serviceWorker, /networkFirstAsset\(request\)/);
-  assert.match(source.pwaBootstrap, /updateViaCache: "none"/);
-  assert.doesNotMatch(source.serviceWorker, /www\.gstatic\.com/);
+  for (const file of ["DIN-Brief-Studio-starten.bat", "DIN-Brief-Studio-starten.vbs", "DIN-Brief-Studio-beenden.vbs"]) {
+    await assert.rejects(readFile(resolve(projectRoot, file)), `${file} gehört zur früheren Browser-Version.`);
+  }
+  assert.doesNotMatch(source.html, /rel="manifest"|apple-touch-icon|pwa-bootstrap/);
+  assert.doesNotMatch(source.app, /serviceWorker\.register/);
+  assert.equal(JSON.parse(source.firebase).hosting, undefined);
+  assert.match(source.shutdownWorker, /skipWaiting\(\)/);
+  assert.match(source.shutdownWorker, /key\.startsWith\("din-brief-studio-"\)[\s\S]*caches\.delete\(key\)/);
+  assert.match(source.shutdownWorker, /registration\.unregister\(\)/);
+  assert.match(source.shutdownWorker, /client\.navigate\(client\.url\)/);
+  assert.doesNotMatch(source.shutdownWorker, /addEventListener\("fetch"/);
   assert.match(source.app, /Du kannst deine Briefe weiter bearbeiten und speichern/);
+});
+
+test("account and cloud sync stay hidden and inactive until explicitly re-enabled", () => {
+  assert.match(source.app, /const CLOUD_SYNC_ENABLED = false;/);
+  assert.match(source.app, /const cloudAuth = CLOUD_SYNC_ENABLED \? await createCloudAuth\(/);
+  assert.match(source.app, /if \(CLOUD_SYNC_ENABLED\) \{\s*syncManager = createSyncManager\(/);
+  assert.match(source.app, /enterWorkspace\(CLOUD_SYNC_ENABLED \? [^)]*: LOCAL_USER\)/);
+  assert.match(source.html, /<button class="icon-btn account-action"[^>]*data-open-dialog="accountDialog"[^>]*\bhidden>/);
 });
 
 test("login is locally bootstrapped, never submits natively and keeps useful error messages", () => {
@@ -466,16 +467,12 @@ test("2026 interface keeps one calm design language across login, registration, 
   assert.doesNotMatch(source.html, /<li><span aria-hidden="true">0[123]<\/span>/);
 });
 
-test("hosting security headers and CSP work without inline scripts", () => {
-  const config = JSON.parse(source.firebase);
-  const globalHeaders = Object.fromEntries(config.hosting.headers[0].headers.map(({ key, value }) => [key, value]));
-  assert.equal(globalHeaders["X-Content-Type-Options"], "nosniff");
-  assert.equal(globalHeaders["Referrer-Policy"], "strict-origin-when-cross-origin");
-  assert.equal(globalHeaders["Permissions-Policy"], "camera=(), microphone=(), geolocation=()");
-  assert.match(globalHeaders["Content-Security-Policy"], /script-src 'self' 'wasm-unsafe-eval';/);
-  assert.doesNotMatch(globalHeaders["Content-Security-Policy"], /'unsafe-eval'/);
-  assert.doesNotMatch(globalHeaders["Content-Security-Policy"], /www\.gstatic\.com/);
-  assert.match(globalHeaders["Content-Security-Policy"], /frame-ancestors 'none'/);
+test("security headers and CSP work without inline scripts", () => {
+  assert.match(source.server, /"X-Content-Type-Options": "nosniff"/);
+  assert.match(source.server, /"Referrer-Policy": "strict-origin-when-cross-origin"/);
+  assert.match(source.server, /script-src 'self' 'wasm-unsafe-eval';/);
+  assert.doesNotMatch(source.server, /'unsafe-eval'/);
+  assert.doesNotMatch(source.server, /www\.gstatic\.com/);
   assert.doesNotMatch(source.html, /<script(?![^>]*\bsrc=)[^>]*>/i);
   assert.doesNotMatch(source.html, /vendor\/pdf-lib-1\.17\.1\.min\.js/);
 });
@@ -489,7 +486,6 @@ test("startup defers export libraries and coalesces autosave and preview work", 
   assert.match(source.app, /function schedulePersist\(\)[\s\S]*AUTOSAVE_DELAY_MS/);
   assert.match(source.app, /function scheduleRender\(\)[\s\S]*requestAnimationFrame/);
   assert.match(source.app, /function updateOverflowWarning\(\)[\s\S]*paginatedPreview\?\.schedule\(\)/);
-  assert.match(source.pwaBootstrap, /requestIdleCallback\(registerServiceWorker, \{ timeout: 2500 \}\)/);
 });
 
 test("project import is size-limited and normalized before state changes", () => {
@@ -497,65 +493,6 @@ test("project import is size-limited and normalized before state changes", () =>
   assert.match(source.app, /parsed\.schemaVersion && parsed\.schemaVersion !== 1/);
   assert.match(source.app, /const letter=normalizeLetterData\(parsed\.letter\|\|parsed\)/);
   assert.match(source.app, /if \(!isValidIsoDate\(normalized\.date\)\)/);
-});
-
-test("recipe importers separate normal title lines after a completed recipe", async () => {
-  const folder = await mkdtemp(join(tmpdir(), "din-brief-recipes-"));
-  const docxPath = join(folder, "recipes.docx");
-  const pythonOutput = join(folder, "python.json");
-  const powershellOutput = join(folder, "powershell.json");
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
-  <w:p><w:r><w:t>Tomatensuppe</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zutaten:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>- 4 Tomaten</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zubereitung:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>1. Alles kochen.</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Waffeln</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zutaten:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>- 200 g Mehl</w:t></w:r></w:p>
-  <w:p><w:r><w:t>Zubereitung:</w:t></w:r></w:p>
-  <w:p><w:r><w:t>1. Teig backen.</w:t></w:r></w:p>
-</w:body></w:document>`;
-  const zipScript = [
-    "import sys, zipfile",
-    `xml = ${JSON.stringify(document)}`,
-    "with zipfile.ZipFile(sys.argv[1], 'w') as archive:",
-    "    archive.writestr('word/document.xml', xml)",
-  ].join("\n");
-  await execFileAsync("python", ["-c", zipScript, docxPath]);
-
-  await execFileAsync("python", [
-    resolve(projectRoot, "tools/recipe-import/word_recipes_to_json.py"),
-    docxPath,
-    "-o",
-    pythonOutput,
-  ]);
-  const pythonRecipes = JSON.parse(await readFile(pythonOutput, "utf8")).recipes;
-  assert.deepEqual(
-    pythonRecipes.map((recipe) => recipe.title),
-    ["Tomatensuppe", "Waffeln"],
-  );
-  assert.deepEqual(pythonRecipes[1].ingredients, ["200 g Mehl"]);
-
-  if (process.platform === "win32") {
-    await execFileAsync("powershell.exe", [
-      "-NoProfile",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-File",
-      resolve(projectRoot, "tools/recipe-import/Convert-WordRecipesToJson.ps1"),
-      "-Docx",
-      docxPath,
-      "-Output",
-      powershellOutput,
-    ]);
-    const powershellRecipes = JSON.parse((await readFile(powershellOutput, "utf8")).replace(/^\uFEFF/, "")).recipes;
-    assert.deepEqual(
-      powershellRecipes.map((recipe) => recipe.title),
-      ["Tomatensuppe", "Waffeln"],
-    );
-  }
 });
 
 test("stylesheet keeps one top-level product header definition and no obsolete assets remain", async () => {

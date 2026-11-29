@@ -1,0 +1,34 @@
+name: Windows-Prüfung (manuell)
+
+# Startet nur auf Knopfdruck (Actions → „Windows-Prüfung (manuell)“ → „Run workflow“).
+# Achtung: Windows-Minuten zählen bei privaten Repositories doppelt; ein Lauf verbraucht
+# grob 40–60 Minuten des monatlichen Kontingents. Kostenlos und gleichwertig ist
+# `npm run test:windows` auf dem eigenen Windows-PC.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows-App prüfen
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Quellcode laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Node.js 24 vorbereiten
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Abhängigkeiten installieren
+        run: npm ci
+      - name: Windows-App erstellen und mit der echten .exe prüfen
+        run: npm run test:windows
+      - name: Installer aus der geprüften App erstellen
+        run: npx --no-install electron-builder --win nsis --x64 --prepackaged release/win-unpacked --publish never

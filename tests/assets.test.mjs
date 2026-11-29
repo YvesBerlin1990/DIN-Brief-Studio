@@ -12,7 +12,7 @@ import {createAssetStore} from '../public/asset-storage.js';
 import {createPdfArtifact} from '../public/pdf-export.js';
 import {createDocxPackage} from '../public/docx-export.js';
 import {createDocument,rememberVersion,moveToTrash,parseWorkspaceArchive} from '../public/document-library.js';
-const require=createRequire(import.meta.url),{createStorage}=require('../desktop/storage.cjs'),{createFixtures,unzipStored}=require('../tools/assets-fixtures.cjs');
+const require=createRequire(import.meta.url),{createStorage}=require('../desktop/storage.cjs'),{createFixtures,unzipStored}=require('../tools/checks/assets-fixtures.cjs');
 const fixtures=await createFixtures();
 const imageRef=async(bytes,name)=>({id:await hashAsset(bytes),name,type:'image/png',size:bytes.length,...imageSize(bytes,'image/png')});
 const logo=await imageRef(fixtures.logo,'logo.png'),signature=await imageRef(fixtures.signature,'unterschrift.png'),image=await imageRef(fixtures.image,'beleg.png');

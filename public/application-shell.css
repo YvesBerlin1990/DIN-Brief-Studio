@@ -153,3 +153,37 @@
   body .library-page .library-views button {padding-inline:10px;}
 }
 @media print {#libraryPage,.primary-navigation {display:none!important;}}
+/* Ruhige Kopfzeile: eine Zeile ab 960 px, ein Speicherhinweis ohne Überlagerung, klare Hierarchie. */
+@media screen and (min-width:960px) {
+  body .studio-topbar {grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;gap:12px 28px;padding:12px clamp(16px,2vw,28px);min-height:72px;}
+  body .studio-topbar .primary-navigation {grid-column:auto;grid-row:auto;justify-self:start;gap:22px;}
+  body .studio-topbar .topbar-actions {grid-column:auto;grid-row:auto;flex-wrap:nowrap;gap:6px;min-width:0;}
+}
+@media screen and (min-width:960px) and (max-width:1100px) {
+  body .studio-topbar {gap:10px 16px;}
+  body .studio-topbar .primary-navigation {gap:16px;}
+  body .studio-wordmark strong {font-size:20px!important;}
+}
+@media screen {
+  body .studio-topbar :is(.header-file-action,.account-action,.header-new-document) {display:inline-flex;align-items:center;gap:8px;padding-inline:12px;white-space:nowrap;}
+  body .studio-topbar :is(.header-file-action,.account-action,.header-new-document)::before {margin:0;}
+  body .studio-topbar #status,body .workspace[data-app-view] .studio-topbar #status {position:relative;inset:auto;z-index:auto;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:0 1 auto;max-width:210px;min-width:0;min-height:0;margin-right:6px;padding:0 0 0 15px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--muted);font-size:14px!important;font-weight:500;line-height:1.4;text-align:left;white-space:normal;}
+  body .studio-topbar #status::before {content:'';position:absolute;left:0;top:.5em;width:7px;height:7px;margin:0;border-radius:50%;background:#4f9a76;}
+  body .studio-topbar #status[data-save-state="pending"]::before {background:#c39a3a;}
+  body .studio-topbar #status[data-save-state="error"] {color:var(--danger);}
+  body .studio-topbar #status[data-save-state="error"]::before {background:var(--danger);}
+  /* Im Editor ist keine Hauptseite aktiv; die Hauptaktion ist der nächste Schritt. */
+  body .workspace[data-app-view="editor"] .primary-navigation-item {color:var(--muted);border-bottom-color:transparent;}
+  body .workspace[data-app-view="editor"] .studio-topbar .header-new-document,body .document-tools #toolbarPdf {background:#fff;border:1px solid var(--line-strong);color:var(--accent-dark);}
+  body .workspace[data-app-view="editor"] .studio-topbar .header-new-document:hover,body .document-tools #toolbarPdf:hover {background:var(--accent-soft);border-color:var(--accent-border);}
+  body .document-tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  /* Hauptaktion der Briefangaben bleibt am unteren Rand der Seitenleiste sichtbar. */
+  body .step-inspector .address-editor-actions {position:sticky;bottom:0;z-index:3;margin:0 -25px;padding:14px 25px 18px;background:#fbfcfe;border-top:1px solid var(--line);}
+  body .step-inspector .address-editor-actions .action-btn {width:100%;min-height:46px;}
+  body .step-inspector:has(> #stepAddresses:not([hidden])) {padding-bottom:0;}
+  /* Gut sichtbarer Tastaturfokus. */
+  body :where(button,summary,select,a,[role="tab"],[tabindex]:not([tabindex="-1"])):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+}
+@media screen and (max-width:900px) {
+  body .step-inspector .address-editor-actions {bottom:0;margin:0;padding-inline:0;}
+}

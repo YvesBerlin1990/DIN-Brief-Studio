@@ -46,8 +46,10 @@ import {
 const ASSET_VERSION = "2026-11-09-15";
 const AUTOSAVE_DELAY_MS = 280;
 const appStorage = await createWorkspaceStorage(globalThis.desktopBridge);
-const cloudConfiguration = await cloudConfig();
-const cloudAuth = await createCloudAuth(cloudConfiguration, {nativeApi: globalThis.desktopBridge});
+// Konto und Online-Abgleich sind vorübergehend ausgeblendet. Mit true werden beide wieder aktiv.
+const CLOUD_SYNC_ENABLED = false;
+const cloudConfiguration = CLOUD_SYNC_ENABLED ? await cloudConfig() : null;
+const cloudAuth = CLOUD_SYNC_ENABLED ? await createCloudAuth(cloudConfiguration, {nativeApi: globalThis.desktopBridge}) : null;
 const assetStore = await createAssetStore(globalThis.desktopBridge, () => currentUserId || "local");
 const LETTERHEADS_KEY = "din-brief-studio.letterheads.v1";
 const LIBRARY_KEY = "din-brief-studio.library.v1";
@@ -458,8 +460,19 @@ inlineEditors.forEach((editor) => {
 });
 
 document.querySelectorAll("dialog").forEach((dialog) => {
+  // Nur schließen, wenn der Klick auch auf dem Hintergrund begonnen hat (keine Textauswahl, die außerhalb endet).
+  let pressedOnBackdrop = false;
+  const outside = (event) => {
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOnBackdrop = event.target === dialog && outside(event);
+  });
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog && !dialog.hasAttribute("data-no-backdrop-close")) {
+    const fromBackdrop = pressedOnBackdrop;
+    pressedOnBackdrop = false;
+    if (fromBackdrop && event.target === dialog && outside(event) && !dialog.hasAttribute("data-no-backdrop-close")) {
       dialog.close();
     }
   });
@@ -542,7 +555,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") flushScheduledPersist();
 });
 
-onAuthStateChanged(auth, (user) => enterWorkspace(cloudAuth.currentUser || user || LOCAL_USER));
+onAuthStateChanged(auth, (user) => enterWorkspace(CLOUD_SYNC_ENABLED ? cloudAuth.currentUser || user || LOCAL_USER : LOCAL_USER));
 
 function enterWorkspace(user) {
   user ||= LOCAL_USER;
@@ -563,6 +576,7 @@ function enterWorkspace(user) {
       welcomedUserId = user.uid;
       showLibrary({reset:true,persistCurrent:false});
     }
+    if (!CLOUD_SYNC_ENABLED && user.uid === LOCAL_USER.uid) setTimeout(() => { void rescueAccountWorkspaces(); }, 0);
   } else {
     currentUserId = "";
     welcomedUserId = "";
@@ -650,6 +664,7 @@ filingTools=createFilingTools({getDocuments:()=>documents,getActiveDocumentId:()
   setStatus:message=>{elements.status.textContent=message;},
 });
 addressTools.sync();filingTools.refresh();
+if (CLOUD_SYNC_ENABLED) {
 syncManager = createSyncManager({
   config: cloudConfiguration, auth: cloudAuth, storage: appStorage, getScope: () => currentUserId,
   getEntities: syncEntities, applyEntity: applySyncedEntity, copyConflict: copySyncedConflict, chooseConflict: chooseSyncedConflict,
@@ -668,6 +683,7 @@ for(const [id,choice] of [['syncKeepLocal','local'],['syncKeepOther','other'],['
   try{await syncManager.resolve(selectedSyncConflict,choice);document.getElementById('syncConflictDialog').close();accountTools.refresh();}
   catch(error){elements.status.textContent=error.code?.startsWith('sync/')?syncErrorMessage(error):error.message||'Die Fassung konnte nicht übernommen werden.';}
 });
+}
 globalThis.studioTextUndo = () => textEditors.undoFromMenu();
 globalThis.studioTextRedo = () => textEditors.redoFromMenu();
 setupSpacingKeyboardShortcuts();
@@ -711,9 +727,10 @@ function setApplicationView(view) {
   document.getElementById('templatesPage').hidden=!catalog;
   document.querySelector('.document-toolbar').hidden=!editor;
   document.querySelector('.studio-stage').hidden=!editor;
-  document.getElementById('openLibrary').toggleAttribute('aria-current',!catalog);
+  // Im Editor ist keine Hauptseite aktiv; die Navigation dient dann nur als Rückweg.
+  document.getElementById('openLibrary').toggleAttribute('aria-current',applicationView==='library');
   document.getElementById('openTemplates').toggleAttribute('aria-current',catalog);
-  document.getElementById(catalog?'openTemplates':'openLibrary').setAttribute('aria-current','page');
+  if(!editor)document.getElementById(catalog?'openTemplates':'openLibrary').setAttribute('aria-current','page');
   if(editor&&currentUserId)updateOverflowWarning();
 }
 
@@ -805,12 +822,15 @@ function setInspectorVisible(visible) {
   if (activeStep === "letter") writingToolsVisible = visible;
   document.body.classList.toggle("inspector-hidden", !visible);
   const button = document.getElementById("toggleInspector");
-  const label = activeStep === "letter"
-    ? visible ? "Briefgestaltung ausblenden" : "Briefgestaltung öffnen"
-    : visible ? "Eingabefelder ausblenden" : "Eingabefelder einblenden";
+  // Ein Begriff für alle Schritte: die rechte Seitenleiste wird ein- oder ausgeblendet.
+  const label = visible ? "Seitenleiste ausblenden" : "Seitenleiste einblenden";
   button.setAttribute("aria-pressed", String(visible));
   button.setAttribute("aria-label", label);
-  button.textContent = label;
+  button.title = activeStep === "letter" ? "Anlagen und Briefgestaltung" : activeStep === "export" ? "Prüfen und Ausgabe" : "Empfänger, Absender und Briefangaben";
+  const text = document.createElement("span");
+  text.className = "toggle-inspector-label";
+  text.textContent = label;
+  button.replaceChildren(text);
 }
 
 function focusWritingField(field) {
@@ -818,6 +838,14 @@ function focusWritingField(field) {
   const target = document.querySelector(`[data-inline-field="${field}"]`);
   if (!target) return;
   target.focus({ preventScroll: true });
+  // Nur scrollen, wenn das Feld nicht schon sichtbar ist; so bleibt der Briefkopf unter der Leiste sichtbar.
+  const area = target.closest(".preview-area"), box = target.getBoundingClientRect();
+  if (area) {
+    const view = area.getBoundingClientRect(), top = view.top + (area.querySelector(".preview-tools")?.offsetHeight || 0);
+    if (box.top < top) area.scrollBy({ top: box.top - top - 16 });
+    else if (box.bottom > view.bottom) area.scrollBy({ top: Math.min(box.bottom - view.bottom + 24, box.top - top - 16) });
+    return;
+  }
   target.scrollIntoView({ block: "center", inline: "nearest" });
 }
 
@@ -994,6 +1022,7 @@ function cancelDetailsEditing() {
 
 async function submitAuthForm(event) {
   event.preventDefault();
+  if (!CLOUD_SYNC_ENABLED) return;
   if (authMode === "register") {
     await registerWithEmail();
     return;
@@ -1022,8 +1051,8 @@ async function registerWithEmail() {
 }
 
 async function logout() {
-  await globalThis.studioFlush();await syncManager.pauseForAccountChange();
-  await cloudAuth.signOut();syncManager.setAccount('');
+  await globalThis.studioFlush();await syncManager?.pauseForAccountChange();
+  await cloudAuth?.signOut();syncManager?.setAccount('');
   document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   await signOut(auth);
 }
@@ -1446,19 +1475,29 @@ function updateCheckStatus() {
   const scoreStatus = errorCount > 0 ? "bad" : warningCount > 0 ? "warn" : "good";
   const envelopeCheck = checks.find((check) => check.key === "envelope");
 
-  setTextIfChanged(elements.reviewScore, errorCount ? "Angaben prüfen" : warningCount ? "Hinweise prüfen" : "Bereit zur Ausgabe");
+  const openCount = errorCount + warningCount;
+  setTextIfChanged(elements.reviewScore, openCount ? `${openCount} ${openCount === 1 ? "Punkt" : "Punkte"} offen` : "Bereit zur Ausgabe");
   elements.reviewScore.className = `review-score ${scoreStatus}`;
+  elements.reviewScore.closest(".finish-status")?.setAttribute("data-state", scoreStatus);
+  // Fortschrittsanzeige: Ein Schritt gilt als erledigt, wenn er Inhalt hat und nichts Blockierendes offen ist.
+  const blocking = new Set(issues.filter(check => check.status === "bad").map(check => check.key));
+  const stepComplete = {
+    addresses: Boolean(state.recipient.trim() && (state.senderName || "").trim()) && !["recipient", "senderAddress", "senderWindowLine", "envelope", "informationBlock", "date"].some(key => blocking.has(key)),
+    letter: Boolean((state.bodyText || "").trim() && state.subject.trim()) && !["subject", "salutation", "bodyText", "closing", "signature", "placeholders"].some(key => blocking.has(key)),
+    export: false,
+  };
+  for (const stepButton of workflowSteps) stepButton.classList.toggle("is-complete", Boolean(stepComplete[stepButton.dataset.step]));
   setTextIfChanged(
     elements.reviewSummary,
     errorCount > 0
-      ? `${errorCount} ${errorCount === 1 ? "Punkt" : "Punkte"} vor der Ausgabe klären. Über „Bearbeiten“ gelangst du zur passenden Stelle.`
+      ? `${errorCount} ${errorCount === 1 ? "Punkt" : "Punkte"} vor der Ausgabe klären${warningCount ? `, ${warningCount} ${warningCount === 1 ? "Hinweis" : "Hinweise"} prüfen` : ""}. Über „Bearbeiten“ gelangst du zur passenden Stelle.`
       : warningCount > 0
         ? `${warningCount} Hinweis${warningCount === 1 ? "" : "e"} vor dem Speichern prüfen.`
         : "Dein Brief ist bereit zum Speichern und Drucken.",
   );
   const actionableKeys = new Set(["informationBlock", "recipient", "senderAddress", "senderWindowLine", "subject", "salutation", "bodyText", "closing", "signature", "envelope", "date", "placeholders"]);
   const issueList = document.getElementById("reviewIssues");
-  const issueMarkup = issues.map(check => `<li class="review-issue ${check.status}"><span>${escapeHtml(check.label)}</span>${actionableKeys.has(check.key) ? `<button type="button" class="ghost-btn" data-review-key="${check.key}" aria-label="Bearbeiten: ${escapeHtml(check.label)}">Bearbeiten</button>` : ""}</li>`).join("");
+  const issueMarkup = [...issues.filter(check => check.status === "bad"), ...issues.filter(check => check.status !== "bad")].map(check => `<li class="review-issue ${check.status}"><span>${escapeHtml(check.label)}</span>${actionableKeys.has(check.key) ? `<button type="button" class="ghost-btn" data-review-key="${check.key}" aria-label="Bearbeiten: ${escapeHtml(check.label)}">Bearbeiten</button>` : ""}</li>`).join("");
   if (issueList.innerHTML !== issueMarkup) issueList.innerHTML = issueMarkup;
   issueList.hidden = !issues.length;
   const reviewChecklist = checks
@@ -1707,7 +1746,8 @@ function distributeVerticalSpacing() {
   updateSpacingControls();
 
   requestAnimationFrame(() => {
-    const bottomMm = previewContentBottomMm();
+    const plannedBottomMm = paginatedPreview?.contentBottomMm?.(state);
+    const bottomMm = plannedBottomMm ?? previewContentBottomMm();
     const availableMm = Math.max(0, 277 - bottomMm);
     const extraMm = clamp(availableMm * 0.58, 0, 24);
 
@@ -1745,7 +1785,8 @@ function applyVerticalSpacingToPreview() {
   const layout = previewLayouts[state.layoutMode] || previewLayouts.formB;
   const contentTopMm = roundMm(layout.dateTopMm + 5 + spacing.dateSubject);
 
-  elements.letterContent.style.top = `${contentTopMm}mm`;
+  // Die Seitenaufteilung positioniert den Inhalt selbst; hier nur die freie Vorschau verschieben.
+  if (!elements.letterPage.classList.contains("paginated-letter")) elements.letterContent.style.top = `${contentTopMm}mm`;
   elements.letterPage.style.setProperty("--gap-subject-salutation", `${spacing.subjectSalutation}mm`);
   elements.letterPage.style.setProperty("--gap-salutation-body", `${spacing.salutationBody}mm`);
   elements.letterPage.style.setProperty("--gap-body-closing", `${spacing.bodyClosing}mm`);
@@ -2043,6 +2084,7 @@ async function saveDocxDocument() {
   const filename = `${buildPdfFilename()}.docx`;
   setExportBusy(elements.saveWord, true, "Wird erstellt …");
   try {
+    await loadPdfLibraries().catch(() => {});
     const { createDocxBlob } = await loadDocxExporter();
     const blob = await createDocxBlob(state,assetExportOptions());
     const saved = await downloadBlob(blob, filename);
@@ -2070,7 +2112,10 @@ function ensureExportReady() {
 function setExportBusy(button, busy, label) {
   button.disabled = busy;
   button.setAttribute("aria-busy", String(busy));
-  button.textContent = label;
+  const text = document.createElement("span");
+  text.className = "toggle-inspector-label";
+  text.textContent = label;
+  button.replaceChildren(text);
 }
 
 function showExportError(error, fallback) {
@@ -2091,19 +2136,19 @@ async function saveProjectFile() {
     const payload={schemaVersion:3,kind:'din-brief-document',app:'DIN-Brief Studio',savedAt:new Date().toISOString(),title:active?.title||state.subject,filing:normalizeFiling(active?.filing),letter:Object.fromEntries(Object.entries(state).filter(([key])=>key!=='signatureData')),assets:await assetStore.exportAssets(refs)};
     const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
     if(blob.size>ARCHIVE_LIMIT)throw new Error('Die Briefdatei ist größer als 128 MB. Bitte die Anlagendateien einzeln speichern.');
-    const saved=await downloadBlob(blob,`${buildPdfFilename()}.dinbrief.json`);
+    const saved=await downloadBlob(blob,`${buildPdfFilename()}.dinbrief`);
     elements.status.textContent=saved?'Briefdatei gespeichert':'Speichern abgebrochen';
   }catch(error){showExportError(error,'Briefdatei konnte nicht gespeichert werden');}
 }
 
 async function prepareProjectImport(parsed) {
   if(!isObjectRecord(parsed)||parsed.kind==='din-brief-workspace'||(parsed.schemaVersion && parsed.schemaVersion !== 1 && !([2,3].includes(parsed.schemaVersion)&&parsed.kind==='din-brief-document'))||!isObjectRecord(parsed.letter||parsed))throw new Error('Unbekanntes Dateiformat.');
-  if(parsed.title!==undefined&&(typeof parsed.title!=='string'||parsed.title.length>120))throw new Error('Der Name des Briefs ist ungültig.');
+  if(parsed.title!==undefined&&typeof parsed.title!=='string')throw new Error('Der Name des Briefs ist ungültig.');
   const filing=normalizeFiling(parsed.filing);
   const letter=normalizeLetterData(parsed.letter||parsed);
   const refs=workspaceAssetRefs([{letter,revisions:[]}]);
   const prepared=await assetStore.prepareImport(parsed.assets||[],refs,(bytes,name)=>documentExtras.inspect(bytes,name));
-  return {letter,prepared,filing,title:parsed.title||''};
+  return {letter,prepared,filing,title:(parsed.title||'').slice(0,120)};
 }
 
 async function loadProjectFile(event) {
@@ -2334,7 +2379,7 @@ function beginAssistant() {
 function cancelAssistant() {
   elements.assistantDialog.close();
   assistantDraft = null;
-  if(applicationView==='library')elements.startAssistant.focus();
+  if(applicationView==='library')document.getElementById("newDocumentMore").focus();
 }
 
 function prefillAssistantTemplate(templateKey) {
@@ -2433,7 +2478,7 @@ function validateAssistantStep(step) {
 
 function collectAssistantDraft() {
   const senderName = elements.assistantSenderName.value.trim();
-  const signature = elements.assistantSignature.value.trim() || splitLines(senderName)[0] || senderName;
+  const signatureFallback = elements.assistantSignature.value.trim();
   const senderWindow=buildSenderLine({senderName,senderStreet:elements.assistantSenderStreet.value,senderCity:elements.assistantSenderCity.value,senderCountry:document.getElementById('assistantSenderCountry').value});
   const bodyParts = [
     elements.assistantSituation.value.trim(),
@@ -2446,7 +2491,7 @@ function collectAssistantDraft() {
   ].filter(Boolean);
 
   const draft={
-    ...normalizeDocumentExtras(state),
+    ...normalizeDocumentExtras({}),
     layoutMode: elements.assistantLayout.value === "formA" ? "formA" : "formB",
     template: templates[elements.assistantTemplate.value] ? elements.assistantTemplate.value : "frei",
     bodyFont: state.bodyFont,
@@ -2454,7 +2499,7 @@ function collectAssistantDraft() {
     showMarks: elements.assistantMarks.checked,
     showPunch: elements.assistantPunch.checked,
     senderProfileName: "",
-    senderName: signature,
+    senderName: senderName || signatureFallback,
     senderWindowLine: senderWindow,
     senderWindowMode:'auto',senderCountry:document.getElementById('assistantSenderCountry').value.trim(),recipientAddressKind:'free',
     senderStreet: elements.assistantSenderStreet.value.trim(),
@@ -2521,8 +2566,12 @@ function applyAssistantDraft(event) {
     return;
   }
 
-  prepareMajorChange("Vor dem Übernehmen des Brief-Assistenten");
+  // Die Schreibhilfe beginnt immer einen neuen Brief und überschreibt nie den geöffneten.
+  replaceWithBlankLetter();
   state = normalizeLetterData(assistantDraft);
+  const assistantDocument = documents.find(item => item.id === activeDocumentId);
+  if (assistantDocument) assistantDocument.title = (assistantDraft.subject.trim() || "Neuer Brief").slice(0, 120);
+  updateDocumentTitle();
   hydrateForm();
   persist();
   render();
@@ -2730,13 +2779,15 @@ function renderDocumentLibrary() {
   document.getElementById('libraryLayout').dataset.hasPreview=String(Boolean(preview));
   const empty=document.getElementById('libraryEmpty');empty.hidden=visible.length>0;
   const filtered=Boolean(query||filters.group||filters.status||libraryDueOnly),firstStart=!filtered&&!trash&&libraryView!=='reminders';
+  // Leere Ablage: keine „0 Briefe“ und keine Filter, solange es nichts zu filtern gibt.
+  document.querySelector('.library-secondary-tools').hidden=!visible.length&&!filtered;
   document.getElementById('libraryEmptyTitle').textContent=filtered?'Kein passender Brief gefunden':trash?'Dein Papierkorb ist leer':libraryView==='reminders'?'Keine offenen Erinnerungen':'Platz für deinen ersten Brief';
   document.getElementById('libraryEmptyText').textContent=filtered?'Versuche einen anderen Suchbegriff oder setze die Filter zurück.':trash?'Hier bleiben entfernte Briefe, bis du sie wiederherstellst oder endgültig löschst.':libraryView==='reminders'?'Eine Erinnerung kannst du im Menü eines Briefs unter „Ablage bearbeiten“ festlegen.':'Beginne mit einem leeren Brief oder wähle eine passende Vorlage.';
   document.getElementById('libraryEmptyActions').hidden=!firstStart;
   renderLibraryRows({list,documents:visible,activeId:activeDocumentId,
     onOpen(item){persist();activateLibraryDocument(item);setActiveStep('letter');document.querySelector('.workflow-step.active').focus();},
     onHistory:item=>openDocumentHistory(item.id),onFiling:item=>filingTools.open(item.id),
-    onCopy(item){const copy=createDocument(item.letter,item.title+' – Kopie');copy.filing.group=normalizeFiling(item.filing).group;documents.push(copy);saveDocumentLibrary();renderDocumentLibrary();elements.status.textContent='Brief kopiert';},
+    onCopy(item){const suffix=' – Kopie',copy=createDocument(item.letter,item.title.slice(0,120-suffix.length)+suffix);copy.filing.group=normalizeFiling(item.filing).group;documents.push(copy);saveDocumentLibrary();renderDocumentLibrary();elements.status.textContent='Brief kopiert';},
     onRestore(item){restoreFromTrash(item);saveDocumentLibrary();libraryView='active';renderDocumentLibrary();elements.status.textContent='Brief wieder unter „Meine Briefe“ verfügbar';},
     async onPurge(item){
       const accepted=await requestConfirmation({title:'Brief endgültig löschen?',message:'„'+item.title+'“ und seine früheren Fassungen werden aus diesem Arbeitsbereich entfernt. Das lässt sich nicht rückgängig machen. Bereits erstellte Sicherungsdateien bleiben erhalten.',acceptLabel:'Endgültig löschen'});
@@ -2831,7 +2882,7 @@ async function importWorkspaceText(text) {
       const archive = parseWorkspaceArchive(text);
       const prepared=await assetStore.prepareImport(archive.assets,workspaceAssetRefs(archive.documents,archive.letterheads),(bytes,name)=>documentExtras.inspect(bytes,name));
       const trashCount = archive.documents.filter(item => item.deletedAt).length;
-      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${archive.documents.length - trashCount} Briefe und ${trashCount} Briefe im Papierkorb werden mit ihren früheren Fassungen hinzugefügt. Gespeicherte Adressen, Textbausteine und eigene Wörter werden ebenfalls übernommen. Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
+      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${archive.documents.length - trashCount} ${archive.documents.length - trashCount === 1 ? "Brief" : "Briefe"} und ${trashCount} ${trashCount === 1 ? "Brief" : "Briefe"} im Papierkorb werden mit ihren früheren Fassungen hinzugefügt. Gespeicherte Adressen, Textbausteine und eigene Wörter werden ebenfalls übernommen. Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
       if (!accepted) return;
       if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut einlesen.");
       await assetStore.importAssets(prepared,owner);
@@ -2886,10 +2937,13 @@ document.getElementById("saveVersion").addEventListener("click", async () => {
   persist();
   const item = documents.find(value => value.id === historyDocumentId && !value.deletedAt);
   if (!item) return;
-  const version = rememberVersion(item, "Selbst gesichert", { force: true });
-  version.label = "Selbst gesichert";
+  const previous = item.revisions?.at(-1);
+  // Eine bereits gesicherte, unveränderte Fassung wird nicht umbenannt.
+  const version = rememberVersion(item, "Automatisch gesichert", { force: true });
+  const created = Boolean(version) && version !== previous;
+  if (created) version.label = "Selbst gesichert";
   saveDocumentLibrary();
-  try { await appStorage.flush(); renderDocumentHistory(version.id); elements.status.textContent = "Fassung gesichert"; }
+  try { await appStorage.flush(); renderDocumentHistory(version.id); elements.status.textContent = created ? "Fassung gesichert" : "Dieser Stand ist bereits als Fassung gesichert"; }
   catch { elements.status.textContent = "Fassung konnte nicht gespeichert werden. Bitte alle Daten sichern."; }
 });
 document.getElementById("restoreVersion").addEventListener("click", async () => {
@@ -2909,7 +2963,23 @@ document.getElementById("dismissRecoveryNotice").addEventListener("click", clear
 async function newLibraryDocument() { if(applicationView==='templates'&&!await templatesUI.mayLeave())return; const group=filingTools?.filters().group||""; replaceWithBlankLetter();if(group.startsWith("group:")){const active=documents.find(item=>item.id===activeDocumentId);active.filing.group=group.slice(6);saveDocumentLibrary();filingTools.refresh();} setApplicationView("editor"); setActiveStep("addresses"); elements.recipient.focus(); }
 document.getElementById("newDocument").addEventListener("click", newLibraryDocument);
 
-document.getElementById("toolbarPdf").addEventListener("click", savePdfDocument);
+// „Neuer Brief“: Hauptklick beginnt einen leeren Brief, das kleine Menü bietet Vorlage und Schreibhilfe an.
+const newDocumentMenu = document.getElementById("newDocumentMenu");
+const newDocumentMenuItems = () => [...newDocumentMenu.querySelectorAll('[role="menuitem"]')];
+newDocumentMenu.addEventListener("click", (event) => { if (event.target.closest('[role="menuitem"]')) newDocumentMenu.hidePopover(); }, true);
+newDocumentMenu.addEventListener("toggle", (event) => {
+  document.getElementById("newDocumentMore").setAttribute("aria-expanded", String(event.newState === "open"));
+  if (event.newState === "open") newDocumentMenuItems()[0]?.focus();
+});
+newDocumentMenu.addEventListener("keydown", (event) => {
+  const items = newDocumentMenuItems(), index = items.indexOf(document.activeElement);
+  const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  items[(next + items.length) % items.length].focus();
+});
+document.getElementById("newBlankDocument").addEventListener("click", newLibraryDocument);
+document.getElementById("newFromTemplateMenu").addEventListener("click", () => showTemplates());
 document.getElementById("previewZoom").addEventListener("change", () => {
   const area = elements.letterPage.closest(".preview-area");
   area.scrollLeft = 0; area.scrollTop = 0;
@@ -2945,7 +3015,33 @@ appStorage.subscribe(status => {
   elements.status.dataset.saveState = status;
 });
 globalThis.studioFlush = async () => { await documentExtras?.whenIdle();persist();await appStorage.flush(); };
-globalThis.studioBeforeClose = async () => applicationView!=='templates'||await templatesUI.mayLeave();
+globalThis.studioBeforeClose = async () => {
+  if(applicationView==='templates'&&!await templatesUI.mayLeave())return false;
+  if(detailsDraftSnapshot&&elements.detailsDialog.open){
+    // Ungespeicherte Briefdetails nicht stillschweigend verlieren.
+    if(JSON.stringify(detailsDraftSnapshot)!==JSON.stringify(state)&&!await requestConfirmation({title:'Briefdetails übernehmen?',message:'Im Fenster „Briefdetails“ gibt es noch nicht übernommene Änderungen. Sollen sie vor dem Schließen gespeichert werden?',acceptLabel:'Übernehmen und schließen'}))return false;
+    saveDetailsEditing({preventDefault(){}});
+  }
+  return true;
+};
+globalThis.studioMenuCommand = id => { if (document.querySelector('dialog[open]')) return false; const target = document.getElementById(id); target?.click(); return Boolean(target); };
+let pendingExternalFiles = [];
+// Bei offenem Dialog (z. B. Briefdetails) erst nach dem Schließen öffnen, damit kein Entwurf in den neuen Brief gerät.
+const openExternalFileText = async text => { if (document.querySelector('dialog[open]')) { pendingExternalFiles.push(text); elements.status.textContent = "Die Datei wird geöffnet, sobald das aktuelle Fenster geschlossen ist."; return; } try { await importWorkspaceText(String(text).replace(/^\uFEFF/, '')); } catch (error) { showExportError(error, "Öffnen fehlgeschlagen"); } };
+document.addEventListener('close', () => { setTimeout(() => { if (!pendingExternalFiles.length || document.querySelector('dialog[open]')) return; const next = pendingExternalFiles.shift(); void openExternalFileText(next); }, 0); }, true);
+// Automatische Updates: nur ein ruhiger Hinweis, installiert wird beim Beenden.
+if (globalThis.desktopBridge?.onUpdateStatus) desktopBridge.onUpdateStatus(update => { if (update?.status === 'ready') elements.status.textContent = `Update${update.version ? ' auf Version ' + update.version : ''} geladen – wird beim Beenden installiert`; });
+if (globalThis.desktopBridge?.onOpenFile) { desktopBridge.onOpenFile(file => { if (file?.text) void openExternalFileText(file.text); }); void desktopBridge.pendingOpenFile().then(file => { if (file?.text) return openExternalFileText(file.text); }).catch(error => showExportError(error, "Öffnen fehlgeschlagen")); }
+const carriesFiles = event => !event.target?.matches?.('input[type=file]') && [...(event.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', event => { if (carriesFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });
+document.addEventListener('drop', event => {
+  if (!carriesFiles(event)) return;
+  event.preventDefault();
+  const file = event.dataTransfer.files?.[0];
+  if (!file || !/\.(dinbrief|json)$/i.test(file.name)) return;
+  if (file.size > ARCHIVE_LIMIT) { elements.status.textContent = "Die Datei ist zu groß (maximal 128 MB)."; return; }
+  void file.text().then(openExternalFileText, error => showExportError(error, "Öffnen fehlgeschlagen"));
+});
 window.addEventListener('beforeunload',event=>{if(!globalThis.desktopBridge&&applicationView==='templates'&&templatesUI.dirty()){event.preventDefault();event.returnValue='';}});
 
 function assetExportOptions() { const owner=currentUserId;return {assetResolver:ref=>assetStore.get(ref.id,owner),imageResolver:ref=>assetStore.exportImage(ref,owner)}; }
@@ -3042,11 +3138,35 @@ function openSyncConflict(key,entry) {
   document.getElementById('syncConflictDialog').showModal();
 }
 
+// Solange das Konto ausgeblendet ist: Briefe früher angemeldeter Konten einmalig in die lokale Ablage übernehmen.
+// Die Kontodaten selbst bleiben unverändert erhalten.
+const ACCOUNT_RESCUE_KEY = "din-brief-studio.accountRescue.v1";
+async function rescueAccountWorkspaces() {
+  try {
+    const done = new Set(JSON.parse(appStorage.getItem(ACCOUNT_RESCUE_KEY) || "[]"));
+    const prefix = `${LIBRARY_KEY}.account.`;
+    const scopes = (appStorage.keys?.() || []).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)).filter(uid => uid && uid !== LOCAL_USER.uid && !done.has(uid));
+    if (!scopes.length) return;
+    let copied = 0;
+    for (const uid of scopes) {
+      const before = documents.length;
+      await copyWorkspaceToScope(uid, LOCAL_USER.uid);
+      copied += Math.max(0, documents.length - before);
+      done.add(uid);
+      appStorage.setItem(ACCOUNT_RESCUE_KEY, JSON.stringify([...done]));
+    }
+    await appStorage.flush();
+    if (copied) { renderDocumentLibrary(); elements.status.textContent = `${copied} ${copied === 1 ? "Brief" : "Briefe"} aus deinem früheren Konto in die lokale Ablage übernommen`; }
+  } catch {
+    elements.status.textContent = "Briefe aus dem früheren Konto konnten nicht übernommen werden. Sie bleiben gespeichert.";
+  }
+}
+
 async function copyWorkspaceToScope(from,to) {
   fileImportsInProgress++;
-  const resumeOwner=cloudAuth.currentUser?.uid;
+  const resumeOwner=cloudAuth?.currentUser?.uid;
   try{
-  await syncManager.pauseForAccountChange();
+  await syncManager?.pauseForAccountChange();
   await globalThis.studioFlush();
   const read=(key,fallback,scope)=>{try{return JSON.parse(appStorage.getItem(accountStorageKey(key,scope))||JSON.stringify(fallback));}catch{return structuredClone(fallback);}};
   const sourceDocuments=readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,from))).filter(item=>hasMeaningfulDraft(item.letter)||hasMeaningfulFiling(item.filing)||item.revisions.length||item.deletedAt||letterAssetRefs(item.letter).length||item.letter.letterhead?.enabled),sourceHeads=normalizeLetterheads(read(LETTERHEADS_KEY,[],from));
@@ -3060,9 +3180,9 @@ async function copyWorkspaceToScope(from,to) {
   };
   const senders=addCopies(SENDER_PROFILES_KEY,read(SENDER_PROFILES_KEY,[],from)),receivers=addCopies(RECIPIENTS_KEY,read(RECIPIENTS_KEY,[],from)),texts=addCopies(SNIPPETS_KEY,read(SNIPPETS_KEY,[],from)),heads=addCopies(LETTERHEADS_KEY,sourceHeads);
   const words=[...new Set([...read(PERSONAL_WORDS_KEY,[],to),...read(PERSONAL_WORDS_KEY,[],from)])];appStorage.setItem(accountStorageKey(PERSONAL_WORDS_KEY,to),JSON.stringify(words));
-  if(to===currentUserId){documents=targetDocuments;senderProfiles=senders;recipients=receivers;snippets=texts;letterheads=heads;personalWords=words;spellingTools?.setPersonalWords(words);hydrateCollections();render();syncManager.observe();}
+  if(to===currentUserId){documents=targetDocuments;senderProfiles=senders;recipients=receivers;snippets=texts;letterheads=heads;personalWords=words;spellingTools?.setPersonalWords(words);hydrateCollections();render();syncManager?.observe();}
   await appStorage.flush();
-  }finally{fileImportsInProgress--;if(resumeOwner===cloudAuth.currentUser?.uid)syncManager.setAccount(resumeOwner);}
+  }finally{fileImportsInProgress--;if(resumeOwner===cloudAuth?.currentUser?.uid)syncManager?.setAccount(resumeOwner);}
 }
 
 function splitLines(value) {

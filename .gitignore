@@ -1,10 +1,11 @@
 node_modules/
-release/
-build/
+/release/
+/build/
 .git.invalid-empty/
 .codex/
 .agents/
-tmp/
+.claude/
+/tmp/
 test-export*
 **/__pycache__/
 *.pyc

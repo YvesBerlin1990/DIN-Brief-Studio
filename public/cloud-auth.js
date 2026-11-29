@@ -73,6 +73,8 @@ export async function createCloudAuth(config, {nativeApi, storage = globalThis.s
       try {response = await fetcher(`${base}?key=${encodeURIComponent(config.apiKey)}`, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({grant_type: 'refresh_token', refresh_token: original.refreshToken}), signal: AbortSignal.timeout(20000)});}
       catch {throw authError('auth/network-request-failed');}
       const data = await response.json().catch(() => ({}));
+      if (response.status === 429) throw authError('auth/too-many-requests');
+      if (response.status >= 500) throw authError('auth/network-request-failed');
       if (!response.ok || !data.id_token || data.user_id !== original.uid) throw authError('auth/requires-recent-login');
       if (session !== original) throw authError('auth/requires-recent-login');
       session = {...original, idToken: data.id_token, refreshToken: data.refresh_token || original.refreshToken, expiresAt: now() + Number(data.expires_in) * 1000, emailVerified: tokenClaims(data.id_token).email_verified === true};

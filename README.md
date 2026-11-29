@@ -1,82 +1,89 @@
-<p align="center"><img src="public/app-icon-192.png" width="76" height="76" alt="DIN-Brief Studio" /></p>
+<p align="center"><img src="public/app-icon-192.png" width="80" height="80" alt="Logo von DIN-Brief Studio: Briefbogen mit Falzmarke" /></p>
 
 <h1 align="center">DIN-Brief Studio</h1>
 
-<p align="center">Private Briefe schreiben, ordentlich ablegen und als PDF ausgeben.<br />Für Windows. Lokal nutzbar. Mit freiwilligem Konto und Synchronisierung.</p>
+<p align="center">Schreib deine Briefe, behalte den Überblick und gib sie als PDF aus.<br />Für Windows. Lokal und ohne Konto.</p>
 
 <p align="center">
-  <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><img src="docs/badges/version.svg" alt="Version 0.10.2" /></a>
-  <img src="docs/badges/windows.svg" alt="Windows 11 x64" />
-  <img src="docs/badges/lokal.svg" alt="Lokal ohne Pflichtkonto nutzbar" />
-  <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/actions/workflows/pruefen.yml"><img src="docs/badges/pruefungen.svg" alt="Prüfungen zur veröffentlichten Version bestanden" title="Geprüfter Stand der aktuellen Veröffentlichung; aktuelle Läufe per Klick ansehen" /></a>
+  <img src="docs/badges/version.svg" alt="Version 0.11.0" />
+  <img src="docs/badges/windows.svg" alt="Windows 11 · x64" />
+  <img src="docs/badges/lokal.svg" alt="Lokal · ohne Konto" />
+  <img src="docs/badges/updates.svg" alt="Automatische Updates" />
+  <img src="docs/badges/pruefungen.svg" alt="Prüfungen: 139 Fachprüfungen lokal" />
 </p>
 
-<p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/windows-vorschau.md">Anleitung</a> · <a href="docs/entwicklung.md">Entwicklung</a> · <a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/issues/new/choose">Fehler oder Vorschlag melden</a></p>
-
-![Meine Briefe: helle Ablage auf kühlem Grau mit lesbarem Briefauszug](docs/screenshots/meine-briefe.png)
-
-## Briefe für den privaten Alltag
-
-DIN-Brief Studio hilft bei Schreiben an Vermieter, Versicherungen, Unternehmen, Ämter und Gerichte. Du beginnst mit einem leeren Brief, einer passenden Vorlage oder der Schreibhilfe. Die drei Schritte **Briefangaben**, **Schreiben** und **Fertigstellen** führen bis zur Ausgabe.
-
-Dieses Repository enthält die aktuelle **Windows-App** und ihre gemeinsame Oberfläche. Sie löst die frühere Webversion als Hauptanwendung ab. Eine lokale Browser-Vorschau bleibt für die Entwicklung verfügbar.
+<p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/anleitung.md">Anleitung</a> · <a href="docs/veroeffentlichen.md">Neue Version veröffentlichen</a> · <a href="docs/entwicklung.md">Entwicklung</a></p>
 
 ## Was die App kann
 
-| Bereich | Möglichkeiten |
+| Dein Anliegen | Das hilft dir dabei |
 | --- | --- |
-| **Meine Briefe** | Suchen, filtern, sortieren, Entwürfe wiederfinden, Erinnerungen, Papierkorb und frühere Fassungen. In breiten Fenstern mit einem lesbaren Briefauszug. |
-| **Schreiben** | Direkt auf dem Brief bearbeiten, Schrift und Größe wählen, fett und kursiv schreiben sowie Aufzählungen und nummerierte Listen verwenden. |
-| **Rechtschreibung** | Deutsche Prüfung auf dem PC und eigenes Wörterbuch. |
-| **Vorlagen** | 30 Briefvorlagen für private Anliegen. Textbausteine und eigene Briefköpfe haben getrennte Bereiche. |
-| **Wiederkehrende Angaben** | Kunden-, Vertrags- und Aktenzeichen gezielt in passende Vorlagenfelder einsetzen. |
-| **Eigener Briefkopf** | Name, Kontakt, Logo, Fußzeile und eine Unterschrift als Bild verwenden. |
-| **Anlagen** | Anlagen auflisten sowie PDF- und Bilddateien an die PDF-Ausgabe anhängen. |
-| **A4-Ausgabe** | Form A und B, Fensteranschrift, Falt- und Lochmarken sowie eine mehrseitige Vorschau mit derselben Seitenberechnung wie die PDF. |
-| **Speichern und Ausgeben** | Automatisch lokal speichern, PDF, bearbeitbare Word-Datei, Briefdatei und vollständige Datensicherung erstellen. |
-| **Optionaler Abgleich** | Mit einem Konto ausgewählte Daten zwischen PCs synchronisieren und unterschiedliche Fassungen vergleichen. |
+| Einen Brief beginnen | Leerer Brief, 30 Briefvorlagen oder eine Schreibhilfe für dein Anliegen. |
+| Anschriften eingeben | Eingabehilfe für Deutschland, Postfach und Ausland; Kunden-, Vertrags- und Aktenzeichen. |
+| Direkt schreiben | Text auf dem Brief bearbeiten, Schrift und Größe wählen, fett, kursiv und Listen verwenden. |
+| Rechtschreibung prüfen | Deutsches Offline-Wörterbuch mit Vorschlägen und eigenen Wörtern. |
+| Wiederkehrendes verwenden | Eigene Textbausteine und Briefköpfe mit Logo, Fußzeile und Bildunterschrift. |
+| Anlagen ergänzen | Anlagenliste sowie PDF- und Bilddateien für die gemeinsame PDF-Ausgabe. |
+| Briefe wiederfinden | Suche, Gruppen, Bearbeitungsstand, Erinnerungen und lesbarer Briefauszug. |
+| Etwas zurückholen | Frühere Fassungen, Papierkorb und Wiederherstellung aus Sicherungen. |
+| Einen Brief mitnehmen | PDF, bearbeitbare Word-Datei oder eine `.dinbrief`-Datei; Öffnen per Doppelklick und Drag & Drop. |
+| Aktuell bleiben | Updates im Hintergrund laden und beim Beenden installieren. |
+
+![Meine Briefe in Tintenblau: Briefübersicht mit Suche, Ablage und Briefauszug anhand fiktiver Daten](docs/screenshots/meine-briefe.png)
 
 ## Installieren
 
-1. Die [aktuelle Windows-Veröffentlichung](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest) öffnen.
-2. Den Installer **DIN-Brief-Studio-0.10.2-Windows-x64-Setup.exe** herunterladen und starten.
-3. DIN-Brief Studio über das Startmenü öffnen und einen Brief beginnen.
+**Stand 0.11.0:** Der Installer ist lokal erstellt und geprüft. Die Veröffentlichung auf GitHub steht noch aus.
 
-Die Ausgabe ist für **Windows 11 mit 64-Bit-Prozessor** vorbereitet. Node.js oder andere Entwicklungsprogramme brauchst du zur normalen Nutzung nicht. Schreiben, Rechtschreibprüfung und lokale Ausgabe funktionieren ohne Internetverbindung.
+1. Öffne die [Windows-Veröffentlichungen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest).
+2. Lade den dort angebotenen Windows-x64-Installer herunter und starte ihn.
+3. Wähle den Installationsort und öffne DIN-Brief Studio anschließend über das Startmenü.
 
-Der Installer ist noch nicht digital signiert. Automatische Programmupdates sind noch nicht enthalten. In diesem privaten Repository setzt der Download Zugriff auf das GitHub-Projekt voraus; die App selbst verlangt kein Konto.
+Der Installer ist noch nicht digital signiert. Windows SmartScreen kann deshalb eine Warnung anzeigen. Bei deinem bewusst heruntergeladenen Installer führen **Weitere Informationen → Trotzdem ausführen** weiter.
 
-## Ruhig schreiben, den Brief im Blick behalten
+Die App sucht beim Start und danach alle sechs Stunden nach Updates. Neue Versionen lädt sie im Hintergrund und installiert sie beim Beenden. Unter **Hilfe → Nach Updates suchen** kannst du selbst prüfen. Ohne Internet kannst du weiter schreiben und lokal speichern.
 
-Die Bearbeitung findet auf einer gemeinsamen Schreibfläche statt. Schrift, Formatierung, Rechtschreibprüfung und Ansicht bleiben erreichbar. Zusätzliche Briefangaben lassen sich bei Bedarf öffnen.
+**Einmaliger Umstieg:** Version 0.10.2 kann sich noch nicht selbst aktualisieren. Installiere 0.11.0 einmal von Hand; danach steht die automatische Update-Funktion bereit.
 
-![Schreibbereich mit Briefvorschau und klarer Werkzeugleiste](docs/screenshots/schreiben.png)
+Die frühere Webversion wurde eingestellt.
 
-## Vorlagen übersichtlich auswählen
+## Briefe schreiben in drei Schritten
 
-**Briefvorlagen**, **Textbausteine** und **eigene Briefköpfe** sind voneinander getrennt. Vor dem Verwenden siehst du eine Vorschau. Der Text eines geöffneten Briefs wird erst nach einer Bestätigung ersetzt; der vorherige Stand bleibt als frühere Fassung erhalten.
+1. **Briefangaben:** Trage Empfänger und Absender ein. Ergänze bei Bedarf Datum, Bezugsnummern und Anlagenliste.
+2. **Schreiben:** Bearbeite den Text direkt auf dem Brief. Mit **Seitenleiste einblenden** erreichst du Anlagen, Briefkopf, Unterschrift und Abstände.
+3. **Fertigstellen:** Gehe die Briefprüfung durch und speichere als PDF, Word-Datei oder `.dinbrief`. Hier findest du auch Vorschau, Drucken und Druckeinstellungen.
 
-![Vorlagen für den privaten Gebrauch mit einer Vorschau](docs/screenshots/vorlagen.png)
+![Schritt Schreiben mit formatiertem Brief und Werkzeugleiste in der neuen Tintenblau-Gestaltung](docs/screenshots/schreiben.png)
 
-Die Gerichtsvorlagen sind für Begleit- und Mitteilungsschreiben in bestehenden Verfahren gedacht. Hinweise auf besondere Formulare und Einreichungswege stehen bei den passenden Vorlagen.
+![Schritt Fertigstellen mit bereitem fiktivem Brief, Briefprüfung und Ausgabeoptionen](docs/screenshots/fertigstellen.png)
+
+Deine Änderungen werden automatisch lokal gespeichert. Über **Meine Briefe** kommst du zur Übersicht zurück. Der kleine Pfeil neben **Neuer Brief** bietet **Leerer Brief**, **Aus Vorlage** und **Mit Schreibhilfe** an.
+
+## Vorlagen
+
+Du findest 30 Briefvorlagen für private Anliegen – etwa Wohnen, Verträge, Bewerbungen, Behörden und laufende Gerichtsverfahren. Zuerst siehst du eine Vorschau. Du kannst daraus einen neuen Brief beginnen oder nach Bestätigung den Text eines geöffneten Briefs ersetzen. Der vorherige Stand bleibt als frühere Fassung erhalten.
+
+**Textbausteine** und **Eigene Briefköpfe** haben getrennte Bereiche. Angaben in eckigen Klammern füllst du selbst aus; passende vorhandene Bezugsnummern kannst du gezielt übernehmen. Beachte die jeweiligen Hinweise und Quellen zur Vorlage.
+
+![Vorlagenübersicht mit Anliegenfilter und Vorschau eines fiktiven Behördenschreibens](docs/screenshots/vorlagen.png)
 
 ## Deine Daten
 
-Briefe werden auf dem eigenen PC gespeichert. Für das Schreiben und lokale Speichern ist keine Anmeldung erforderlich. Eine vollständige Sicherungsdatei hilft beim Umzug auf einen anderen PC.
+Briefe und beigefügte Dateien bleiben auf deinem PC. Zum Schreiben brauchst du kein Konto. Mit **Alle Daten sichern** nimmst du Briefe, frühere Fassungen, Papierkorb, Anlagen und eigene Vorlagen mit. **Sicherung einlesen** fügt gesicherte Briefe als zusätzliche Kopien hinzu.
 
-Mit dem freiwilligen Konto wählst du aus, welche Daten online abgeglichen werden. Dafür verwendet die App Firebase. Der Abgleich ist nicht Ende-zu-Ende verschlüsselt. [Einrichtung und technische Beschreibung](docs/firebase-sync.md).
+Die Windows-App legt tägliche lokale Sicherungen an und behält sieben Sicherungstage. Eine Deinstallation entfernt den Datenordner nicht. Bewahre zusätzlich eine eigene Sicherung an einem zweiten Ort auf. Die [Anleitung](docs/anleitung.md) erklärt Speicherort und Wiederherstellung.
 
-## Briefaufbau und Prüfungen
+Konto und Online-Abgleich sind **vorübergehend ausgeblendet**. Der Code bleibt für eine spätere Aktivierung erhalten; die aktuelle Oberfläche startet weder Anmeldung noch Abgleich. [Technischer Stand](docs/firebase-sync.md).
 
-A4-Seiten haben **210 × 297 mm**. Die angebotenen Briefformen orientieren sich an den öffentlich dokumentierten Grundmaßen von DIN 5008 und den Anschriftvorgaben der Deutschen Post. Vorschau, lange Anschriften, beide Schriftfamilien und das Kopieren von PDF-Text werden geprüft. Grußformel und Name bleiben beim letzten Textabschnitt.
+## Briefaufbau nach DIN 5008
 
-Die vollständige kostenpflichtige Norm wurde nicht geprüft. Ein Probedruck mit dem eigenen Drucker und Umschlag bleibt sinnvoll. Word berechnet seine Seitenumbrüche selbst.
+Die App bietet A4 mit **210 × 297 mm**, Form A und B, Fensteranschrift sowie unabhängig schaltbare Falt- und Lochmarken. Vorschau und PDF verwenden dieselbe Seitenberechnung. Word berechnet seine Seitenumbrüche selbst.
 
-Automatische Prüfungen laufen bei Änderungen am Code auf Windows und Linux und prüfen auch bekannte Sicherheitsmeldungen der Abhängigkeiten. Der Windows-Installer wird dabei ebenfalls erstellt. Die aktuelle Testbasis umfasst **116 Fachprüfungen**, ergänzt durch Bedienungsprüfungen und eine Lesbarkeitsprüfung mit 215 Ansichten. Linux ist eine Prüfplattform für den Quellcode; eine Linux-Desktop-Ausgabe wird nicht angeboten.
+Der Aufbau orientiert sich an öffentlich dokumentierten DIN-Grundmaßen und Postvorgaben. **Die vollständige Norm wurde nicht geprüft.** Prüfe vor dem Versand einen Probedruck mit deinem Drucker und Umschlag bei 100 Prozent beziehungsweise „Tatsächliche Größe“.
 
 ## Aus dem Quellcode starten
 
-Voraussetzungen: **Node.js 24**, npm, Git und **Python 3** für die Fachprüfungen. Für die Desktop-App wird Windows 11 x64 benötigt.
+Du brauchst **Node.js 24 mit npm**, Git und Windows 11 x64.
 
 ```powershell
 git clone https://github.com/YvesBerlin1990/DIN-Brief-Studio.git
@@ -86,12 +93,19 @@ npm run build
 npm run desktop
 ```
 
-Für die Browser-Vorschau: `npm run serve`, anschließend `http://127.0.0.1:4173` öffnen. Mit `npm run desktop:dist` entsteht der Windows-Installer unter `release/`.
+## Prüfen
 
-[Entwicklung und Prüfabläufe](docs/entwicklung.md) · [Funktionsstand](docs/funktionsvergleich.md) · [Mithelfen](CONTRIBUTING.md)
+```powershell
+npm run build
+npm run test:windows
+```
+
+`build` prüft die Syntax und alle **139 Fachprüfungen lokal**. `test:windows` erstellt die App und führt **13 Bedienungsprüfungen mit der echten Windows-.exe** aus. Die Update-Konfiguration wird beim Build und im fertigen Installer geprüft. GitHub Actions ist derzeit nur manuell auslösbar.
+
+Weitere Abläufe stehen unter [Entwicklung](docs/entwicklung.md), [Neue Version veröffentlichen](docs/veroeffentlichen.md) und [Mithelfen](CONTRIBUTING.md). Die [Dokumentationsübersicht](docs/README.md) und die [Werkzeugübersicht](tools/README.md) helfen dir, die passenden Dateien zu finden.
 
 ## Lizenzen
 
-Für das Gesamtprojekt ist derzeit keine eigene Open-Source-Lizenz festgelegt. Die Hinweise und Lizenztexte der verwendeten Bibliotheken, Schriften und des Wörterbuchs sind unter [Drittanbieter-Hinweise](THIRD_PARTY_NOTICES.md) verlinkt.
+Für das Gesamtprojekt ist noch keine eigene Open-Source-Lizenz festgelegt. Bibliotheken, Schriften, Wörterbuch und Update-Komponente sind mit ihren Hinweisen unter [Drittanbieter-Hinweise](THIRD_PARTY_NOTICES.md) aufgeführt.
 
-<sub>Alle Namen, Anschriften und Briefinhalte in den Screenshots sind erfunden.</sub>
+<sub>Alle Namen, Anschriften und Briefinhalte in den Screenshots sind frei erfunden.</sub>

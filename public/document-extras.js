@@ -21,11 +21,10 @@ export function createDocumentExtras({getState,getDocumentId,store,commit,loadPd
       const prepared=[];
       for(const file of files){const bytes=new Uint8Array(await file.arrayBuffer()),ref=await inspect(bytes,file.name);if(kind!=='attachment'&&ref.type==='application/pdf')throw new Error('Für Logo und Unterschrift als Bild bitte ein PNG- oder JPG-Bild wählen.');prepared.push({bytes,ref});}
       stillCurrent(key);
-      const state=getState();
-      const patch=kind==='attachment'?{attachmentFiles:[...state.attachmentFiles,...prepared.map(item=>item.ref)]}:kind==='logo'?{letterhead:{...state.letterhead,enabled:true,logo:prepared[0].ref}}:{signatureImage:prepared[0].ref};
-      normalizeDocumentExtras({...state,...patch});
+      const buildPatch=state=>kind==='attachment'?{attachmentFiles:[...state.attachmentFiles,...prepared.map(item=>item.ref)]}:kind==='logo'?{letterhead:{...state.letterhead,enabled:true,logo:prepared[0].ref}}:{signatureImage:prepared[0].ref};
+      normalizeDocumentExtras({...getState(),...buildPatch(getState())});
       for(const item of prepared)await store.put(item.bytes,owner);
-      stillCurrent(key);commit(patch,kind==='attachment'?'Vor dem Hinzufügen von Anlagendateien':'Vor dem Einfügen eines Bildes');report('');setStatus(kind==='attachment'?'Anlagendateien zum Brief hinzugefügt':'Bild zum Brief hinzugefügt');
+      stillCurrent(key);const current=getState(),patch=buildPatch(current);normalizeDocumentExtras({...current,...patch});commit(patch,kind==='attachment'?'Vor dem Hinzufügen von Anlagendateien':'Vor dem Einfügen eines Bildes');report('');setStatus(kind==='attachment'?'Anlagendateien zum Brief hinzugefügt':'Bild zum Brief hinzugefügt');
     } finally {setBusy(false);}
   }
   for(const [button,input,kind] of [['addAttachmentFiles','attachmentFileInput','attachment'],['addLogo','logoFileInput','logo'],['addSignatureImage','signatureFileInput','signature']]){
