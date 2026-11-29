@@ -42,7 +42,7 @@ Fragt den Token verdeckt ab und setzt ihn nur für dieses PowerShell-Fenster. De
 npm run release
 ```
 
-Das Skript `tools/release.mjs`:
+Das Skript `tools/release/release.mjs`:
 
 1. prüft, dass Windows läuft, der Token gesetzt ist, keine offenen Änderungen bestehen und die Version neuer ist als die zuletzt veröffentlichte,
 2. führt `npm run test:windows` aus (Build und alle Prüfungen mit der echten .exe); auch das Update-Ziel in `resources/app-update.yml` wird geprüft,
@@ -50,7 +50,7 @@ Das Skript `tools/release.mjs`:
 4. entpackt das App-Paket aus dem fertigen Installer und prüft dessen `resources/app-update.yml`, das Release-Ziel, `latest.yml`, die SHA-512-Prüfsumme und die Blockmap,
 5. lädt genau die geprüften Dateien über die GitHub CLI in einen Entwurf, kontrolliert sie und veröffentlicht anschließend die Version. Danach bestätigt es Version und alle drei Dateien über die öffentliche GitHub-API. Bei Fehlern der Erstellung oder Installer-Prüfung wird nichts hochgeladen.
 
-Der Build-Hook `tools/prepare-update-config.cjs` schreibt die Update-Konfiguration auch bei `--dir`-Builds. So ist sie bereits vorhanden, wenn der Installer später mit `--prepackaged` erstellt wird. `npm run test:installer` prüft einen bereits gebauten Installer separat.
+Der Build-Hook `tools/build/prepare-update-config.cjs` schreibt die Update-Konfiguration auch bei `--dir`-Builds. So ist sie bereits vorhanden, wenn der Installer später mit `--prepackaged` erstellt wird. `npm run test:installer` prüft einen bereits gebauten Installer separat.
 
 Mit `npm run release -- --ohne-tests` werden die Windows-Bedienungsprüfungen übersprungen, wenn sie für diesen App-Stand bereits bestanden sind. Der Build und die Prüfung des fertigen Installers laufen weiterhin.
 

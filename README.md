@@ -12,7 +12,7 @@
   <img src="docs/badges/pruefungen.svg" alt="Prüfungen: 139 Fachprüfungen lokal" />
 </p>
 
-<p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/windows-vorschau.md">Anleitung</a> · <a href="docs/veroeffentlichen.md">Neue Version veröffentlichen</a> · <a href="docs/entwicklung.md">Entwicklung</a></p>
+<p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/anleitung.md">Anleitung</a> · <a href="docs/veroeffentlichen.md">Neue Version veröffentlichen</a> · <a href="docs/entwicklung.md">Entwicklung</a></p>
 
 ## Was die App kann
 
@@ -71,7 +71,7 @@ Du findest 30 Briefvorlagen für private Anliegen – etwa Wohnen, Verträge, Be
 
 Briefe und beigefügte Dateien bleiben auf deinem PC. Zum Schreiben brauchst du kein Konto. Mit **Alle Daten sichern** nimmst du Briefe, frühere Fassungen, Papierkorb, Anlagen und eigene Vorlagen mit. **Sicherung einlesen** fügt gesicherte Briefe als zusätzliche Kopien hinzu.
 
-Die Windows-App legt tägliche lokale Sicherungen an und behält sieben Sicherungstage. Eine Deinstallation entfernt den Datenordner nicht. Bewahre zusätzlich eine eigene Sicherung an einem zweiten Ort auf. Die [Anleitung](docs/windows-vorschau.md) erklärt Speicherort und Wiederherstellung.
+Die Windows-App legt tägliche lokale Sicherungen an und behält sieben Sicherungstage. Eine Deinstallation entfernt den Datenordner nicht. Bewahre zusätzlich eine eigene Sicherung an einem zweiten Ort auf. Die [Anleitung](docs/anleitung.md) erklärt Speicherort und Wiederherstellung.
 
 Konto und Online-Abgleich sind **vorübergehend ausgeblendet**. Der Code bleibt für eine spätere Aktivierung erhalten; die aktuelle Oberfläche startet weder Anmeldung noch Abgleich. [Technischer Stand](docs/firebase-sync.md).
 
@@ -102,7 +102,7 @@ npm run test:windows
 
 `build` prüft die Syntax und alle **139 Fachprüfungen lokal**. `test:windows` erstellt die App und führt **13 Bedienungsprüfungen mit der echten Windows-.exe** aus. Die Update-Konfiguration wird beim Build und im fertigen Installer geprüft. GitHub Actions ist derzeit nur manuell auslösbar.
 
-Weitere Abläufe stehen unter [Entwicklung](docs/entwicklung.md), [Neue Version veröffentlichen](docs/veroeffentlichen.md) und [Mithelfen](CONTRIBUTING.md).
+Weitere Abläufe stehen unter [Entwicklung](docs/entwicklung.md), [Neue Version veröffentlichen](docs/veroeffentlichen.md) und [Mithelfen](CONTRIBUTING.md). Die [Dokumentationsübersicht](docs/README.md) und die [Werkzeugübersicht](tools/README.md) helfen dir, die passenden Dateien zu finden.
 
 ## Lizenzen
 

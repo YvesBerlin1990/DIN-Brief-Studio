@@ -37,7 +37,7 @@ const source = {
   firebase: await readFile(resolve(projectRoot, "firebase.json"), "utf8"),
   html: await readFile(resolve(publicDir, "index.html"), "utf8"),
   pdf: await readFile(resolve(publicDir, "pdf-export.js"), "utf8"),
-  server: await readFile(resolve(projectRoot, "server.mjs"), "utf8"),
+  server: await readFile(resolve(projectRoot, "tools/preview/server.mjs"), "utf8"),
   shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/public/service-worker.js"), "utf8"),
   ui2026: await readFile(resolve(publicDir, "ui-2026.css"), "utf8"),
 };
@@ -81,7 +81,7 @@ function sampleLetter(overrides = {}) {
 }
 
 test("local server has valid syntax, local binding and safe URL parsing", async () => {
-  await execFileAsync(process.execPath, ["--check", resolve(projectRoot, "server.mjs")]);
+  await execFileAsync(process.execPath, ["--check", resolve(projectRoot, "tools/preview/server.mjs")]);
   assert.match(source.server, /process\.env\.HOST \|\| "127\.0\.0\.1"/);
   assert.match(source.server, /new URL\(request\.url \|\| "\/", "http:\/\/127\.0\.0\.1"\)/);
   assert.match(source.server, /\["GET", "HEAD"\]/);
@@ -89,7 +89,7 @@ test("local server has valid syntax, local binding and safe URL parsing", async 
 
 test("local server survives a malformed Host header and serves security headers", async (context) => {
   const port = 43_000 + Math.floor(Math.random() * 1_000);
-  const child = spawn(process.execPath, [resolve(projectRoot, "server.mjs")], {
+  const child = spawn(process.execPath, [resolve(projectRoot, "tools/preview/server.mjs")], {
     cwd: projectRoot,
     env: { ...process.env, HOST: "127.0.0.1", PORT: String(port) },
     stdio: ["ignore", "pipe", "pipe"],

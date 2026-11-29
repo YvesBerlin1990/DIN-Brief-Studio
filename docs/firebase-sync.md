@@ -49,10 +49,10 @@ Danach ausführen:
 ```powershell
 npm test
 npm run test:sync:rules
-node tools/sync-smoke.cjs
-node tools/account-management.cjs
-node tools/account-readability.cjs
-node tools/sync-smoke.cjs --packaged
+node tools/checks/sync-smoke.cjs
+node tools/checks/account-management.cjs
+node tools/checks/account-readability.cjs
+node tools/checks/sync-smoke.cjs --packaged
 ```
 
 Die gepackte Prüfung setzt einen vorherigen `npm run desktop:dist` voraus. Windows-Prüfungen verwenden ausschließlich eigene Testprofile, einschließlich geschützter Anmeldung, Neustart und Kontentrennung. Ergänzend wurde der echte Dienst mit zwei Windows-Testprofilen und künstlichen Daten geprüft; die temporären Auth-Konten und Online-Testdateien wurden anschließend entfernt. Prüfungen versenden keine Nachrichten an reale Benutzer.

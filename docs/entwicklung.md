@@ -19,7 +19,7 @@ npm run build
 npm run desktop
 ```
 
-Die Gestaltung steht in `public/design-ink.css`: Tintenblau `#1f3a6b`, Ocker `#c8893a` und warmes Papierweiß. Überschriften verwenden Fraunces. `tools/create-app-icons.mjs` erzeugt die App-Symbole mit Briefbogen und Falzmarke.
+Die Gestaltung steht in `public/design-ink.css`: Tintenblau `#1f3a6b`, Ocker `#c8893a` und warmes Papierweiß. Überschriften verwenden Fraunces. `tools/build/create-app-icons.mjs` erzeugt die App-Symbole mit Briefbogen und Falzmarke.
 
 ## Lokal prüfen
 
@@ -73,7 +73,7 @@ Das Programm verwendet Microsoft Edge in einem isolierten Kontext und ausschlie�
 
 ## Installer und Veröffentlichung
 
-Lokale Builds veröffentlichen nie automatisch. `desktop:pack` erstellt die gepackte App, `desktop:dist` den Installer unter `release/`. Der Build-Hook `tools/prepare-update-config.cjs` schreibt die öffentliche Update-Konfiguration auch beim Verzeichnis-Build.
+Lokale Builds veröffentlichen nie automatisch. `desktop:pack` erstellt die gepackte App, `desktop:dist` den Installer unter `release/`. Der Build-Hook `tools/build/prepare-update-config.cjs` schreibt die öffentliche Update-Konfiguration auch beim Verzeichnis-Build.
 
 `npm run release` prüft zuerst die Windows-App, erstellt danach den Installer ohne Upload und kontrolliert seinen Inhalt. Die GitHub CLI lädt die geprüften Dateien in einen Entwurf; erst nach Kontrolle aller drei Dateien wird er veröffentlicht. Der Token bleibt eine Umgebungsvariable der PowerShell-Sitzung. [Vollständiger Ablauf](veroeffentlichen.md).
 
@@ -85,7 +85,7 @@ Beide Workflows sind vorübergehend nur manuell auslösbar. Die verbindlichen Pr
 
 Konto und Online-Abgleich sind **vorübergehend ausgeblendet**. `CLOUD_SYNC_ENABLED = false` in `public/app.js` deaktiviert Oberfläche, Anmeldung und Abgleich. Der Code bleibt für eine spätere Aktivierung erhalten.
 
-Auch `tools/account-*.cjs`, `tools/sync-smoke.cjs`, `tools/cloud-integration.mjs`, Firestore- und Storage-Regeln sowie beide Firebase-Konfigurationen bleiben erhalten. Die [technische Bestandsdokumentation](firebase-sync.md) beschreibt Einrichtung und isolierte Prüfungen. Historische Abschaltunterlagen liegen unter [abschaltung-webversion](abschaltung-webversion/README.md).
+Auch `tools/checks/account-*.cjs`, `tools/checks/sync-smoke.cjs`, `tools/checks/cloud-integration.mjs`, Firestore- und Storage-Regeln sowie beide Firebase-Konfigurationen bleiben erhalten. Die [technische Bestandsdokumentation](firebase-sync.md) beschreibt Einrichtung und isolierte Prüfungen. Historische Abschaltunterlagen liegen unter [abschaltung-webversion](abschaltung-webversion/README.md).
 
 ## Projektstruktur und Testreste
 
@@ -94,7 +94,12 @@ desktop/    Windows-Fenster, Updates und lokale Datenbank
 public/     Oberfläche, Briefberechnung, PDF und Word
 ui/         Texteditor und Rechtschreibprüfung
 tests/      Fachprüfungen und fiktive Testdaten
-tools/      Build, Veröffentlichung, Prüfungen und Screenshots
+tools/
+  build/    Abhängigkeiten, Bibliotheken, Texteditor, Symbole und Update-Konfiguration
+  checks/   Syntax und Bedienungsprüfungen einschließlich gemeinsamer Hilfen
+  release/  Installer-Prüfung und GitHub-Veröffentlichung
+  docs/     Dokumentationsbilder
+  preview/  Interne Testvorschau
 docs/       Anleitung, technische Dokumentation, Badges und Bilder
 tmp/        Vorübergehende Testdateien; nicht in Git
 release/    Vorübergehende Build-Ausgaben; nicht in Git
@@ -102,6 +107,8 @@ release/    Vorübergehende Build-Ausgaben; nicht in Git
 
 Entferne abgeschlossene Testablagen und lokale Build-Ausgaben nach der Prüfung. Installer und Zugangsschlüssel gehören nicht in den Quellcode. Echte Briefdaten liegen außerhalb des Repositorys.
 
+Die [Werkzeugübersicht](../tools/README.md) und die [Dokumentationsübersicht](README.md) gruppieren die Einstiegspunkte nach Aufgabe. Die Firebase-Konfigurationen, Regeln und `.firebaserc` bleiben im Hauptverzeichnis, damit das aufbewahrte Konto-/Abgleich-System seine bisherigen Konfigurationspfade behält.
+
 ## Vorbereitete Abhängigkeiten
 
-Nanoid 3.3.18 und Minimatch 11.0.1 sind festgelegt. Die älteren Hunspell-Bindings erwarten einen anderen Nanoid-Import. `tools/prepare-dependencies.mjs` passt ausschließlich diesen Import in den festgelegten Hunspell- und Loader-Versionen an. Das läuft nach `npm ci` und vor dem Build, ist wiederholbar und meldet unerwartete Versionswechsel. Die Rechtschreibprüfung wird mit dem tatsächlichen Wörterbuch geprüft.
+Nanoid 3.3.18 und Minimatch 11.0.1 sind festgelegt. Die älteren Hunspell-Bindings erwarten einen anderen Nanoid-Import. `tools/build/prepare-dependencies.mjs` passt ausschließlich diesen Import in den festgelegten Hunspell- und Loader-Versionen an. Das läuft nach `npm ci` und vor dem Build, ist wiederholbar und meldet unerwartete Versionswechsel. Die Rechtschreibprüfung wird mit dem tatsächlichen Wörterbuch geprüft.

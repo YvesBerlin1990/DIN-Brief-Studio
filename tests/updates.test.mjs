@@ -49,7 +49,7 @@ test("Updates kommen aus dem öffentlichen App-Repository, lokale Builds veröff
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.deepEqual(pkg.build.publish, [{ provider: "github", owner: "YvesBerlin1990", repo: "DIN-Brief-Studio", releaseType: "release" }]);
   assert.ok(pkg.dependencies["electron-updater"]);
-  assert.equal(pkg.build.afterPack, "tools/prepare-update-config.cjs");
+  assert.equal(pkg.build.afterPack, "tools/build/prepare-update-config.cjs");
   assert.match(pkg.scripts["desktop:pack"], /--publish never/);
   assert.match(pkg.scripts["desktop:dist"], /--publish never/);
   const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
@@ -57,7 +57,7 @@ test("Updates kommen aus dem öffentlichen App-Repository, lokale Builds veröff
 });
 
 test("Auch der Verzeichnis-Build enthält eine lesbare Update-Konfiguration ohne Zugangsschlüssel", async () => {
-  const prepare = require("../tools/prepare-update-config.cjs");
+  const prepare = require("../tools/build/prepare-update-config.cjs");
   const yaml = require("js-yaml");
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   const directory = await mkdtemp(join(tmpdir(), "din-brief-update-test-"));
