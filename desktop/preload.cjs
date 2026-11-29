@@ -2,9 +2,6 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('desktopBridge', Object.freeze({
   platform: 'windows',
-  loadSession: () => ipcRenderer.invoke('studio:load-session'),
-  saveSession: value => ipcRenderer.invoke('studio:save-session',value),
-  cloudTestConfig: () => ipcRenderer.invoke('studio:cloud-test-config'),
   loadStorage: () => ipcRenderer.invoke('studio:load-storage'),
   saveStorage: value => ipcRenderer.invoke('studio:save-storage', value),
   readAsset: (scope,id) => ipcRenderer.invoke('studio:read-asset', {scope,id}),

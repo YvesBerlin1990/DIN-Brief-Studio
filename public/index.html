@@ -14,79 +14,15 @@
     <link rel="stylesheet" href="document-extras.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="addresses-filing.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="address-editor.css?v=2026-11-09-15" />
-    <link rel="stylesheet" href="account-sync.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="application-shell.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="writing-workspace.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="templates-page.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="pagination.css?v=2026-11-09-15" />
     <link rel="stylesheet" href="design-ink.css?v=2026-11-09-15" />
-    <script defer src="auth-ui.js?v=2026-11-09-15"></script>
     <script type="module" src="app.js?v=2026-11-09-15"></script>
   </head>
-  <body class="auth-pending" spellcheck="false">
-    <section class="auth-screen" aria-label="Anmeldung">
-      <div class="auth-layout">
-        <aside class="auth-intro" aria-labelledby="authIntroTitle">
-          <div class="brand-mark auth-brand" aria-label="DIN-Brief Studio">
-            <svg class="brand-logo" viewBox="0 0 280 72" role="img" aria-hidden="true">
-              <path
-                class="brand-stroke"
-                d="M10 45c24-35 56-37 72-16 12 16-5 38-26 27-16-10-5-39 25-39 34 0 42 41 13 50"
-              />
-              <path class="brand-swoop" d="M118 50c35-27 83-27 137-5" />
-              <text class="brand-text" x="118" y="36">DIN-Brief</text>
-              <text class="brand-subtext" x="121" y="59">Studio</text>
-            </svg>
-          </div>
-          <p class="auth-intro-kicker">DIN-Briefe einfach erledigen</p>
-          <h2 id="authIntroTitle">Briefe schreiben.<br />Einfach erledigen.</h2>
-          <p class="auth-intro-copy">
-            Mit Assistent, direkter DIN-Vorschau und persönlichem Arbeitsbereich – vom ersten Gedanken bis zum fertigen Dokument.
-          </p>
-          <ul class="auth-benefits">
-            <li><span aria-hidden="true">✓</span> Brief-Assistent</li>
-            <li><span aria-hidden="true">✓</span> DIN-Vorschau</li>
-            <li><span aria-hidden="true">✓</span> PDF und Word</li>
-          </ul>
-        </aside>
-
-        <div class="auth-card">
-          <p class="auth-card-kicker">Deine Briefe</p>
-          <h1 id="authTitle" class="auth-title">Willkommen zurück</h1>
-          <p id="authCardCopy" class="auth-card-copy">
-            Melde dich an und arbeite direkt an deinem letzten Brief weiter oder beginne einen neuen Entwurf.
-          </p>
-          <div class="auth-mode-tabs" aria-label="Anmeldemodus">
-            <button id="showLogin" class="auth-mode active" type="button" aria-pressed="true">Anmelden</button>
-            <button id="showRegister" class="auth-mode" type="button" aria-pressed="false">Konto erstellen</button>
-          </div>
-          <form id="authForm" class="auth-form">
-            <label>
-              E-Mail-Adresse
-              <input id="authEmail" type="email" autocomplete="email" placeholder="name@beispiel.de" required />
-            </label>
-            <label>
-              Passwort
-              <input id="authPassword" type="password" autocomplete="current-password" placeholder="Dein Passwort" required />
-            </label>
-            <label id="authPasswordConfirmWrap" class="auth-confirm-field">
-              Passwort bestätigen
-              <input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="Passwort wiederholen" />
-            </label>
-            <div class="auth-actions">
-              <button id="authSubmitButton" class="action-btn" type="submit" data-icon="log-in" aria-busy="true" disabled>
-                Anmelden
-              </button>
-            </div>
-            <p id="authMessage" class="auth-message" role="status"></p>
-          </form>
-          <p id="authTrust" class="auth-trust">
-            Deine Entwürfe werden lokal gespeichert und deinem angemeldeten Konto zugeordnet.
-          </p>
-        </div>
-      </div>
-    </section>
-
+  <body class="local-app local-loading" aria-busy="true" spellcheck="false">
+    <p class="local-loading-message" role="status">Lokale Ablage wird geöffnet …</p>
     <main class="workspace" data-active-step="addresses">
       <header class="studio-topbar">
         <div class="brand-mark app-brand" aria-label="DIN-Brief Studio">
@@ -112,7 +48,6 @@
               <button id="startAssistant" type="button" role="menuitem"><strong>Mit Schreibhilfe</strong><span>Schritt für Schritt zum passenden Brief</span></button>
             </div>
           </div>
-          <button class="icon-btn account-action" type="button" data-open-dialog="accountDialog" data-icon="save" aria-label="Konto und Synchronisierung öffnen" hidden>Konto</button>
         </div>
       </header>
 
@@ -800,9 +735,8 @@
           <footer class="dialog-foot file-dialog-foot">
             <div class="file-account">
               <span>Arbeitsbereich</span>
-              <strong id="accountEmail" class="account-email"></strong>
+              <strong>Nur auf diesem PC · ohne Konto</strong>
             </div>
-            <button id="logoutButton" class="ghost-btn file-logout-btn" type="button" data-icon="log-out" hidden>Abmelden</button>
           </footer>
         </div>
       </dialog>
@@ -824,32 +758,6 @@
           <footer class="dialog-foot history-foot"><p>Beim Wiederherstellen bleibt der jetzige Brief als frühere Fassung erhalten.</p><button id="restoreVersion" class="action-btn" type="button" disabled>Diese Fassung wiederherstellen</button></footer>
         </div>
       </dialog>
-
-      <dialog id="accountDialog" class="studio-dialog" aria-labelledby="accountTitle">
-        <div class="dialog-shell"><header class="dialog-head"><div><p class="dialog-kicker">Lokal und auf deinen PCs</p><h2 id="accountTitle">Konto und Synchronisierung</h2></div><button class="icon-btn dialog-close" type="button" data-close-dialog data-icon="x">Schließen</button></header>
-          <div class="library-content account-content">
-            <p class="panel-intro">Du kannst die App vollständig ohne Konto nutzen. Ein freiwilliges Konto gleicht ausgewählte Daten zwischen deinen PCs ab. Deine lokale Ablage bleibt davon getrennt.</p>
-            <section id="accountSignedOut"><h3>Optional anmelden</h3><p class="form-help">Ein Konto allein lädt keine Briefe hoch. Du schaltest den Abgleich anschließend selbst ein und wählst die Daten aus.</p>
-              <div class="account-mode"><button id="accountModeLogin" class="ghost-btn" type="button" aria-pressed="true">Anmelden</button><button id="accountModeRegister" class="ghost-btn" type="button" aria-pressed="false">Konto erstellen</button></div>
-              <form id="accountLoginForm" class="account-form"><label>E-Mail-Adresse<input id="accountEmailInput" type="email" autocomplete="email" required /></label><label>Passwort<input id="accountPassword" type="password" autocomplete="current-password" required maxlength="4096" /></label><label id="accountPasswordConfirmField" hidden>Passwort wiederholen<input id="accountPasswordConfirm" type="password" autocomplete="new-password" maxlength="4096" /></label><label class="account-check"><input id="accountRemember" type="checkbox" checked /><span>Angemeldet bleiben</span></label><p id="accountRememberHint" class="form-help"></p><div class="account-actions"><button id="accountSubmit" class="action-btn" type="submit">Anmelden</button><button id="accountResetPassword" class="ghost-btn" type="button">Passwort vergessen</button></div></form>
-            </section>
-            <section id="accountSignedIn" hidden><h3 id="accountCurrentEmail"></h3><p class="form-help">Du arbeitest in der Ablage dieses Kontos. Vorhandene lokale Briefe werden nicht automatisch übernommen.</p>
-              <div id="accountVerification" class="account-section"><p>Bitte bestätige zuerst deine E-Mail-Adresse über die zugesandte Nachricht. Danach kannst du Daten abgleichen.</p><div class="account-actions"><button id="accountVerify" class="ghost-btn" type="button">Bestätigung erneut senden</button><button id="accountRefresh" class="ghost-btn" type="button">Bestätigung prüfen</button></div></div>
-              <div id="syncSettings" class="account-section"><label class="account-check"><input id="syncEnabled" type="checkbox" /><span>Ausgewählte Daten zwischen meinen PCs abgleichen</span></label><p class="form-help">Die ausgewählten Inhalte werden in deinem persönlichen Online-Speicher bei Google Firebase abgelegt. Ohne Internet kannst du weiterarbeiten. Der Abgleich läuft bei geöffneter App. Neue Briefe werden erst nach deiner Auswahl hochgeladen.</p>
-                <details class="sync-document-options"><summary>Briefe auswählen</summary><div id="syncDocumentList" class="sync-document-list"></div></details>
-                <div class="sync-category-list"><label class="account-check" hidden><input id="syncContacts" type="checkbox" /><span>Gespeicherte Absender und Empfänger</span></label><label class="account-check"><input id="syncSnippets" type="checkbox" /><span>Eigene Textbausteine</span></label><label class="account-check"><input id="syncLetterheads" type="checkbox" /><span>Gespeicherte Briefköpfe</span></label><label class="account-check"><input id="syncWords" type="checkbox" /><span>Eigenes Wörterbuch</span></label></div>
-                <p class="form-help">Ausgewählte Briefe enthalten auch ihre Ablageangaben, früheren Fassungen, Anlagen und Bilder. Abwählen beendet den weiteren Abgleich auf diesem PC. Bereits übertragene Kopien bleiben im Konto.</p><div class="account-actions"><button id="syncSaveSelection" class="action-btn" type="button">Auswahl speichern</button><button id="syncNow" class="ghost-btn" type="button">Jetzt abgleichen</button></div>
-              </div>
-              <div class="account-section"><p id="syncStatus" class="sync-status" role="status"></p><p id="syncPending" class="form-help"></p><p id="syncLastTime" class="form-help"></p></div>
-              <section id="syncConflictSection" class="account-section" hidden><h3>Unterschiedliche Fassungen</h3><p class="form-help">Auf mehreren PCs wurde derselbe Eintrag geändert. Beide Fassungen sind auf diesem PC gespeichert. Vergleiche sie und wähle aus, wie es weitergeht.</p><div id="syncConflictList"></div></section>
-              <details class="account-section account-maintenance"><summary>Ablagen und Konto verwalten</summary><p class="form-help">Jedes Konto hat eine eigene Ablage. Kopieren verändert die Originale nicht.</p><div class="account-actions"><button id="copyLocalToAccount" class="ghost-btn" type="button">Lokale Daten ins Konto kopieren</button><button id="copyAccountToLocal" class="ghost-btn" type="button">Kontodaten lokal kopieren</button></div><p class="form-help">Beim Abmelden bleiben die Kontodaten auf diesem PC erhalten und sind nach erneuter Anmeldung wieder erreichbar. Zum Weiterarbeiten ohne Konto kannst du sie vorher lokal kopieren.</p><button id="accountGoLocal" class="ghost-btn" type="button">Abmelden und lokal weiterarbeiten</button>
-                <details class="account-section"><summary>Online-Daten entfernen</summary><p class="form-help">Die Daten auf diesem PC bleiben beim Entfernen der Online-Kopien erhalten.</p><button id="eraseCloudCopies" class="ghost-btn" type="button">Alle Online-Kopien entfernen</button><form id="deleteAccountForm" class="account-form account-section"><p>Beim Löschen des Kontos werden seine Daten vorher zusätzlich in die lokale Ablage dieses PCs kopiert.</p><label>Passwort zur Bestätigung<input id="deleteAccountPassword" type="password" autocomplete="current-password" required maxlength="4096" /></label><button class="ghost-btn" type="submit">Konto endgültig löschen</button></form></details>
-              </details>
-            </section><p id="accountMessage" class="account-message" role="status"></p>
-          </div>
-        </div>
-      </dialog>
-      <dialog id="syncConflictDialog" class="studio-dialog sync-conflict-dialog" aria-labelledby="syncConflictTitle"><div class="dialog-shell"><header class="dialog-head"><div><p class="dialog-kicker">Beide Fassungen bleiben erhalten</p><h2 id="syncConflictTitle">Fassungen vergleichen</h2></div><button class="icon-btn" type="button" data-close-dialog data-icon="x">Schließen</button></header><div class="sync-conflict-content"><p id="syncConflictName"></p><div class="sync-compare"><section><h3>Auf diesem PC</h3><pre id="syncLocalPreview"></pre></section><section><h3>Vom anderen PC</h3><pre id="syncOtherPreview"></pre></section></div><p class="form-help">Die nicht gewählte Fassung bleibt als lokale Kopie erhalten. Bei „Beide abgleichen“ stehen beide als eigene Einträge zur Verfügung.</p></div><footer class="dialog-foot account-actions"><button id="syncKeepLocal" class="ghost-btn" type="button">Meine Fassung verwenden</button><button id="syncKeepOther" class="ghost-btn" type="button">Andere Fassung verwenden</button><button id="syncKeepBoth" class="action-btn" type="button">Beide abgleichen</button></footer></div></dialog>
 
       <dialog id="addressBuilderDialog" class="studio-dialog address-builder-dialog" aria-labelledby="addressBuilderTitle" data-no-backdrop-close>
         <form id="addressBuilderForm" class="dialog-shell" novalidate>

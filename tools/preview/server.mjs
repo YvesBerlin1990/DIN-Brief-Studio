@@ -20,15 +20,12 @@ const types = {
 
 const securityHeaders = {
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
   "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Content-Type-Options": "nosniff",
 };
-if (process.env.DIN_BRIEF_TEST_CLOUD === '1') {
-  securityHeaders['Content-Security-Policy'] = securityHeaders['Content-Security-Policy'].replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:9098 http://127.0.0.1:8088 http://127.0.0.1:9198");
-}
 
 const server = createServer((request, response) => {
   if (!["GET", "HEAD"].includes(request.method || "")) {
