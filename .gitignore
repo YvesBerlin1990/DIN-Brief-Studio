@@ -13,10 +13,6 @@ test-export*
 .agents/
 .claude/
 
-# Firebase CLI (nur für docs/abschaltung-webversion)
-.firebase/
-firebase-debug*.log
-
 # Protokolle und Umgebungsvariablen
 npm-debug.log*
 .env
