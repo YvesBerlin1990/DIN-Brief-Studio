@@ -1,4 +1,4 @@
-Hunspell 1.6.2 is available under the LGPL, GPL or MPL tri-license. This distribution uses the MPL 1.1 option.
+Hunspell 1.6.2 is available under the LGPL, GPL or MPL tri-license. This distribution uses the MPL 1.1 option; the MPL 1.1 text is included as hunspell-COPYING.MPL.txt (taken from the Hunspell sources).
 Unmodified Hunspell source: https://github.com/hunspell/hunspell/tree/v1.6.2
 WASM build source: https://github.com/kwonoj/docker-hunspell-wasm/tree/fc6a952
 Bindings: hunspell-asm 4.0.2, https://registry.npmjs.org/hunspell-asm/-/hunspell-asm-4.0.2.tgz
