@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { createStorage } = require('./storage.cjs');
+const { installLocalOnlyPolicy } = require('./local-only.cjs');
 const { createUpdates } = require('./updates.cjs');
 
 const origin = 'studio://app';
@@ -205,6 +206,7 @@ else {
     updates = createUpdates({ app, getWindow: () => window, enabled: app.isPackaged && !process.env.DIN_BRIEF_TEST_PROFILE });
     handle('studio:update-status', () => updates.current());
     storage = createStorage(app.getPath('userData'));
+    installLocalOnlyPolicy(session.defaultSession);
     cleanPreviews();
     // Geschützte Anmeldung des entfernten Online-Kontos löschen; Briefe liegen nicht darin.
     void fs.rm(path.join(app.getPath('userData'), 'anmeldung.geschuetzt'), { force: true }).catch(() => {});
