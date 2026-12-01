@@ -4,6 +4,8 @@ name: Windows-Prüfung (manuell)
 # Achtung: Windows-Minuten zählen bei privaten Repositories doppelt; ein Lauf verbraucht
 # grob 40–60 Minuten des monatlichen Kontingents. Kostenlos und gleichwertig ist
 # `npm run test:windows` auf dem eigenen Windows-PC.
+# Der geprüfte Installer liegt danach sieben Tage lang als Artefakt beim Lauf
+# („DIN-Brief-Studio-Windows-Installer“). Veröffentlicht wird hier nichts.
 
 on:
   workflow_dispatch:
@@ -32,3 +34,16 @@ jobs:
         run: npm run test:windows
       - name: Installer aus der geprüften App erstellen
         run: npx --no-install electron-builder --win nsis --x64 --prepackaged release/win-unpacked --publish never
+      - name: Update-Konfiguration, latest.yml und Prüfsumme im Installer prüfen
+        run: npm run test:installer
+      - name: Geprüften Installer zum Herunterladen bereitstellen
+        # Fest auf den Commit von v7.0.2 gepinnt (wie die übrigen Actions).
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DIN-Brief-Studio-Windows-Installer
+          path: |
+            release/*-Setup.exe
+            release/*-Setup.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error
+          retention-days: 7
