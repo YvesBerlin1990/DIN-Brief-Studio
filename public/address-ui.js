@@ -64,6 +64,7 @@ export function createAddressTools({getState,getDocumentId,commit,getSenders,get
   el('recipientAddressKind').addEventListener('change',()=>commit({recipientAddressKind:el('recipientAddressKind').value}));
   el('senderAddressName').addEventListener('input',()=>commit({senderName:el('senderAddressName').value}));
   el('senderCountry').addEventListener('input',()=>commit({senderCountry:el('senderCountry').value}));
+  for(const id of ['senderAddressName','senderCountry','senderWindowLine'])el(id).addEventListener('blur',()=>sync());
   el('senderWindowAutomatic').addEventListener('change',()=>commit({senderWindowMode:el('senderWindowAutomatic').checked?'auto':'manual'},'Vor dem Ändern der Absenderzeile'));
   el('quickSender').addEventListener('change',()=>{if(el('quickSender').value)useSender(el('quickSender').value);});
   el('quickRecipient').addEventListener('change',()=>{if(el('quickRecipient').value)useRecipient(el('quickRecipient').value);});
@@ -81,7 +82,8 @@ export function createAddressTools({getState,getDocumentId,commit,getSenders,get
   function sync(){
     const state=getState(),next=getDocumentId();
     if(key!==next){key=next;if(el('addressBuilderDialog').open)el('addressBuilderDialog').close();show('recipient');el('senderAdditionalOptions').open=false;el('senderWindowOptions').open=false;}
-    for(const [id,value] of [['senderAddressName',state.senderName],['senderCountry',state.senderCountry],['senderWindowLine',state.senderWindowLine]])if(el(id).value!==value)el(id).value=value;
+    // Während der Eingabe nicht zurückschreiben, sonst gehen z. B. Leerzeichen zwischen zwei Wörtern verloren.
+    for(const [id,value] of [['senderAddressName',state.senderName],['senderCountry',state.senderCountry],['senderWindowLine',state.senderWindowLine]])if(el(id).value!==value&&document.activeElement!==el(id))el(id).value=value;
     el('recipientAddressKind').value=state.recipientAddressKind;
     el('senderWindowAutomatic').checked=state.senderWindowMode==='auto';
     el('senderWindowModeLabel').textContent=state.senderWindowMode==='auto'?'Automatisch':'Eigener Text';

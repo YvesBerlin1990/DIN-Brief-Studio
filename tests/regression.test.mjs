@@ -422,6 +422,12 @@ test("the app is local-only: no account, no cloud code and no online endpoints",
   assert.match(source.app, /enterWorkspace\(LOCAL_USER\)/);
 });
 
+test("soft wraps in the recipient preview are not stored as hard line breaks", () => {
+  assert.match(source.app, /<br class="soft-wrap" \/>/);
+  assert.match(source.app, /child\.classList\.contains\("soft-wrap"\) \? " " : "\\n"/);
+  assert.match(source.app, /document\.activeElement !== elements\.previewRecipient\) setHtmlIfChanged/);
+});
+
 test("retired cloud session and sync entries are removed without touching letters", () => {
   const data = new Map([
     ["din-brief-studio.cloudSession.v1", "{}"],

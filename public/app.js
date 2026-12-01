@@ -23,6 +23,7 @@ import {
   estimateFlowPageCount,
   findUnresolvedPlaceholders,
   fitAddressBlock,
+  wrapText,
   fitSingleLine,
   fitInformationBlock,
   hasMeaningfulDraft,
@@ -1133,8 +1134,32 @@ function updateStateFromInlineEditor(editor) {
   updateOverflowWarning();
 }
 
+// Automatische Umbrüche der Anschrift sind als <br class="soft-wrap"> markiert und stehen für ein Leerzeichen.
+// So wird beim Bearbeiten nur der Text übernommen, den die Person selbst umbrochen hat.
+function recipientHtml(recipient, fit) {
+  const wrapped = splitLines(recipient).map(line => wrapText(line, 80, fit.fontSizePt, { measure: measureInformationText }));
+  if (wrapped.flat().length !== fit.lines.length) return linesToHtml(fit.lines.join("\n"));
+  return wrapped.map(parts => parts.map(escapeHtml).join('<br class="soft-wrap" />')).join("<br />");
+}
+
+function editableText(root) {
+  let text = "";
+  const walk = node => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) text += child.data;
+      else if (child.nodeName === "BR") text += child.classList.contains("soft-wrap") ? " " : "\n";
+      else if (child.nodeType === Node.ELEMENT_NODE) {
+        if (/^(DIV|P|LI)$/.test(child.nodeName) && text && !text.endsWith("\n")) text += "\n";
+        walk(child);
+      }
+    }
+  };
+  walk(root);
+  return text;
+}
+
 function inlineEditorText(editor) {
-  return String(editor.classList.contains('paginated-inline') ? editor.textContent : editor.innerText || editor.textContent || "")
+  return String(editor.classList.contains('paginated-inline') ? editor.textContent : editor === elements.previewRecipient ? editableText(editor) : editor.innerText || editor.textContent || "")
     .replaceAll("\u00a0", " ")
     .replaceAll(/\n{3,}/g, "\n\n")
     .trim();
@@ -1240,7 +1265,7 @@ function render() {
   const recipientFit=fitAddressBlock(state.recipient,{measure:measureInformationText});
   elements.previewRecipient.style.fontSize=`${recipientFit.fontSizePt}pt`;
   elements.previewRecipient.style.lineHeight=`${recipientFit.lineHeightMm}mm`;
-  setHtmlIfChanged(elements.previewRecipient, linesToHtml(recipientFit.lines.join("\n")));
+  if (document.activeElement !== elements.previewRecipient) setHtmlIfChanged(elements.previewRecipient, recipientHtml(state.recipient, recipientFit));
   const hasInformationBlock = hasInformationBlockData();
   const dateLine = standardDateLine();
   const dateFit=fitSingleLine(dateLine,{widthMm:65,maxPt:11,minPt:9,measure:measureInformationText});
