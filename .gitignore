@@ -1,23 +1,27 @@
+# Abhängigkeiten und Build-Ausgaben
 node_modules/
 /release/
 /build/
-.git.invalid-empty/
-.codex/
-.agents/
-.claude/
 /tmp/
 test-export*
 **/__pycache__/
 *.pyc
+
+# Werkzeug- und Editorordner
+.git.invalid-empty/
+.codex/
+.agents/
+.claude/
+
+# Firebase CLI (nur für docs/abschaltung-webversion)
 .firebase/
 firebase-debug*.log
+
+# Protokolle und Umgebungsvariablen
 npm-debug.log*
 .env
 .env.*
 !.env.example
-
-firestore-debug*.log
-storage-debug*.log
 
 # Nur Quellcode veröffentlichen, keine Installer oder echten Arbeitsdaten.
 *.exe

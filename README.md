@@ -9,7 +9,7 @@
   <img src="docs/badges/windows.svg" alt="Windows 11 · x64" />
   <img src="docs/badges/lokal.svg" alt="Lokal · ohne Konto" />
   <img src="docs/badges/updates.svg" alt="Automatische Updates" />
-  <img src="docs/badges/pruefungen.svg" alt="Prüfungen: 139 Fachprüfungen lokal" />
+  <img src="docs/badges/pruefungen.svg" alt="Prüfungen: Fachprüfungen lokal" />
 </p>
 
 <p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/anleitung.md">Anleitung</a> · <a href="docs/veroeffentlichen.md">Neue Version veröffentlichen</a> · <a href="docs/entwicklung.md">Entwicklung</a></p>
@@ -33,7 +33,7 @@
 
 ## Installieren
 
-**Stand 0.11.0:** Der Installer ist lokal erstellt und geprüft. Die Veröffentlichung auf GitHub steht noch aus.
+Unter „Veröffentlichungen“ findest du immer die neueste freigegebene Version. Die Quellcode-Version steht im Badge oben; sie kann neuer sein als die zuletzt veröffentlichte.
 
 1. Öffne die [Windows-Veröffentlichungen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest).
 2. Lade den dort angebotenen Windows-x64-Installer herunter und starte ihn.
@@ -43,7 +43,7 @@ Der Installer ist noch nicht digital signiert. Windows SmartScreen kann deshalb 
 
 Die App sucht beim Start und danach alle sechs Stunden nach Updates. Neue Versionen lädt sie im Hintergrund und installiert sie beim Beenden. Unter **Hilfe → Nach Updates suchen** kannst du selbst prüfen. Ohne Internet kannst du weiter schreiben und lokal speichern.
 
-**Einmaliger Umstieg:** Version 0.10.2 kann sich noch nicht selbst aktualisieren. Installiere 0.11.0 einmal von Hand; danach steht die automatische Update-Funktion bereit.
+**Einmaliger Umstieg:** Versionen bis 0.10.2 können sich noch nicht selbst aktualisieren. Installiere die erste Version ab 0.11.0 einmal von Hand; danach steht die automatische Update-Funktion bereit.
 
 Die frühere Webversion wurde eingestellt.
 
@@ -69,11 +69,11 @@ Du findest 30 Briefvorlagen für private Anliegen – etwa Wohnen, Verträge, Be
 
 ## Deine Daten
 
-Briefe und beigefügte Dateien bleiben auf deinem PC. Zum Schreiben brauchst du kein Konto. Mit **Alle Daten sichern** nimmst du Briefe, frühere Fassungen, Papierkorb, Anlagen und eigene Vorlagen mit. **Sicherung einlesen** fügt gesicherte Briefe als zusätzliche Kopien hinzu.
+Briefe und beigefügte Dateien bleiben auf deinem PC. Zum Schreiben brauchst du kein Konto. Mit **Alle Daten sichern** nimmst du Briefe, frühere Fassungen, Papierkorb, Anlagen und eigene Vorlagen mit. **Sicherung einlesen** fügt gesicherte Briefe als zusätzliche Kopien hinzu; Adressen, Textbausteine und Briefköpfe, die es schon genauso gibt, werden nicht doppelt übernommen. Wird eine Sicherung größer als 128 MB, bietet die App an, sie ohne PDF- und Bilddateien zu speichern.
 
 Die Windows-App legt tägliche lokale Sicherungen an und behält sieben Sicherungstage. Eine Deinstallation entfernt den Datenordner nicht. Bewahre zusätzlich eine eigene Sicherung an einem zweiten Ort auf. Die [Anleitung](docs/anleitung.md) erklärt Speicherort und Wiederherstellung.
 
-Konto und Online-Abgleich sind **vorübergehend ausgeblendet**. Der Code bleibt für eine spätere Aktivierung erhalten; die aktuelle Oberfläche startet weder Anmeldung noch Abgleich. [Technischer Stand](docs/firebase-sync.md).
+Ein Online-Konto gibt es nicht mehr; die App stellt keine Verbindung zu Online-Speichern her. Briefe, die mit einer früheren Version einem Konto zugeordnet waren, übernimmt sie beim Start einmalig in die lokale Ablage.
 
 ## Briefaufbau nach DIN 5008
 
@@ -100,7 +100,7 @@ npm run build
 npm run test:windows
 ```
 
-`build` prüft die Syntax und alle **139 Fachprüfungen lokal**. `test:windows` erstellt die App und führt **13 Bedienungsprüfungen mit der echten Windows-.exe** aus. Die Update-Konfiguration wird beim Build und im fertigen Installer geprüft. GitHub Actions ist derzeit nur manuell auslösbar.
+`build` prüft die Syntax und führt alle **Fachprüfungen lokal** aus. `test:windows` erstellt die App und prüft **13 Bedienungsbereiche mit der echten Windows-.exe**. Die Update-Konfiguration wird beim Build und im fertigen Installer geprüft. GitHub Actions ist derzeit nur manuell auslösbar.
 
 Weitere Abläufe stehen unter [Entwicklung](docs/entwicklung.md), [Neue Version veröffentlichen](docs/veroeffentlichen.md) und [Mithelfen](CONTRIBUTING.md). Die [Dokumentationsübersicht](docs/README.md) und die [Werkzeugübersicht](tools/README.md) helfen dir, die passenden Dateien zu finden.
 

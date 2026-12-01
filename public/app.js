@@ -31,7 +31,7 @@ import {
   stripLegacyExampleContent,
 } from "./scripts/letter/letter-layout.js";
 
-const ASSET_VERSION = "2026-11-09-15";
+const ASSET_VERSION = "2026-12-01-1";
 const AUTOSAVE_DELAY_MS = 280;
 const appStorage = await createWorkspaceStorage(globalThis.desktopBridge);
 const assetStore = await createAssetStore(globalThis.desktopBridge, () => currentUserId || "local");
@@ -2659,10 +2659,6 @@ function useDocumentVersion(item, version) {
 
 // Inhalt ohne ID vergleichen, damit wiederholtes Einlesen keine Doppelungen erzeugt.
 function contentKey(item) { const copy = { ...item }; delete copy.id; return canonicalJson(copy); }
-function documentKey(item) {
-  try { return canonicalJson({ title: item.title, letter: normalizeLetterData(item.letter), filing: normalizeFiling(item.filing), deletedAt: item.deletedAt || "" }); }
-  catch { return `ungültig:${item.id}`; }
-}
 function mergeWithoutDuplicates(current, incoming) {
   const known = new Set(current.map(contentKey)), added = [];
   for (const item of incoming) { const key = contentKey(item); if (known.has(key)) continue; known.add(key); added.push({ ...structuredClone(item), id: crypto.randomUUID() }); }
@@ -2678,14 +2674,14 @@ async function importWorkspaceText(text) {
     const owner=currentUserId;
     if (parsed.kind === "din-brief-workspace") {
       const archive = parseWorkspaceArchive(text);
-      const existingKeys = new Set(documents.map(documentKey));
-      const newDocuments = archive.documents.filter(item => !existingKeys.has(documentKey(item)));
+      // Briefe kommen als zusätzliche Kopien hinzu; Adressen, Textbausteine und Briefköpfe ohne Doppelungen.
+      const newDocuments = archive.documents;
       const nextLetterheads = mergeWithoutDuplicates(letterheads, archive.letterheads);
       if (nextLetterheads.length > LETTERHEAD_LIMIT) throw new Error(`Zusammen mit dieser Sicherung wären es mehr als ${LETTERHEAD_LIMIT} eigene Briefköpfe. Bitte zuerst nicht mehr benötigte Briefköpfe löschen.`);
       const missing = new Set(archive.missingAssets);
       const prepared=await assetStore.prepareImport(archive.assets,workspaceAssetRefs(newDocuments,nextLetterheads.slice(letterheads.length)),(bytes,name)=>documentExtras.inspect(bytes,name),{missing});
-      const trashCount = newDocuments.filter(item => item.deletedAt).length, activeCount = newDocuments.length - trashCount, skipped = archive.documents.length - newDocuments.length;
-      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${activeCount} ${activeCount === 1 ? "Brief" : "Briefe"} und ${trashCount} ${trashCount === 1 ? "Brief" : "Briefe"} im Papierkorb werden mit ihren früheren Fassungen hinzugefügt.${skipped ? ` ${skipped} bereits ${skipped === 1 ? "vorhandener Brief wird" : "vorhandene Briefe werden"} übersprungen.` : ""} Gespeicherte Adressen, Textbausteine, Briefköpfe und eigene Wörter werden ohne Doppelungen übernommen.${missing.size ? ` ${missing.size} ${missing.size === 1 ? "Datei ist" : "Dateien sind"} nicht in der Sicherung enthalten.` : ""} Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
+      const trashCount = newDocuments.filter(item => item.deletedAt).length, activeCount = newDocuments.length - trashCount;
+      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${activeCount} ${activeCount === 1 ? "Brief" : "Briefe"} und ${trashCount} ${trashCount === 1 ? "Brief" : "Briefe"} im Papierkorb werden mit ihren früheren Fassungen hinzugefügt. Gespeicherte Adressen, Textbausteine, Briefköpfe und eigene Wörter werden ohne Doppelungen übernommen.${missing.size ? ` ${missing.size} ${missing.size === 1 ? "Datei ist" : "Dateien sind"} nicht in der Sicherung enthalten.` : ""} Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
       if (!accepted) return;
       if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut einlesen.");
       await assetStore.importAssets(prepared,owner);
@@ -2710,7 +2706,7 @@ async function importWorkspaceText(text) {
       }
       spellingTools.setPersonalWords(personalWords);
       hydrateCollections(); renderDocumentLibrary(); documentExtras.sync();
-      elements.status.textContent = skipped && !newDocuments.length ? "Alle Briefe dieser Sicherung sind bereits vorhanden" : "Daten aus der Sicherung hinzugefügt";
+      elements.status.textContent = "Daten aus der Sicherung hinzugefügt";
     } else {
       const {letter,prepared,filing,title}=await prepareProjectImport(parsed);
       if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.");

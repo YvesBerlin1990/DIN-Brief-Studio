@@ -258,7 +258,7 @@ async function workflow(browser, url) {
       for (const buffer of [Buffer.from('{broken'), Buffer.from(JSON.stringify({schemaVersion:99,letter:{subject:'Verboten'}})), Buffer.alloc(2*1024*1024+1,32)]) {
         await page.evaluate(() => { document.getElementById('status').textContent = ''; });
         await page.locator('#loadProject').setInputFiles({ name:'ungueltig.json', mimeType:'application/json', buffer });
-        await page.waitForFunction(() => /nicht geladen|zu groß/.test(document.getElementById('status').textContent));
+        await page.waitForFunction(() => /nicht geladen|nicht gelesen|Einlesen fehlgeschlagen|zu groß/.test(document.getElementById('status').textContent));
         assert.equal(await page.locator('#subject').inputValue(), sample.subject);
       }
       await closeDialogs();

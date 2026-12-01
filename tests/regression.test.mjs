@@ -438,7 +438,7 @@ test("retired cloud session and sync entries are removed without touching letter
 });
 
 test("2026 interface keeps one calm design language across workspace and assistant", () => {
-  assert.match(source.html, /ui-2026\.css\?v=2026-11-09-15/);
+  assert.match(source.html, /ui-2026\.css\?v=2026-12-01-1/);
   assert.match(
     source.ui2026,
     /\.letter-page \.address-window > \.recipient\s*\{[\s\S]*top: 17\.7mm;[\s\S]*height: 27\.3mm;/,

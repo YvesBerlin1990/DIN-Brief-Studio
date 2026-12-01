@@ -12,9 +12,8 @@
 - [Werkzeugübersicht](../tools/README.md): Build, Prüfungen, Veröffentlichung, Screenshots und Testvorschau.
 - [Mithelfen](../CONTRIBUTING.md) und [Drittanbieter-Hinweise](../THIRD_PARTY_NOTICES.md).
 
-## Aufbewahrte technische Unterlagen
+## Frühere Online-Dienste
 
-- [Konto und Online-Abgleich](firebase-sync.md): vorübergehend ausgeblendete Funktion; Code und Konfiguration bleiben erhalten.
-- [Abschaltung der früheren Webversion](abschaltung-webversion/README.md): historische Unterlagen, kein aktueller Veröffentlichungsablauf.
+- [Abschaltung der früheren Online-Dienste](abschaltung-webversion/README.md): Webversion abschalten und den früheren Online-Speicher des Kontos sperren. Kein Teil der Windows-App.
 
 Die [Badges](badges/) und [Screenshots](screenshots/) werden in der Haupt-README verwendet.
