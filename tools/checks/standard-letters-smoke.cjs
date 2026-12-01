@@ -4,7 +4,7 @@ const project=path.resolve(__dirname, '../..'),work=path.resolve(project,'tmp/st
 const {selectText}=require('./text-tools-smoke.cjs');
 async function run(page,save,native){
  const errors=[];page.on('pageerror',error=>errors.push(error.message));await page.locator('#libraryPage').waitFor();
- const {bodyDocumentText}=await import(pathToFileURL(path.join(project,'public/letter-text.js')).href);
+ const {bodyDocumentText}=await import(pathToFileURL(path.join(project,'src/renderer/scripts/letter/letter-text.js')).href);
  const basic={...require('../../tests/fixtures/pdf-copy-letter.json'),letterhead:{enabled:false},attachments:'',subject:'Vertrag [Vertragsnummer]',contractId:'V-2026-4711',customerId:'K-123',theirReference:'AZ 42/26'};
  const listParagraph={type:'paragraph',content:[{type:'text',text:'Kundennummer [Kundennummer]',marks:[{type:'em'}]}]};
  basic.bodyDocument={type:'doc',content:[

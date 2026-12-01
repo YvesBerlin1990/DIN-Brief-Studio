@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
-const { createStorage, localDate } = createRequire(import.meta.url)('../desktop/storage.cjs');
+const { createStorage, localDate } = createRequire(import.meta.url)('../src/main/storage.cjs');
 
 const key = name => `din-brief-studio.${name}`;
 const fresh = prefix => mkdtemp(join(tmpdir(), prefix));

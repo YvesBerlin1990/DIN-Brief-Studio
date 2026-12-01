@@ -22,7 +22,7 @@ In PowerShell im Projektordner, mit committetem, sauberem Stand:
 npm version patch
 ```
 
-Erhöht die Version (z. B. 0.11.0 → 0.11.1) und legt einen Commit samt Tag an. Für größere Änderungen `npm version minor`.
+Erhöht die Version (z. B. 0.11.0 → 0.11.1), übernimmt sie in Versions-Badge und README und legt einen Commit samt Tag an. Für größere Änderungen `npm version minor`.
 
 Danach den aktuellen Veröffentlichungsbranch samt Tag pushen:
 
@@ -44,7 +44,7 @@ npm run release
 
 Das Skript `tools/release/release.mjs`:
 
-1. prüft, dass Windows läuft, der Token gesetzt ist, keine offenen Änderungen bestehen und die Version neuer ist als die zuletzt veröffentlichte,
+1. prüft, dass Windows läuft, der Token gesetzt ist, keine offenen Änderungen bestehen, das Release-Repository öffentlich erreichbar ist und die Version neuer ist als die zuletzt veröffentlichte. Außerdem muss der Tag `v<Version>` auf den aktuellen Commit zeigen und Branch wie Tag genau so auf GitHub liegen; sonst bricht es vor dem Build ab,
 2. führt `npm run test:windows` aus (Build und alle Prüfungen mit der echten .exe); auch das Update-Ziel in `resources/app-update.yml` wird geprüft,
 3. erstellt den Installer aus dieser App zunächst ohne Upload,
 4. entpackt das App-Paket aus dem fertigen Installer und prüft dessen `resources/app-update.yml`, das Release-Ziel, `latest.yml`, die SHA-512-Prüfsumme und die Blockmap,
@@ -55,6 +55,16 @@ Der Build-Hook `tools/build/prepare-update-config.cjs` schreibt die Update-Konfi
 Mit `npm run release -- --ohne-tests` werden die Windows-Bedienungsprüfungen übersprungen, wenn sie für diesen App-Stand bereits bestanden sind. Der Build und die Prüfung des fertigen Installers laufen weiterhin.
 
 Ist ein Upload nach erfolgreicher Installer-Prüfung fehlgeschlagen, verwendet `npm run release -- --nur-upload` die bestehenden Dateien. Der Installer wird erneut entpackt und geprüft, aber nicht neu gebaut. Der Upload verwendet die GitHub CLI (`gh` muss im PATH liegen). Sie legt einen Entwurf an, lädt die geprüften Dateien hoch und veröffentlicht ihn erst nach Kontrolle aller drei Dateien. Ein vorhandener Entwurf derselben Version kann nach einem abgebrochenen Upload vervollständigt werden; eine bereits veröffentlichte Version wird nicht überschrieben.
+
+## Release-Hinweise
+
+Ohne Angabe erhält die Veröffentlichung einen allgemeinen Hinweistext. Eigene Hinweise übergibst du vor `npm run release` als Text oder Datei:
+
+```powershell
+$env:RELEASE_NOTES = 'Kurz beschreiben, was sich geändert hat.'
+# oder
+$env:RELEASE_NOTES_DATEI = 'C:\Pfad\zu\hinweise.md'
+```
 
 ## Hinweise
 

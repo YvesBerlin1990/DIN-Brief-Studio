@@ -5,6 +5,8 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { PDFDocument } = require('pdf-lib');
 const { sample } = require('./feature-audit.cjs');
+const { verifyLocalOnly } = require('./local-only-check.cjs');
+const { verifyAccountMigration } = require('./account-migration-smoke.cjs');
 const project = path.resolve(__dirname, '../..');
 
 async function main() {
@@ -20,6 +22,7 @@ async function main() {
     let page = await electron.firstWindow();
     page.on('pageerror', e => errors.push(e.message));
     await page.locator('#libraryPage').waitFor();
+    console.log(JSON.stringify(await verifyLocalOnly(electron, page, packaged)));
     await startBlank(page);
     const legacyFile = path.join(profile, 'alter-brief.dinbrief.json');
     await fs.writeFile(legacyFile, JSON.stringify({ schemaVersion: 1, app: 'DIN-Brief Studio', letter: sample }));
@@ -125,5 +128,6 @@ async function main() {
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ packaged, pdfBytes: pdf.length, docxBytes: docx.length, printBytes, restoredDocuments: 4, restart: 'passed', legacyImport: 'passed', clipboard: 'passed', preview: 'passed', print: 'passed', emailLink: 'passed', whatsappLink: 'passed', fontSize: '16px', errors }));
   } finally { await electron.close(); }
+  console.log(JSON.stringify(await verifyAccountMigration(options)));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

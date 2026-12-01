@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,PDFArray,decodePDFRawStream} from 'pdf-lib';
-import {FORM_LAYOUTS,fitAddressBlock,fitInformationBlock,fitSingleLine,normalizeVerticalSpacing} from '../public/letter-layout.js';
-import {letterInformationRows} from '../public/address-tools.js';
-import {wrapStyledRuns,bodyDocumentText} from '../public/letter-text.js';
-import {createPdfArtifact} from '../public/pdf-export.js';
-import {documentXml} from '../public/docx-export.js';
-import {templates} from '../public/letter-templates.js';
+import {FORM_LAYOUTS,fitAddressBlock,fitInformationBlock,fitSingleLine,normalizeVerticalSpacing} from '../src/renderer/scripts/letter/letter-layout.js';
+import {letterInformationRows} from '../src/renderer/scripts/letter/address-tools.js';
+import {wrapStyledRuns,bodyDocumentText} from '../src/renderer/scripts/letter/letter-text.js';
+import {createPdfArtifact} from '../src/renderer/scripts/export/pdf-export.js';
+import {documentXml} from '../src/renderer/scripts/export/docx-export.js';
+import {templates} from '../src/renderer/scripts/letter/letter-templates.js';
 
-const fontBytes={regular:await readFile('public/assets/fonts/source-sans-3-400.ttf'),semibold:await readFile('public/assets/fonts/source-sans-3-600.ttf')};
+const fontBytes={regular:await readFile('src/renderer/assets/fonts/source-sans-3-400.ttf'),semibold:await readFile('src/renderer/assets/fonts/source-sans-3-600.ttf')};
 const letter={layoutMode:'formB',senderName:'Lena Winter',senderStreet:'Ahornweg 12',senderCity:'12345 Musterstadt',senderWindowMode:'auto',recipient:'Anna Bergmann\nLindenstraße 7\n12345 Musterstadt',date:'2026-11-09',subject:'Bitte um Rückmeldung',salutation:'Guten Tag Frau Bergmann,',bodyText:'Bitte senden Sie mir die Unterlagen.',closing:'Mit freundlichen Grüßen',bodyFont:'sans',bodyFontSize:12,showMarks:false,showPunch:false};
 
 test('Form A shifts the complete first-page layout up by 18 mm',async()=>{

@@ -88,7 +88,7 @@ Die App sichert frühere Stände während der Arbeit und vor größeren Änderun
 
 Unter **Meine Briefe → Datensicherung und Dateien → Alle Daten sichern** erstellst du eine vollständige Sicherung. Sie enthält Briefe, Textgestaltung, Fassungen, Papierkorb, Ablageangaben, Erinnerungen, Anlagen, Bilder, Briefköpfe, Textbausteine und eigenes Wörterbuch. Bewahre eine Kopie an einem zweiten Ort auf.
 
-**Sicherung einlesen** fügt die gesicherten Briefe als zusätzliche Kopien hinzu. Bestehende Briefe bleiben erhalten. Automatische tägliche Sicherungen liegen ebenfalls auf deinem PC; die App behält sieben Sicherungstage und verwendet sie bei Bedarf zur Wiederherstellung einer beschädigten Ablage.
+**Sicherung einlesen** fügt die gesicherten Briefe als zusätzliche Kopien hinzu. Bestehende Briefe bleiben erhalten. Adressen, Textbausteine und Briefköpfe, die es schon genauso gibt, werden nicht doppelt übernommen. Wäre eine Sicherung größer als 128 MB, bietet die App an, sie ohne PDF- und Bilddateien zu speichern; diese Dateien sicherst du dann einzeln. Fehlt eine Anlage bereits, wird die Sicherung trotzdem erstellt und nennt die fehlenden Dateien. Automatische tägliche Sicherungen liegen ebenfalls auf deinem PC; die App behält sieben Sicherungstage und verwendet sie bei Bedarf zur Wiederherstellung einer beschädigten Ablage.
 
 Die lokale Ablage liegt unter `%APPDATA%\DIN-Brief Studio`. Eine Deinstallation entfernt sie nicht. Wenn du den gesamten Datenordner kopieren möchtest, schließe die App vorher.
 
@@ -102,8 +102,10 @@ Bearbeitbare Briefdateien enthalten auch private Ablagenotizen. Zum Weitergeben 
 
 ## Lokale Nutzung und Hilfe
 
-Konto und Online-Abgleich sind vorübergehend ausgeblendet. Briefe bleiben in der lokalen Ablage. Für den Wechsel auf einen anderen PC verwendest du eine vollständige Sicherung. Die technische Dokumentation dazu liegt unter [Konto und Abgleich](firebase-sync.md).
+Die App arbeitet ausschließlich lokal; ein Online-Konto gibt es nicht. Briefe, die eine frühere Version einem Konto zugeordnet hatte, übernimmt die App beim Start einmalig in die lokale Ablage. Für den Wechsel auf einen anderen PC verwendest du eine vollständige Sicherung.
+
+Findet die App beim Start eine beschädigte Briefliste oder einzelne beschädigte Briefe, repariert sie, was sich retten lässt, und bewahrt die ursprünglichen Daten unverändert auf. Ein Hinweis in der Statusanzeige nennt das; die täglichen Sicherungen liegen im Programmordner unter **Sicherungen**.
 
 Unter **Hilfe** findest du Updatesuche, Versionsangabe und Lizenzen. Für Fehler oder Vorschläge nutze die [GitHub-Vorlagen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/issues/new/choose) und bereinige Screenshots vorher von echten Briefdaten.
 
-Die [Entwicklungsanleitung](entwicklung.md) beschreibt Quellcode und Prüfungen. Der aktuelle Stand wird mit **139 Fachprüfungen lokal** und **13 Windows-Bedienungsprüfungen** geprüft.
+Die [Entwicklungsanleitung](entwicklung.md) beschreibt Quellcode und Prüfungen.

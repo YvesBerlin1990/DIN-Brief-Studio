@@ -258,7 +258,7 @@ async function workflow(browser, url) {
       for (const buffer of [Buffer.from('{broken'), Buffer.from(JSON.stringify({schemaVersion:99,letter:{subject:'Verboten'}})), Buffer.alloc(2*1024*1024+1,32)]) {
         await page.evaluate(() => { document.getElementById('status').textContent = ''; });
         await page.locator('#loadProject').setInputFiles({ name:'ungueltig.json', mimeType:'application/json', buffer });
-        await page.waitForFunction(() => /nicht geladen|zu groß/.test(document.getElementById('status').textContent));
+        await page.waitForFunction(() => /nicht geladen|nicht gelesen|Einlesen fehlgeschlagen|zu groß/.test(document.getElementById('status').textContent));
         assert.equal(await page.locator('#subject').inputValue(), sample.subject);
       }
       await closeDialogs();
@@ -327,7 +327,7 @@ async function checkOffline(browser, url) {
 
 async function main() {
   await fs.mkdir(scratch, { recursive: true });
-  const current = process.env.STUDIO_PREVIEW_URL ? { url: process.env.STUDIO_PREVIEW_URL, close: async () => {} } : await serve(path.join(project,'public'));
+  const current = process.env.STUDIO_PREVIEW_URL ? { url: process.env.STUDIO_PREVIEW_URL, close: async () => {} } : await serve(path.join(project,'src/renderer'));
   const browser = await chromium.launch({ channel:'msedge', headless:true });
   try {
     await workflow(browser,current.url);

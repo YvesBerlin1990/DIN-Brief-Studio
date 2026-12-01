@@ -14,5 +14,5 @@ async function check(folder) {
     }
   }
 }
-await check('public'); await check('desktop'); await check('tools'); await check('ui');
+await check('src'); await check('tools');
 console.log(`${count} JavaScript-Dateien auf Syntax geprüft.`);

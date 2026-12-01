@@ -4,9 +4,9 @@ import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { createWorkspaceStorage } from '../public/workspace-storage.js';
-import { createDocument, readLibrary, parseWorkspaceArchive } from '../public/document-library.js';
-const { createStorage } = createRequire(import.meta.url)('../desktop/storage.cjs');
+import { createWorkspaceStorage } from '../src/renderer/scripts/library/workspace-storage.js';
+import { createDocument, readLibrary, parseWorkspaceArchive } from '../src/renderer/scripts/library/document-library.js';
+const { createStorage } = createRequire(import.meta.url)('../src/main/storage.cjs');
 
 test('SQLite commits survive restart and create a consistent daily backup', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'din-brief-db-'));

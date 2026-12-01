@@ -107,7 +107,7 @@ async function main() {
       await page.waitForFunction(() => !navigator.onLine && !document.getElementById('connectionStatus').hidden);
       views.push(await inspect(page, 'Offline', width));
       await context.setOffline(false);
-      for (const id of ['fileDialog', 'detailsDialog', 'accountDialog', 'confirmDialog']) {
+      for (const id of ['fileDialog', 'detailsDialog', 'confirmDialog']) {
         await page.evaluate(id => {
           document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
           document.getElementById(id).showModal();

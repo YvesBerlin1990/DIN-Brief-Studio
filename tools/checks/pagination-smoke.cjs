@@ -17,7 +17,7 @@ async function run(page,save,native){
  assert.equal(await page.locator('#letterPage').getAttribute('data-letter-pages'),'3');
  assert.equal(await page.locator('.preview-page-number').count(),3);assert.equal(await page.locator('.custom-footer:not([hidden])').count(),3);
  const geometry=await page.evaluate(async letter=>{
-  const {createPdfArtifact}=await import('./pdf-export.js');const {pagination}=await createPdfArtifact(letter,{layoutOnly:true});
+  const {createPdfArtifact}=await import('./scripts/export/pdf-export.js');const {pagination}=await createPdfArtifact(letter,{layoutOnly:true});
   const paper=document.getElementById('letterPage'),rect=paper.getBoundingClientRect(),px=rect.width/210,paras=document.querySelectorAll('#bodyEditorField p'),errors=[];
   for(const [index,block] of pagination.blocks.filter(b=>b.kind==='body').entries()){
    const walker=document.createTreeWalker(paras[index],NodeFilter.SHOW_TEXT),nodes=[];let node,offset=0;while(node=walker.nextNode()){nodes.push({node,offset});offset+=node.length;}

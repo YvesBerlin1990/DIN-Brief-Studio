@@ -14,7 +14,7 @@ async function workflow(page, context, save, directory) {
   const errors = [], external = [];
   page.on('pageerror', error => errors.push(error.message));
   context.on('request', request => { if (/^https?:/.test(request.url()) && !request.url().startsWith('http://127.0.0.1:')) external.push(request.url()); });
-  const { bodyDocumentText } = await import('../../public/letter-text.js');
+  const { bodyDocumentText } = await import('../../src/renderer/scripts/letter/letter-text.js');
   const bodyDocument = { type:'doc', content:[{type:'paragraph',content:[{type:'text',text:'Bitte '},{type:'text',text:'prüfen',marks:[{type:'strong'}]},{type:'text',text:' Sie meinen Brief.'}]}] };
   const letter = {...sample,bodyDocument,bodyText:bodyDocumentText(bodyDocument),bodyFont:'serif',bodyFontSize:14};
   const close = id => page.locator('#'+id+' [data-close-dialog]').first().click();

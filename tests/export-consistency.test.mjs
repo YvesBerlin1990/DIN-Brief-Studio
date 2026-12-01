@@ -6,13 +6,13 @@ import {promisify} from 'node:util';
 import {inflateRawSync} from 'node:zlib';
 import fontkit from '@pdf-lib/fontkit';
 import {PDFDocument,rgb} from 'pdf-lib';
-import {createPdfArtifact,formatDate} from '../public/pdf-export.js';
-import {createDocxPackage,createFontMeasureSync,documentXml} from '../public/docx-export.js';
-import {fitSingleLine,findUnresolvedPlaceholders} from '../public/letter-layout.js';
-import {letterheadLayout} from '../public/document-assets.js';
-import {printableText} from '../public/letter-text.js';
+import {createPdfArtifact,formatDate} from '../src/renderer/scripts/export/pdf-export.js';
+import {createDocxPackage,createFontMeasureSync,documentXml} from '../src/renderer/scripts/export/docx-export.js';
+import {fitSingleLine,findUnresolvedPlaceholders} from '../src/renderer/scripts/letter/letter-layout.js';
+import {letterheadLayout} from '../src/renderer/scripts/library/document-assets.js';
+import {printableText,describeCharacter} from '../src/renderer/scripts/letter/letter-text.js';
 
-const fontBytes=Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([style,face])=>[style,await readFile(new URL(`../public/assets/fonts/source-sans-3-${face}.ttf`,import.meta.url))])));
+const fontBytes=Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([style,face])=>[style,await readFile(new URL(`../src/renderer/assets/fonts/source-sans-3-${face}.ttf`,import.meta.url))])));
 const options={PDFDocument,rgb,fontkit,fontBytes};
 const letter={layoutMode:'formB',senderWindowLine:'Mara Weber · Brunnenstraße 18 · 10119 Berlin',recipient:'Beispiel GmbH\nPostfach 123\n10115 Berlin',place:'Berlin',date:'2026-03-15',subject:'Anfrage',salutation:'Sehr geehrte Damen und Herren,',bodyText:'Text',closing:'Mit freundlichen Grüßen',senderName:'Mara Weber'};
 
@@ -29,17 +29,19 @@ function unzip(bytes) {
 test('the PDF date is the chosen calendar day in every time zone',async()=>{
   assert.equal(formatDate('2026-03-15'),'15.03.2026');
   for(const zone of ['America/Los_Angeles','Pacific/Honolulu','Pacific/Kiritimati']){
-    const script=`import('./public/pdf-export.js').then(m=>process.stdout.write(m.formatDate('2026-03-15')))`;
+    const script=`import('./src/renderer/scripts/export/pdf-export.js').then(m=>process.stdout.write(m.formatDate('2026-03-15')))`;
     const {stdout}=await promisify(execFile)(process.execPath,['--input-type=module','-e',script],{env:{...process.env,TZ:zone}});
     assert.equal(stdout,'15.03.2026',zone);
   }
 });
 
-test('Word text drops characters XML forbids and keeps tabs as Word tabs',()=>{
+test('Word text drops characters XML forbids and prints tabs as one space like the PDF',()=>{
   const xml=documentXml({...letter,subject:'A\u0001B\u000bC\u001fD￿E',bodyText:'Spalte\tWert\u0008'});
   assert.doesNotMatch(xml,/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/u);
   assert.match(xml,/ABCDE/);
-  assert.match(xml,/>Spalte<\/w:t><w:tab\/><w:t xml:space="preserve">Wert</);
+  // Ein Tabulator ist überall ein Leerzeichen (PDF, Vorschau, Word).
+  assert.match(xml,/>Spalte Wert</);
+  assert.doesNotMatch(xml,/<w:tab\/>/);
 });
 
 test('unusual spaces print as spaces and invisible characters are neither measured nor drawn',async()=>{
@@ -52,6 +54,53 @@ test('unusual spaces print as spaces and invisible characters are neither measur
   // U+2060 and U+3000 have no glyph in the letter font; they used to fail or print as boxes.
   const {diagnostics}=await createPdfArtifact({...letter,subject:'Anfrage⁠­',bodyText:'Spalte\tWert　und mehr Silben­trennung​'},options);
   assert.ok(diagnostics.commands.some(command=>command.kind==='body'));
+});
+
+const bidiAndJoiners='‌‍‎‏‪‫‬‭‮⁦⁧⁨⁩';
+
+test('bidi and joiner controls are stripped in PDF and Word instead of blocking the export',async()=>{
+  assert.equal(printableText(`Ab${bidiAndJoiners}c`),'Abc');
+  const {measure}=await createPdfArtifact(letter,{...options,layoutOnly:true});
+  assert.equal(measure(`Ab${bidiAndJoiners}c`,11,{}),measure('Abc',11,{}));
+  const state={...letter,subject:`‫Anfrage‬`,recipient:`Beispiel‎ GmbH\nPostfach 123\n10115 Berlin`,bodyText:`Text mit‍ Verbinder${bidiAndJoiners}`};
+  const {diagnostics}=await createPdfArtifact(state,options);
+  assert.ok(diagnostics.commands.every(command=>!/[‌-‏‪-‮⁦-⁩]/u.test(printableText(command.text||''))));
+  const xml=documentXml(state);
+  assert.doesNotMatch(xml,/[‌-‏‪-‮⁦-⁩]/u);
+  assert.match(xml,/Anfrage/);
+});
+
+test('unsupported invisible or control characters are named by their code point',async()=>{
+  assert.equal(describeCharacter('\u0001'),'U+0001');
+  assert.equal(describeCharacter('\u{e000}'),'U+E000');
+  assert.equal(describeCharacter('€'),'€');
+  await assert.rejects(createPdfArtifact({...letter,bodyText:'Text\u0001mit Steuerzeichen und \u{e000}'},options),error=>{
+    assert.equal(error.code,'unsupported-characters');
+    assert.match(error.message,/U\+0001/);assert.match(error.message,/U\+E000/);
+    assert.doesNotMatch(error.message,/[\u0001\u{e000}]/u);
+    return true;
+  });
+});
+
+test('carriage returns become line breaks in Word too',()=>{
+  const xml=documentXml({...letter,salutation:'Hallo\rWelt',attachments:'Eins\rZwei',bodyText:'Zeile\r\nZweite'});
+  assert.doesNotMatch(xml,/\r/);
+  assert.match(xml,/>Hallo<\/w:t><\/w:r><w:r><w:br\/><\/w:r>/);
+  assert.match(xml,/>Eins</);assert.match(xml,/>Zwei</);
+});
+
+test('Word settings follow the schema order of CT_Settings',async()=>{
+  const settings=unzip(new Uint8Array(await createDocxPackage(letter).arrayBuffer())).get('word/settings.xml');
+  const order=[...settings.matchAll(/<w:(\w+)[ />]/g)].map(match=>match[1]).filter(name=>name!=='settings'&&name!=='compatSetting');
+  assert.deepEqual(order,['displayBackgroundShape','embedTrueTypeFonts','defaultTabStop','compat']);
+});
+
+test('the shared width cache of the preview stays bounded',async()=>{
+  const {measure}=await createPdfArtifact(letter,{...options,layoutOnly:true});
+  const width=measure('Wort',11,{});
+  for(let index=0;index<12000;index++)measure(`Wort ${index}`,11,{});
+  assert.ok(measure.cacheSize()<=5000);
+  assert.equal(measure('Wort',11,{}),width);
 });
 
 test('a bold single line is measured bold',()=>{
