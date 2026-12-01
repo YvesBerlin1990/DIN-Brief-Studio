@@ -6,7 +6,7 @@ Die lokal ausgelieferten PDF-Bibliotheken werden ausschließlich für den PDF-Ex
 - @pdf-lib/fontkit 1.1.1, abgeleitet von fontkit (Devon Govett), MIT-Lizenz
 - darin enthalten: @pdf-lib/standard-fonts und @pdf-lib/upng (MIT), pako (MIT und Zlib) sowie tslib (0BSD; die in pdf-lib eingebauten älteren tslib-Hilfsfunktionen unter Apache-2.0)
 
-Die vollständigen Lizenztexte liegen je Paket als Name-Version.txt bei (installierte App: Lizenzen/Programme, Quellcode: public/vendor/licenses), der Apache-2.0-Text als tslib-Apache-2.0.txt.
+Die vollständigen Lizenztexte liegen je Paket als Name-Version.txt bei (installierte App: Lizenzen/Programme, Quellcode: src/renderer/vendor/licenses), der Apache-2.0-Text als tslib-Apache-2.0.txt.
 
 ## Textgestaltung und Rechtschreibung
 
@@ -20,8 +20,8 @@ electron-updater 6.8.11 (MIT-Lizenz) und seine mitgelieferten Abhängigkeiten st
 
 | Inhalt | Installierte App (Hilfe → Lizenzen anzeigen) | Quellcode |
 | --- | --- | --- |
-| Diese Hinweise | Lizenzen/Hinweise.md | public/vendor/NOTICE.md |
-| Programmbibliotheken, je Paket als Name-Version.txt | Lizenzen/Programme | public/vendor/licenses |
-| Deutsches Wörterbuch mit Quelldateien und GPL-3.0 | Lizenzen/Woerterbuch | public/assets/dictionaries |
-| Schriften (SIL Open Font License) | Lizenzen/Schriften | public/assets/fonts |
+| Diese Hinweise | Lizenzen/Hinweise.md | src/renderer/vendor/NOTICE.md |
+| Programmbibliotheken, je Paket als Name-Version.txt | Lizenzen/Programme | src/renderer/vendor/licenses |
+| Deutsches Wörterbuch mit Quelldateien und GPL-3.0 | Lizenzen/Woerterbuch | src/renderer/assets/dictionaries |
+| Schriften (SIL Open Font License) | Lizenzen/Schriften | src/renderer/assets/fonts |
 | Electron und Chromium | LICENSE.electron.txt und LICENSES.chromium.html im Programmordner | im npm-Paket electron |
