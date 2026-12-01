@@ -12,4 +12,4 @@ Führe die npm-Befehle aus dem Hauptverzeichnis des Repositorys aus. Die Befehle
 
 Die Fachprüfungen selbst liegen unter [tests](../tests/).
 
-`build/build-text-tools.mjs` erzeugt auch `public/vendor/licenses/` neu aus den tatsächlich eingebundenen Paketen und den ergänzenden Lizenzquellen unter `build/bundles/licenses/`. Überholte Kopien werden entfernt; eigene zusätzliche Lizenzquellen gehören nach `build/bundles/licenses/`; Ersatztexte für Pakete ohne eigene Lizenzdatei nach `build/bundles/licenses/ersatz/`.
+`build/build-text-tools.mjs` erzeugt auch `src/renderer/vendor/licenses/` neu aus den tatsächlich eingebundenen Paketen und den ergänzenden Lizenzquellen unter `build/bundles/licenses/`. Überholte Kopien werden entfernt; eigene zusätzliche Lizenzquellen gehören nach `build/bundles/licenses/`; Ersatztexte für Pakete ohne eigene Lizenzdatei nach `build/bundles/licenses/ersatz/`.

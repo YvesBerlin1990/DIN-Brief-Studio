@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {normalizeAddressFields,buildSenderLine,effectiveSenderLine,buildRecipientAddress,splitRecipientAddress,addressSearch} from '../public/scripts/letter/address-tools.js';
-import {normalizeFiling,setDocumentFiling,localToday,reminderState,dueDocuments,queryDocuments,filingGroups} from '../public/scripts/library/document-filing.js';
-import {createDocument,rememberVersion,parseWorkspaceArchive,importDocument,readLibrary,updateDocument} from '../public/scripts/library/document-library.js';
-import {createPdfArtifact} from '../public/scripts/export/pdf-export.js';import {documentXml} from '../public/scripts/export/docx-export.js';
+import {normalizeAddressFields,buildSenderLine,effectiveSenderLine,buildRecipientAddress,splitRecipientAddress,addressSearch} from '../src/renderer/scripts/letter/address-tools.js';
+import {normalizeFiling,setDocumentFiling,localToday,reminderState,dueDocuments,queryDocuments,filingGroups} from '../src/renderer/scripts/library/document-filing.js';
+import {createDocument,rememberVersion,parseWorkspaceArchive,importDocument,readLibrary,updateDocument} from '../src/renderer/scripts/library/document-library.js';
+import {createPdfArtifact} from '../src/renderer/scripts/export/pdf-export.js';import {documentXml} from '../src/renderer/scripts/export/docx-export.js';
 import {PDFDocument,rgb} from 'pdf-lib';import fontkit from '@pdf-lib/fontkit';import {readFile} from 'node:fs/promises';
 const old={senderName:'Mara Weber',senderStreet:'Brunnenstraße 18',senderCity:'10119 Berlin',senderWindowLine:'Eigene Rücksendezeile',recipient:'Firma\nPostfach 10 64 38\n53225 Bonn',subject:'Bearbeitung',bodyText:'Bitte prüfen Sie die Zahlung.',salutation:'Guten Tag,',closing:'Mit freundlichen Grüßen',date:'2026-11-07'};
 
@@ -88,7 +88,7 @@ test('full archives keep filing across copies and reject malformed metadata befo
 });
 
 test('PDF and Word print automatic country-aware return addresses while filing notes remain private',async()=>{
- const fontBytes={regular:await readFile(new URL('../public/assets/fonts/source-sans-3-400.ttf',import.meta.url)),semibold:await readFile(new URL('../public/assets/fonts/source-sans-3-600.ttf',import.meta.url))};
+ const fontBytes={regular:await readFile(new URL('../src/renderer/assets/fonts/source-sans-3-400.ttf',import.meta.url)),semibold:await readFile(new URL('../src/renderer/assets/fonts/source-sans-3-600.ttf',import.meta.url))};
  const letter={...old,senderWindowMode:'auto',senderStreet:'Postfach 123',senderCountry:'Schweiz',filing:{group:'PRIVATE-GRUPPE',reminderNote:'PRIVATE-NOTIZ'}};
  const result=await createPdfArtifact(letter,{PDFDocument,rgb,fontkit,fontBytes});const text=result.diagnostics.commands.map(command=>command.text).join('\n');assert.match(text,/SCHWEIZ/);assert.doesNotMatch(text,/PRIVATE-/);
  const xml=documentXml(letter);assert.match(xml,/Mara Weber · Postfach 123 · 10119 Berlin · SCHWEIZ/);assert.doesNotMatch(xml,/PRIVATE-/);

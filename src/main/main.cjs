@@ -8,7 +8,7 @@ const { createStorage } = require('./storage.cjs');
 const { createUpdates } = require('./updates.cjs');
 
 const origin = 'studio://app';
-const root = path.resolve(__dirname, '../public');
+const root = path.resolve(__dirname, '../renderer');
 // Die App arbeitet vollständig lokal und lädt nichts aus dem Internet.
 const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'";
 const FILE_LIMIT = 128 * 1024 * 1024;
@@ -126,7 +126,7 @@ function guardedScript(win, script, timeout) {
   });
 }
 function createWindow() {
-  window = new BrowserWindow({ width: 1440, height: 980, minWidth: 960, minHeight: 700, show: false, title: 'DIN-Brief Studio', backgroundColor: '#f0f2f7', icon: path.join(root, 'icons', 'app-icon-512.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
+  window = new BrowserWindow({ width: 1440, height: 980, minWidth: 960, minHeight: 700, show: false, title: 'DIN-Brief Studio', backgroundColor: '#f0f2f7', icon: path.join(root, 'icons', 'app-icon-512.png'), webPreferences: { preload: path.join(__dirname, '../preload/preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
   window.webContents.setWindowOpenHandler(({ url }) => { void external(url).catch(() => {}); return { action: 'deny' }; });
   window.webContents.on('will-navigate', (event, url) => { if (url !== `${origin}/index.html`) { event.preventDefault(); void external(url).catch(() => {}); } });
   window.webContents.on('did-start-loading', () => { rendererReady = false; });

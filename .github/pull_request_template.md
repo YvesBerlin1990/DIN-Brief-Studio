@@ -7,7 +7,7 @@
 <!-- Passende Prüfungen und bei sichtbaren Änderungen eine bereinigte Ansicht angeben. -->
 
 - [ ] `npm run build` mit allen Fachprüfungen lokal bestanden
-- [ ] Bei Änderungen an `public/` oder `desktop/`: `npm run test:windows` vollständig bestanden
+- [ ] Bei Änderungen an `src/`: `npm run test:windows` vollständig bestanden
 - [ ] Bei Veröffentlichungen: fertigen Installer mit `npm run test:installer` geprüft
 - [ ] Bei sichtbaren Änderungen: vier Screenshots mit fiktiven Daten erneuert und angesehen
 - [ ] Relative Dokumentationslinks geprüft; abgeschlossene Inhalte von `tmp/` und `release/` entfernt

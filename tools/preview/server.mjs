@@ -5,7 +5,7 @@ import { extname, isAbsolute, join, normalize, relative, resolve } from "node:pa
 const parsedPort = Number.parseInt(process.env.PORT || "4173", 10);
 const port = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65_535 ? parsedPort : 4173;
 const host = process.env.HOST || "127.0.0.1";
-const root = resolve(process.cwd(), "public");
+const root = resolve(process.cwd(), "src/renderer");
 
 const types = {
   ".html": "text/html; charset=utf-8",

@@ -19,8 +19,8 @@ function image(size) {
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',deflateSync(rows)),chunk('IEND',Buffer.alloc(0))]);
 }
 await mkdir(new URL('build/',root),{recursive:true});
-for(const size of [192,512])await writeFile(new URL(`public/icons/app-icon-${size}.png`,root),image(size));
+for(const size of [192,512])await writeFile(new URL(`src/renderer/icons/app-icon-${size}.png`,root),image(size));
 const png=image(256),icon=Buffer.alloc(22); icon.writeUInt16LE(1,2); icon.writeUInt16LE(1,4);icon.writeUInt16LE(1,10);icon.writeUInt16LE(32,12);icon.writeUInt32LE(png.length,14);icon.writeUInt32LE(22,18);
 await writeFile(new URL('build/icon.ico',root),Buffer.concat([icon,png]));
-await writeFile(new URL('public/icons/favicon.svg',root), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1f3a6b"/><path d="M21 13h17l10 10v28H21z" fill="#fffdf9"/><path d="M38 13v10h10z" fill="#c9d4e8"/><path d="M10 27h7.5" stroke="#d9984a" stroke-width="4" stroke-linecap="round"/><path d="M27 32h15M27 38.5h15M27 45h9" stroke="#1f3a6b" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>\n');
+await writeFile(new URL('src/renderer/icons/favicon.svg',root), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1f3a6b"/><path d="M21 13h17l10 10v28H21z" fill="#fffdf9"/><path d="M38 13v10h10z" fill="#c9d4e8"/><path d="M10 27h7.5" stroke="#d9984a" stroke-width="4" stroke-linecap="round"/><path d="M27 32h15M27 38.5h15M27 45h9" stroke="#1f3a6b" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>\n');
 console.log('Tintenblaue Windows- und App-Symbole erstellt.');

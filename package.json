@@ -4,7 +4,7 @@
   "private": true,
   "description": "DIN-Briefe lokal erstellen, verwalten und exportieren",
   "author": "DIN-Brief Studio",
-  "main": "desktop/main.cjs",
+  "main": "src/main/main.cjs",
   "type": "module",
   "scripts": {
     "postinstall": "node tools/build/prepare-dependencies.mjs",
@@ -81,8 +81,7 @@
       "output": "release"
     },
     "files": [
-      "desktop/**/*",
-      "public/**/*",
+      "src/**/*",
       "package.json"
     ],
     "asar": true,
@@ -134,22 +133,22 @@
     },
     "extraResources": [
       {
-        "from": "public/vendor/licenses",
+        "from": "src/renderer/vendor/licenses",
         "to": "Lizenzen/Programme"
       },
       {
-        "from": "public/assets/dictionaries",
+        "from": "src/renderer/assets/dictionaries",
         "to": "Lizenzen/Woerterbuch"
       },
       {
-        "from": "public/assets/fonts",
+        "from": "src/renderer/assets/fonts",
         "to": "Lizenzen/Schriften",
         "filter": [
           "*-OFL.txt"
         ]
       },
       {
-        "from": "public/vendor/NOTICE.md",
+        "from": "src/renderer/vendor/NOTICE.md",
         "to": "Lizenzen/Hinweise.md"
       }
     ]

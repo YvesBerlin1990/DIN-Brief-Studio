@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isLibraryPlaceholder} from '../public/scripts/ui/library-view.js';
-import {createDocument} from '../public/scripts/library/document-library.js';
-import {bodyDocumentFromText} from '../public/scripts/letter/letter-text.js';
+import {isLibraryPlaceholder} from '../src/renderer/scripts/ui/library-view.js';
+import {createDocument} from '../src/renderer/scripts/library/document-library.js';
+import {bodyDocumentFromText} from '../src/renderer/scripts/letter/letter-text.js';
 
 test('only unnamed empty working drafts are hidden from the overview',()=>{
   const blank=createDocument({date:'2026-11-09'},'Neuer Brief');assert.equal(isLibraryPlaceholder(blank),true);

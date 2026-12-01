@@ -5,12 +5,12 @@ import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import hunspell from 'hunspell-asm';
 import dictionary from 'dictionary-de';
-import { normalizeTypography, normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, bodyDocumentHtml, bodyBlocks, wrapStyledRuns, wordMatches, MAX_LIST_DEPTH, LIST_MARKER_MIN_MM } from '../public/scripts/letter/letter-text.js';
-import { editorSchema, sinkListItemWithinLimit } from '../public/scripts/ui/text-editor.js';
-import { EditorState, TextSelection } from '../public/vendor/prosemirror.js';
-import { createPdfArtifact } from '../public/scripts/export/pdf-export.js';
-import { createDocxPackage, documentXml } from '../public/scripts/export/docx-export.js';
-import { parseWorkspaceArchive } from '../public/scripts/library/document-library.js';
+import { normalizeTypography, normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, bodyDocumentHtml, bodyBlocks, wrapStyledRuns, wordMatches, MAX_LIST_DEPTH, LIST_MARKER_MIN_MM } from '../src/renderer/scripts/letter/letter-text.js';
+import { editorSchema, sinkListItemWithinLimit } from '../src/renderer/scripts/ui/text-editor.js';
+import { EditorState, TextSelection } from '../src/renderer/vendor/prosemirror.js';
+import { createPdfArtifact } from '../src/renderer/scripts/export/pdf-export.js';
+import { createDocxPackage, documentXml } from '../src/renderer/scripts/export/docx-export.js';
+import { parseWorkspaceArchive } from '../src/renderer/scripts/library/document-library.js';
 
 const rich={type:'doc',content:[
   {type:'paragraph',content:[{type:'text',text:'Bitte '},{type:'text',text:'prüfen',marks:[{type:'strong'}]},{type:'text',text:' Sie '},{type:'text',text:'meinen Brief',marks:[{type:'em'}]},{type:'text',text:'.'}]},
@@ -18,7 +18,7 @@ const rich={type:'doc',content:[
   {type:'ordered_list',attrs:{order:3},content:[{type:'list_item',content:[{type:'paragraph',content:[{type:'text',text:'Nummerierter Punkt'}]}]}]},
 ]};
 const letter={layoutMode:'formB',senderName:'Mara Weber',senderWindowLine:'Mara Weber · Brunnenstraße 18 · 10119 Berlin',recipient:'Beispiel GmbH\nHafenstraße 12\n20457 Hamburg',subject:'Gestalteter Brief',salutation:'Sehr geehrte Damen und Herren,',closing:'Mit freundlichen Grüßen',bodyFont:'serif',bodyFontSize:14,bodyDocument:rich,bodyText:bodyDocumentText(rich),date:'2026-11-07'};
-const fontBytes=async prefix=>Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([key,face])=>[key,await readFile(`public/assets/fonts/${prefix}-${face}.ttf`)])));
+const fontBytes=async prefix=>Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([key,face])=>[key,await readFile(`src/renderer/assets/fonts/${prefix}-${face}.ttf`)])));
 
 test('old plain letters remain editable and unsafe or stale formatting cannot override their text',()=>{
   const plain='Erster Absatz.\nZweite Zeile.\n\nZweiter Absatz.';

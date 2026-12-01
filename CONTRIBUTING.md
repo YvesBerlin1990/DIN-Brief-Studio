@@ -14,7 +14,7 @@ Bitte die [Issue-Vorlagen](https://github.com/YvesBerlin1990/DIN-Brief-Studio/is
 
 1. Den aktuellen Stand laden und die [Entwicklungsanleitung](docs/entwicklung.md) lesen.
 2. Eine klar abgegrenzte Änderung umsetzen.
-3. `npm run build` ausführen: Syntax und alle Fachprüfungen müssen lokal bestehen. Neue Funktionen und behobene Fehler bekommen eine passende Fachprüfung unter `tests/`. Bei Änderungen an `public/` oder `desktop/` zusätzlich `npm run test:windows` vollständig ausführen.
+3. `npm run build` ausführen: Syntax und alle Fachprüfungen müssen lokal bestehen. Neue Funktionen und behobene Fehler bekommen eine passende Fachprüfung unter `tests/`. Bei Änderungen an `src/` zusätzlich `npm run test:windows` vollständig ausführen.
 4. Bei sichtbaren Änderungen die vier Dokumentationsbilder mit `npm run docs:screenshots` erneuern und selbst ansehen. Verwende ausschließlich fiktive Briefdaten und beende den Testserver danach.
 5. Im Pull Request kurz Problem, Ergebnis und tatsächlich ausgeführte Prüfungen beschreiben.
 

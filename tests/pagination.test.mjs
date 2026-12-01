@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument} from 'pdf-lib';
-import {createPdfArtifact} from '../public/scripts/export/pdf-export.js';
-import {paginateLetter,previewTop} from '../public/scripts/letter/letter-pagination.js';
-import {bodyDocumentFromText,bodyDocumentText,bodyBlocks,wrapStyledRunLines} from '../public/scripts/letter/letter-text.js';
-import {splitLines} from '../public/scripts/letter/letter-layout.js';
+import {createPdfArtifact} from '../src/renderer/scripts/export/pdf-export.js';
+import {paginateLetter,previewTop} from '../src/renderer/scripts/letter/letter-pagination.js';
+import {bodyDocumentFromText,bodyDocumentText,bodyBlocks,wrapStyledRunLines} from '../src/renderer/scripts/letter/letter-text.js';
+import {splitLines} from '../src/renderer/scripts/letter/letter-layout.js';
 
 const long=JSON.parse(await readFile(new URL('./fixtures/pagination-long-letter.json',import.meta.url),'utf8'));
-const fontBytes=Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([style,face])=>[style,await readFile(`public/assets/fonts/source-sans-3-${face}.ttf`)])));
+const fontBytes=Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([style,face])=>[style,await readFile(`src/renderer/assets/fonts/source-sans-3-${face}.ttf`)])));
 const options={fontBytes};
 const {measure}=await createPdfArtifact(long,{...options,layoutOnly:true});
 function assertBounds(plan){for(const line of plan.commands){assert.ok(line.topMm>=(line.pageIndex?25:0)-0.001);assert.ok(line.bottomMm<=277.001,JSON.stringify(line));}for(let i=0;i<plan.pageCount;i++)assert.ok(plan.commands.some(line=>line.pageIndex===i));}

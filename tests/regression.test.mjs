@@ -9,8 +9,8 @@ import test from "node:test";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb } from "pdf-lib";
 
-import { accountStorageKey, migrateLegacyAccountStorage, removeRetiredCloudEntries } from "../public/scripts/library/workspace-scope.js";
-import { createDocxPackage, documentXml } from "../public/scripts/export/docx-export.js";
+import { accountStorageKey, migrateLegacyAccountStorage, removeRetiredCloudEntries } from "../src/renderer/scripts/library/workspace-scope.js";
+import { createDocxPackage, documentXml } from "../src/renderer/scripts/export/docx-export.js";
 import {
   estimateFlowPageCount,
   findUnresolvedPlaceholders,
@@ -20,19 +20,19 @@ import {
   isValidIsoDate,
   stripLegacyExampleContent,
   wrapText,
-} from "../public/scripts/letter/letter-layout.js";
-import { PdfLayoutError, createPdfArtifact } from "../public/scripts/export/pdf-export.js";
+} from "../src/renderer/scripts/letter/letter-layout.js";
+import { PdfLayoutError, createPdfArtifact } from "../src/renderer/scripts/export/pdf-export.js";
 
 const execFileAsync = promisify(execFile);
 const projectRoot = resolve(".");
-const publicDir = resolve(projectRoot, "public");
+const publicDir = resolve(projectRoot, "src/renderer");
 const source = {
   app: await readFile(resolve(publicDir, "app.js"), "utf8"),
   templatesUi: await readFile(resolve(publicDir, "scripts/ui/templates-ui.js"), "utf8"),
   css: await readFile(resolve(publicDir, "styles/styles.css"), "utf8"),
   docx: await readFile(resolve(publicDir, "scripts/export/docx-export.js"), "utf8"),
   html: await readFile(resolve(publicDir, "index.html"), "utf8"),
-  main: await readFile(resolve(projectRoot, "desktop/main.cjs"), "utf8"),
+  main: await readFile(resolve(projectRoot, "src/main/main.cjs"), "utf8"),
   pdf: await readFile(resolve(publicDir, "scripts/export/pdf-export.js"), "utf8"),
   server: await readFile(resolve(projectRoot, "tools/preview/server.mjs"), "utf8"),
   shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/public/service-worker.js"), "utf8"),
@@ -407,7 +407,7 @@ test("the app is local-only: no account, no cloud code and no online endpoints",
   for (const file of ["auth-client.js", "auth-ui.js", "cloud-auth.js", "cloud-config.js", "cloud-transport.js", "sync-data.js", "sync-manager.js", "account-ui.js", "account-sync.css"]) {
     await assert.rejects(readFile(resolve(publicDir, file)), `${file} gehört zum entfernten Online-Konto.`);
   }
-  for (const file of ["firebase.json", "firestore.rules", "storage.rules", "desktop/secure-session.cjs"]) {
+  for (const file of ["firebase.json", "firestore.rules", "storage.rules", "src/main/secure-session.cjs"]) {
     await assert.rejects(readFile(resolve(projectRoot, file)), `${file} gehört zum entfernten Online-Konto.`);
   }
   assert.doesNotMatch(source.app, /googleapis|firebase|CLOUD_SYNC|syncManager|accountDialog/i);

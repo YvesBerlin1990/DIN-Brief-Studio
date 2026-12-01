@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const vendorDir = resolve(projectRoot, "public", "vendor");
+const vendorDir = resolve(projectRoot, "src/renderer/vendor");
 
 const vendorFiles = [
   {
@@ -28,7 +28,7 @@ const notices = [
   "- @pdf-lib/fontkit 1.1.1, abgeleitet von fontkit (Devon Govett), MIT-Lizenz",
   "- darin enthalten: @pdf-lib/standard-fonts und @pdf-lib/upng (MIT), pako (MIT und Zlib) sowie tslib (0BSD; die in pdf-lib eingebauten älteren tslib-Hilfsfunktionen unter Apache-2.0)",
   "",
-  "Die vollständigen Lizenztexte liegen je Paket als Name-Version.txt bei (installierte App: Lizenzen/Programme, Quellcode: public/vendor/licenses), der Apache-2.0-Text als tslib-Apache-2.0.txt.",
+  "Die vollständigen Lizenztexte liegen je Paket als Name-Version.txt bei (installierte App: Lizenzen/Programme, Quellcode: src/renderer/vendor/licenses), der Apache-2.0-Text als tslib-Apache-2.0.txt.",
   "",
 ].join("\n");
 

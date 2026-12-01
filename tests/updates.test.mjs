@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { EventEmitter } from "node:events";
 
 const require = createRequire(import.meta.url);
-const { createUpdates } = require("../desktop/updates.cjs");
+const { createUpdates } = require("../src/main/updates.cjs");
 const app = { getVersion: () => "0.11.0" };
 
 function fakeWindow(sent) {
@@ -52,7 +52,7 @@ test("Updates kommen aus dem öffentlichen App-Repository, lokale Builds veröff
   assert.equal(pkg.build.afterPack, "tools/build/prepare-update-config.cjs");
   assert.match(pkg.scripts["desktop:pack"], /--publish never/);
   assert.match(pkg.scripts["desktop:dist"], /--publish never/);
-  const main = await readFile(new URL("../desktop/main.cjs", import.meta.url), "utf8");
+  const main = await readFile(new URL("../src/main/main.cjs", import.meta.url), "utf8");
   assert.match(main, /enabled: app\.isPackaged && !process\.env\.DIN_BRIEF_TEST_PROFILE/);
 });
 

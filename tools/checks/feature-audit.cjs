@@ -327,7 +327,7 @@ async function checkOffline(browser, url) {
 
 async function main() {
   await fs.mkdir(scratch, { recursive: true });
-  const current = process.env.STUDIO_PREVIEW_URL ? { url: process.env.STUDIO_PREVIEW_URL, close: async () => {} } : await serve(path.join(project,'public'));
+  const current = process.env.STUDIO_PREVIEW_URL ? { url: process.env.STUDIO_PREVIEW_URL, close: async () => {} } : await serve(path.join(project,'src/renderer'));
   const browser = await chromium.launch({ channel:'msedge', headless:true });
   try {
     await workflow(browser,current.url);

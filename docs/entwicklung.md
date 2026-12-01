@@ -19,7 +19,7 @@ npm run build
 npm run desktop
 ```
 
-Die Gestaltung steht in `public/styles/design-ink.css`: Tintenblau `#1f3a6b`, Ocker `#c8893a` und warmes Papierweiß. Überschriften verwenden Fraunces. `tools/build/create-app-icons.mjs` erzeugt die App-Symbole mit Briefbogen und Falzmarke.
+Die Gestaltung steht in `src/renderer/styles/design-ink.css`: Tintenblau `#1f3a6b`, Ocker `#c8893a` und warmes Papierweiß. Überschriften verwenden Fraunces. `tools/build/create-app-icons.mjs` erzeugt die App-Symbole mit Briefbogen und Falzmarke.
 
 ## Lokal prüfen
 
@@ -36,7 +36,7 @@ Die Windows-Prüfung deckt Grundfunktionen, Navigation, Briefübersicht, Vorlage
 
 Die Prüfungen verwenden eigene Testprofile. Die echte Ablage deiner installierten App wird nicht verwendet. In Testprofilen bleibt die automatische Updatesuche abgeschaltet. `test:installer` kontrolliert die tatsächliche `resources/app-update.yml` im Installer, nicht nur die Quellkonfiguration.
 
-Bei Änderungen an `public/` oder `desktop/` vor Abschluss vollständig `npm run test:windows` ausführen. Bei reinen Dokumentationsänderungen reichen Build und die passenden gezielten Prüfungen.
+Bei Änderungen an `src/` vor Abschluss vollständig `npm run test:windows` ausführen. Bei reinen Dokumentationsänderungen reichen Build und die passenden gezielten Prüfungen.
 
 ## Interne Testvorschau
 
@@ -83,34 +83,42 @@ Beide Workflows sind vorübergehend nur manuell auslösbar. Die verbindlichen Pr
 
 ## Nur lokal
 
-Die App arbeitet ausschließlich lokal; Konto und Online-Abgleich wurden entfernt. Die Content-Security-Policy in `desktop/main.cjs` erlaubt keine Online-Verbindungen. Briefe, die frühere Versionen einem Konto zugeordnet hatten, übernimmt `rescueAccountWorkspaces` in `public/app.js` beim Start einmalig in die lokale Ablage; gespeicherte Anmeldedaten und Abgleichstände werden dabei gelöscht. Wie der frühere Online-Speicher gesperrt wird, steht unter [Abschaltung der früheren Online-Dienste](abschaltung-webversion/README.md).
+Die App arbeitet ausschließlich lokal; Konto und Online-Abgleich wurden entfernt. Die Content-Security-Policy in `src/main/main.cjs` erlaubt keine Online-Verbindungen. Briefe, die frühere Versionen einem Konto zugeordnet hatten, übernimmt `rescueAccountWorkspaces` in `src/renderer/app.js` beim Start einmalig in die lokale Ablage; gespeicherte Anmeldedaten und Abgleichstände werden dabei gelöscht. Wie der frühere Online-Speicher gesperrt wird, steht unter [Abschaltung der früheren Online-Dienste](abschaltung-webversion/README.md).
 
 ## Projektstruktur und Testreste
 
+Die Gliederung folgt der üblichen Aufteilung von Electron-Apps nach Prozessen: Hauptprozess, Preload-Skript und Oberfläche liegen getrennt unter `src/`. Nur der Hauptprozess hat Zugriff auf Dateisystem und Windows; die Oberfläche erreicht ihn ausschließlich über die schmale Schnittstelle im Preload-Skript.
+
 ```text
-desktop/              Windows-Fenster, Menü, Updates und lokale SQLite-Datenbank
-public/               Oberfläche (wird in die App gepackt)
-  index.html, app.js  Einstieg: Seitenaufbau und Steuerung der Oberfläche
-  scripts/letter/     Briefaufbau nach DIN 5008, Seitenumbruch, Brieftext, Vorlagen, Anschriften
-  scripts/library/    Ablage, Fassungen, Speicher, Dateien, Bearbeitungsstand
-  scripts/export/     PDF- und Word-Ausgabe
-  scripts/ui/         Bedienelemente: Editor, Rechtschreibung, Vorschau, Vorlagenseite, Ablage
-  styles/             Stylesheets (Reihenfolge der Einbindung in index.html beachten)
-  icons/              App-Symbole
-  assets/             Schriften und Wörterbuch
-  vendor/             Erzeugte Bibliotheken und Lizenztexte; nicht von Hand ändern
-tests/                Fachprüfungen und fiktive Testdaten
-tools/
-  build/              Abhängigkeiten, Bibliotheken, Symbole und Update-Konfiguration
-    bundles/          Quellen für Texteditor, Rechtschreibung und ergänzende Lizenztexte
-  checks/             Syntax und Bedienungsprüfungen einschließlich gemeinsamer Hilfen
-  release/            Installer-Prüfung und GitHub-Veröffentlichung
-  docs/               Dokumentationsbilder
-  preview/            Interne Testvorschau
-docs/                 Anleitung, technische Dokumentation, Badges und Bilder
-tmp/                  Vorübergehende Testdateien; nicht in Git
-release/              Vorübergehende Build-Ausgaben; nicht in Git
+.github/                  Issue- und Pull-Request-Vorlagen, manuell startbare Workflows
+src/                      Alles, was in die App gepackt wird
+  main/                   Hauptprozess: Fenster, Menü, Dateidialoge, Updates, SQLite-Datenbank
+  preload/                Sichere Brücke zwischen Oberfläche und Hauptprozess (desktopBridge)
+  renderer/               Oberfläche
+    index.html, app.js    Einstieg: Seitenaufbau und Steuerung
+    scripts/letter/       Briefaufbau nach DIN 5008, Seitenumbruch, Brieftext, Vorlagen, Anschriften
+    scripts/library/      Ablage, Fassungen, Speicher, Dateien, Bearbeitungsstand
+    scripts/export/       PDF- und Word-Ausgabe
+    scripts/ui/           Bedienelemente: Editor, Rechtschreibung, Vorschau, Vorlagenseite, Ablage
+    styles/               Stylesheets (Reihenfolge der Einbindung in index.html beachten)
+    icons/                App-Symbole
+    assets/               Schriften und Wörterbuch
+    vendor/               Erzeugte Bibliotheken und Lizenztexte; nicht von Hand ändern
+tests/                    Fachprüfungen (node --test) und fiktive Testdaten
+tools/                    Entwicklerwerkzeuge, nicht Teil der App
+  build/                  Abhängigkeiten, Bibliotheken, Symbole, Update-Konfiguration
+    bundles/              Quellen für Texteditor, Rechtschreibung und ergänzende Lizenztexte
+  checks/                 Syntax- und Bedienungsprüfungen samt gemeinsamer Hilfen
+  release/                Installer-Prüfung und GitHub-Veröffentlichung
+  docs/                   Dokumentationsbilder
+  preview/                Interne Testvorschau
+docs/                     Anleitung, Entwicklung, Veröffentlichung, Badges und Bilder
+build/                    Erzeugte Build-Ressourcen für electron-builder (App-Symbol); nicht in Git
+release/                  Erzeugte Installer und gepackte App; nicht in Git
+tmp/                      Vorübergehende Testdateien; nicht in Git
 ```
+
+Im Hauptverzeichnis liegen nur noch Projektdateien: `package.json` und `package-lock.json`, `README.md`, `CONTRIBUTING.md`, `THIRD_PARTY_NOTICES.md` sowie `.gitattributes` und `.gitignore`.
 
 Entferne abgeschlossene Testablagen und lokale Build-Ausgaben nach der Prüfung. Installer und Zugangsschlüssel gehören nicht in den Quellcode. Echte Briefdaten liegen außerhalb des Repositorys.
 

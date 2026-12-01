@@ -4,15 +4,15 @@ import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-await mkdir('public/assets/dictionaries',{recursive:true});
+await mkdir('src/renderer/assets/dictionaries',{recursive:true});
 const require=createRequire(import.meta.url);
 const dictionary=dirname(require.resolve('dictionary-de'));
 const prepared=await Promise.all([
-  copyFile(join(dictionary,'index.aff'),'public/assets/dictionaries/de.aff'),
-  copyFile(join(dictionary,'index.dic'),'public/assets/dictionaries/de.dic'),
-  copyFile(join(dictionary,'license'),'public/assets/dictionaries/LICENSE.txt'),
-  build({entryPoints:['tools/build/bundles/editor-entry.js'],outfile:'public/vendor/prosemirror.js',bundle:true,format:'esm',platform:'browser',target:'chrome130',minify:true,legalComments:'eof',metafile:true}),
-  build({entryPoints:['tools/build/bundles/spelling-worker.js'],outfile:'public/vendor/spelling-worker.js',bundle:true,format:'esm',platform:'browser',mainFields:['browser','main','module'],target:'chrome130',minify:true,legalComments:'eof',metafile:true}),
+  copyFile(join(dictionary,'index.aff'),'src/renderer/assets/dictionaries/de.aff'),
+  copyFile(join(dictionary,'index.dic'),'src/renderer/assets/dictionaries/de.dic'),
+  copyFile(join(dictionary,'license'),'src/renderer/assets/dictionaries/LICENSE.txt'),
+  build({entryPoints:['tools/build/bundles/editor-entry.js'],outfile:'src/renderer/vendor/prosemirror.js',bundle:true,format:'esm',platform:'browser',target:'chrome130',minify:true,legalComments:'eof',metafile:true}),
+  build({entryPoints:['tools/build/bundles/spelling-worker.js'],outfile:'src/renderer/vendor/spelling-worker.js',bundle:true,format:'esm',platform:'browser',mainFields:['browser','main','module'],target:'chrome130',minify:true,legalComments:'eof',metafile:true}),
 ]);
 const packages=new Set();
 for(const result of prepared)for(const input of Object.keys(result?.metafile?.inputs||{})){
@@ -21,7 +21,7 @@ for(const result of prepared)for(const input of Object.keys(result?.metafile?.in
   const remainder=normalized.slice(offset+13),name=remainder.split('/').slice(0,remainder.startsWith('@')?2:1).join('/');
   packages.add(normalized.slice(0,offset+13)+name);
 }
-await mkdir('public/vendor/licenses',{recursive:true});
+await mkdir('src/renderer/vendor/licenses',{recursive:true});
 const licenseFiles=new Set(['Hunspell.txt']);
 // Zusätzliche Lizenzhinweise, die nicht in der Lizenzdatei des Pakets stehen,
 // sondern nur im Kopf der Quelldateien (pako enthält eine zlib-Portierung).
@@ -44,7 +44,7 @@ async function copyPackageLicense(folder) {
   const name=`${metadata.name.replaceAll('/','-')}-${metadata.version}.txt`;
   licenseFiles.add(name);
   // Einheitlich LF, damit ein erneuter Build keine Zeilenende-Änderungen erzeugt.
-  await writeFile(`public/vendor/licenses/${name}`,`${metadata.name} ${metadata.version}\n${metadata.repository?.url || metadata.homepage || ''}\n\n${license}`.replace(/\r\n?/g,'\n'));
+  await writeFile(`src/renderer/vendor/licenses/${name}`,`${metadata.name} ${metadata.version}\n${metadata.repository?.url || metadata.homepage || ''}\n\n${license}`.replace(/\r\n?/g,'\n'));
   return metadata;
 }
 for(const folder of packages) await copyPackageLicense(folder);
@@ -70,18 +70,18 @@ while(pending.length) {
 for(const entry of await readdir('tools/build/bundles/licenses',{withFileTypes:true})) {
   if(!entry.isFile()) continue;
   licenseFiles.add(entry.name);
-  await copyFile(join('tools/build/bundles/licenses',entry.name),join('public/vendor/licenses',entry.name));
+  await copyFile(join('tools/build/bundles/licenses',entry.name),join('src/renderer/vendor/licenses',entry.name));
 }
 // Der Ausgabeordner enthält ausschließlich erzeugte Kopien. Zusätzliche
 // Quelltexte gehören nach tools/build/bundles/licenses, damit jeder Build sie mitnimmt.
-for(const entry of await readdir('public/vendor/licenses',{withFileTypes:true})) {
+for(const entry of await readdir('src/renderer/vendor/licenses',{withFileTypes:true})) {
   if(entry.isFile() && entry.name.endsWith('.txt') && !licenseFiles.has(entry.name)) {
-    await unlink(join('public/vendor/licenses',entry.name));
+    await unlink(join('src/renderer/vendor/licenses',entry.name));
     console.log(`Veraltete Lizenzkopie entfernt: ${entry.name}`);
   }
 }
-await writeFile('public/vendor/licenses/Hunspell.txt',`Hunspell 1.6.2 is available under the LGPL, GPL or MPL tri-license. This distribution uses the MPL 1.1 option; the MPL 1.1 text is included as hunspell-COPYING.MPL.txt (taken from the Hunspell sources).\nUnmodified Hunspell source: https://github.com/hunspell/hunspell/tree/v1.6.2\nWASM build source: https://github.com/kwonoj/docker-hunspell-wasm/tree/fc6a952\nBindings: hunspell-asm 4.0.2, https://registry.npmjs.org/hunspell-asm/-/hunspell-asm-4.0.2.tgz\n\nThe German dictionary is distributed separately in its original editable .aff and .dic source format under the GPL-3.0 option. Its copyright notice and the full GPL-3.0 license are included alongside those files.\n`);
-const noticePath='public/vendor/NOTICE.md';
+await writeFile('src/renderer/vendor/licenses/Hunspell.txt',`Hunspell 1.6.2 is available under the LGPL, GPL or MPL tri-license. This distribution uses the MPL 1.1 option; the MPL 1.1 text is included as hunspell-COPYING.MPL.txt (taken from the Hunspell sources).\nUnmodified Hunspell source: https://github.com/hunspell/hunspell/tree/v1.6.2\nWASM build source: https://github.com/kwonoj/docker-hunspell-wasm/tree/fc6a952\nBindings: hunspell-asm 4.0.2, https://registry.npmjs.org/hunspell-asm/-/hunspell-asm-4.0.2.tgz\n\nThe German dictionary is distributed separately in its original editable .aff and .dic source format under the GPL-3.0 option. Its copyright notice and the full GPL-3.0 license are included alongside those files.\n`);
+const noticePath='src/renderer/vendor/NOTICE.md';
 const original=(await readFile(noticePath,'utf8')).split('\n## Textgestaltung und Rechtschreibung')[0].trimEnd();
 await writeFile(noticePath,`${original}
 
@@ -97,10 +97,10 @@ electron-updater ${JSON.parse(await readFile('node_modules/electron-updater/pack
 
 | Inhalt | Installierte App (Hilfe → Lizenzen anzeigen) | Quellcode |
 | --- | --- | --- |
-| Diese Hinweise | Lizenzen/Hinweise.md | public/vendor/NOTICE.md |
-| Programmbibliotheken, je Paket als Name-Version.txt | Lizenzen/Programme | public/vendor/licenses |
-| Deutsches Wörterbuch mit Quelldateien und GPL-3.0 | Lizenzen/Woerterbuch | public/assets/dictionaries |
-| Schriften (SIL Open Font License) | Lizenzen/Schriften | public/assets/fonts |
+| Diese Hinweise | Lizenzen/Hinweise.md | src/renderer/vendor/NOTICE.md |
+| Programmbibliotheken, je Paket als Name-Version.txt | Lizenzen/Programme | src/renderer/vendor/licenses |
+| Deutsches Wörterbuch mit Quelldateien und GPL-3.0 | Lizenzen/Woerterbuch | src/renderer/assets/dictionaries |
+| Schriften (SIL Open Font License) | Lizenzen/Schriften | src/renderer/assets/fonts |
 | Electron und Chromium | LICENSE.electron.txt und LICENSES.chromium.html im Programmordner | im npm-Paket electron |
 `);
 console.log('Texteditor und deutsches Offline-Wörterbuch vorbereitet.');

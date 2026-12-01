@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,PDFName,PDFDict,PDFArray,decodePDFRawStream} from 'pdf-lib';
-import {createPdfArtifact} from '../public/scripts/export/pdf-export.js';
+import {createPdfArtifact} from '../src/renderer/scripts/export/pdf-export.js';
 
 const letter=JSON.parse(await readFile(new URL('./fixtures/pdf-copy-letter.json',import.meta.url),'utf8'));
-const fonts=Object.fromEntries(await Promise.all(['sans','serif'].map(async family=>[family,Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([key,face])=>[key,await readFile(`public/assets/fonts/source-${family==='sans'?'sans-3':'serif-4'}-${face}.ttf`)])))])));
+const fonts=Object.fromEntries(await Promise.all(['sans','serif'].map(async family=>[family,Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([key,face])=>[key,await readFile(`src/renderer/assets/fonts/source-${family==='sans'?'sans-3':'serif-4'}-${face}.ttf`)])))])));
 
 // Read the text operators and their real ToUnicode maps after reopening the PDF.
 // Checking layout diagnostics alone cannot catch corrupt clipboard characters.

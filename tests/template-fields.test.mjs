@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fillTemplateFields,findKnownTemplateFields} from '../public/scripts/letter/template-fields.js';
-import {bodyDocumentText} from '../public/scripts/letter/letter-text.js';
+import {fillTemplateFields,findKnownTemplateFields} from '../src/renderer/scripts/letter/template-fields.js';
+import {bodyDocumentText} from '../src/renderer/scripts/letter/letter-text.js';
 
 test('only unambiguous known reference placeholders are filled literally',()=>{
  const original={subject:'Vertrag [Vertragsnummer]',salutation:'Guten Tag [Name],',bodyText:'Kunde [Kunden-Nr.], AZ [Aktenzeichen], mein Zeichen [Unser Zeichen]. Bestellt am [Datum], Bestellung [Bestellnummer].',closing:'Viele Grüße'};
