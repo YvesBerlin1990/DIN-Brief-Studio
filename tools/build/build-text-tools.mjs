@@ -43,7 +43,8 @@ async function copyPackageLicense(folder) {
   }
   const name=`${metadata.name.replaceAll('/','-')}-${metadata.version}.txt`;
   licenseFiles.add(name);
-  await writeFile(`public/vendor/licenses/${name}`,`${metadata.name} ${metadata.version}\n${metadata.repository?.url || metadata.homepage || ''}\n\n${license}`);
+  // Einheitlich LF, damit ein erneuter Build keine Zeilenende-Änderungen erzeugt.
+  await writeFile(`public/vendor/licenses/${name}`,`${metadata.name} ${metadata.version}\n${metadata.repository?.url || metadata.homepage || ''}\n\n${license}`.replace(/\r\n?/g,'\n'));
   return metadata;
 }
 for(const folder of packages) await copyPackageLicense(folder);
