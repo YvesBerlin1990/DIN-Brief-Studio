@@ -24,7 +24,7 @@ let storage;
 let allowClose = false;
 let closing = false;
 let rendererReady = false;
-let pendingOpenPath = openPathFrom(process.argv, process.cwd());
+let pendingOpenPath = null;
 
 function trusted(event) {
   if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame || !event.senderFrame.url.startsWith(`${origin}/`)) throw new Error('Zugriff verweigert.');
@@ -58,6 +58,10 @@ async function deliverOpenFile(filename) {
   try { window.webContents.send('studio:open-file-request', await readLetterFile(filename)); }
   catch (error) { void dialog.showMessageBox(window, { type: 'error', title: 'Öffnen fehlgeschlagen', message: 'Die Datei konnte nicht geöffnet werden.', detail: error.message, buttons: ['OK'] }); }
 }
+// Erst hier: openPathFrom braucht isLetterFile, das oben als Konstante definiert ist.
+// Beim Doppelklick auf eine Briefdatei startet Windows die App mit deren Pfad als Argument.
+pendingOpenPath = openPathFrom(process.argv, process.cwd());
+
 function fileErrorMessage(error) {
   switch (error?.code) {
     case 'EBUSY': return 'Die Datei ist gerade in einem anderen Programm geöffnet. Bitte dort schließen und erneut speichern.';

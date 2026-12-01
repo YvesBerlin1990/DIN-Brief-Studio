@@ -423,6 +423,14 @@ test("soft wraps in the recipient preview are not stored as hard line breaks", (
   assert.match(source.app, /document\.activeElement !== elements\.previewRecipient\) setHtmlIfChanged/);
 });
 
+test("the desktop app reads a start-up file only after its helpers are defined", () => {
+  // Doppelklick auf eine Briefdatei: Windows übergibt den Pfad beim Start. Vorher brach das Laden ab.
+  const helper = source.main.indexOf("const isLetterFile");
+  const firstCall = source.main.indexOf("pendingOpenPath = openPathFrom(");
+  assert.ok(helper > 0 && firstCall > helper);
+  assert.match(source.main, /let pendingOpenPath = null;/);
+});
+
 test("retired cloud session and sync entries are removed without touching letters", () => {
   const data = new Map([
     ["din-brief-studio.cloudSession.v1", "{}"],
