@@ -5,7 +5,9 @@ import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import hunspell from 'hunspell-asm';
 import dictionary from 'dictionary-de';
-import { normalizeTypography, normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, bodyDocumentHtml, bodyBlocks, wrapStyledRuns, wordMatches } from '../public/letter-text.js';
+import { normalizeTypography, normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, bodyDocumentHtml, bodyBlocks, wrapStyledRuns, wordMatches, MAX_LIST_DEPTH, LIST_MARKER_MIN_MM } from '../public/letter-text.js';
+import { editorSchema, sinkListItemWithinLimit } from '../public/text-editor.js';
+import { EditorState, TextSelection } from '../public/vendor/prosemirror.js';
 import { createPdfArtifact } from '../public/pdf-export.js';
 import { createDocxPackage, documentXml } from '../public/docx-export.js';
 import { parseWorkspaceArchive } from '../public/document-library.js';
@@ -110,6 +112,84 @@ test('full backups keep formatted letters and personal words while old backups r
   assert.deepEqual(restored.personalWords,['YvesTestname']);
   delete backup.personalWords;assert.deepEqual(parseWorkspaceArchive(JSON.stringify(backup)).personalWords,[]);
   backup.personalWords=[{invalid:'object'}];assert.throws(()=>parseWorkspaceArchive(JSON.stringify(backup)),/eigene Wörter/);
+});
+
+const nestedList=(levels,leaf='Tiefster Punkt')=>{
+  let item={type:'list_item',content:[{type:'paragraph',content:[{type:'text',text:leaf,marks:[{type:'strong'}]}]}]};
+  for(let level=1;level<levels;level++)item={type:'list_item',content:[{type:'paragraph',content:[{type:'text',text:`Ebene ${levels-level}`,marks:[{type:'em'}]}]},level%2?{type:'ordered_list',attrs:{order:1},content:[item]}:{type:'bullet_list',content:[item]}]};
+  return {type:'doc',content:[{type:'bullet_list',content:[item]}]};
+};
+
+test('deep lists keep their formatting and print at the deepest allowed level',()=>{
+  const doc=nestedList(9);
+  const normalized=normalizeBodyDocument(doc,bodyDocumentText(doc));
+  assert.deepEqual(normalized,doc,'Listen, fett und kursiv bleiben erhalten');
+  const blocks=bodyBlocks(normalized);
+  assert.equal(blocks.length,9);
+  assert.ok(blocks.every(block=>block.level<=MAX_LIST_DEPTH-1));
+  assert.equal(blocks.at(-1).runs[0].bold,true);
+  const deepest=blocks.filter(block=>block.level===MAX_LIST_DEPTH-1);
+  assert.equal(deepest.length,9-(MAX_LIST_DEPTH-1));
+  assert.equal(new Set(deepest.map(block=>block.indentMm)).size,1,'zu tiefe Ebenen bleiben auf dem Einzug der letzten Ebene');
+  // Absurd tief verschachtelte (manipulierte) Dateien fallen weiter auf Klartext zurück.
+  let hostile={type:'paragraph',content:[{type:'text',text:'x'}]};
+  for(let index=0;index<150;index++)hostile={type:'bullet_list',content:[{type:'list_item',content:[{type:'paragraph',content:[]},hostile]}]};
+  assert.equal(normalizeBodyDocument({type:'doc',content:[hostile]},'x').content[0].type,'paragraph');
+});
+
+test('Tab refuses to indent list items beyond the maximum depth',()=>{
+  const stateAt=levels=>{
+    const doc=nestedList(levels);
+    // Ein zweiter Punkt auf der tiefsten Ebene, damit Einrücken möglich wäre.
+    let list=doc.content[0];for(let level=1;level<levels;level++)list=list.content[0].content[1];
+    list.content.push({type:'list_item',content:[{type:'paragraph',content:[{type:'text',text:'Geschwister'}]}]});
+    const node=editorSchema.nodeFromJSON(doc);
+    let position=0;node.descendants((child,pos)=>{if(child.isText&&child.text==='Geschwister')position=pos+1;});
+    return EditorState.create({schema:editorSchema,doc:node,selection:TextSelection.create(node,position)});
+  };
+  const command=sinkListItemWithinLimit();
+  let dispatched=0;
+  assert.equal(command(stateAt(MAX_LIST_DEPTH),()=>dispatched++),true,'der Fokus bleibt im Editor');
+  assert.equal(dispatched,0,'auf der letzten Ebene bleibt das Dokument unverändert');
+  let next;assert.equal(command(stateAt(MAX_LIST_DEPTH-1),transaction=>{next=transaction.doc;}),true);
+  assert.equal(Math.max(...bodyBlocks(next.toJSON()).map(block=>block.depth)),MAX_LIST_DEPTH-1);
+});
+
+test('list markers get a column wide enough for their widest number',async()=>{
+  const sans=await fontBytes('source-sans-3');
+  const items=count=>Array.from({length:count},(_,index)=>({type:'list_item',content:[{type:'paragraph',content:[{type:'text',text:`Eintrag ${index+1} mit etwas Text`}]}]}));
+  const doc={type:'doc',content:[{type:'ordered_list',attrs:{order:9998},content:[...items(2),{type:'list_item',content:[{type:'paragraph',content:[{type:'text',text:'Mit Unterliste'}]},{type:'ordered_list',attrs:{order:9999},content:items(2)}]}]}]};
+  const state={...letter,bodyFont:'sans',bodyFontSize:16,bodyDocument:doc,bodyText:bodyDocumentText(doc)};
+  const pdf=await createPdfArtifact(state,{PDFDocument,rgb,fontkit,fontBytes:sans});
+  const {measure}=await createPdfArtifact(state,{PDFDocument,rgb,fontkit,fontBytes:sans,layoutOnly:true});
+  const markers=pdf.diagnostics.commands.filter(command=>command.marker);
+  assert.equal(markers.length,5);
+  for(const command of markers){
+    const labelMm=measure(command.marker,16,{})*25.4/72;
+    assert.ok(command.markerMm>=LIST_MARKER_MIN_MM);
+    // Die Nummer beginnt am Anfang der Markerspalte und endet vor dem Text.
+    assert.ok(25+command.indentMm-command.markerMm+labelMm<command.runs[0].xMm,command.marker);
+  }
+  assert.ok(markers.every(command=>command.markerMm>LIST_MARKER_MIN_MM));
+  // „10.“ ist bei 16 pt breiter als die frühere feste Spalte von 7 mm.
+  const ten={type:'doc',content:[{type:'ordered_list',attrs:{order:10},content:items(1)}]};
+  assert.ok(bodyBlocks(ten,{measure,fontSizePt:16})[0].markerMm>measure('10.',16,{})*25.4/72);
+  assert.equal(bodyBlocks({type:'doc',content:[{type:'bullet_list',content:items(1)}]},{measure,fontSizePt:11})[0].markerMm,LIST_MARKER_MIN_MM);
+  // Word verwendet dieselbe Markerspalte als hängenden Einzug.
+  const xml=documentXml(state,{bodyMeasure:(text,size)=>measure(text,size,{})});
+  const dxa=mm=>Math.round(mm*56.6929133858);
+  for(const command of [markers[0],markers.at(-1)]){
+    assert.match(xml,new RegExp(`<w:tab w:val="num" w:pos="${dxa(command.indentMm)}"/></w:tabs>.*?<w:ind w:left="${dxa(command.indentMm)}" w:hanging="${dxa(command.markerMm)}"/>`));
+  }
+});
+
+test('the deepest list level with the widest markers leaves a usable text width',async()=>{
+  const sans=await fontBytes('source-sans-3');
+  const {measure}=await createPdfArtifact({...letter,bodyFont:'sans'},{PDFDocument,rgb,fontkit,fontBytes:sans,layoutOnly:true});
+  let item={type:'list_item',content:[{type:'paragraph',content:[{type:'text',text:'Text'}]}]};
+  for(let level=1;level<MAX_LIST_DEPTH+2;level++)item={type:'list_item',content:[{type:'paragraph',content:[{type:'text',text:'Text'}]},{type:'ordered_list',attrs:{order:9999},content:[item]}]};
+  const blocks=bodyBlocks({type:'doc',content:[{type:'ordered_list',attrs:{order:9999},content:[item]}]},{measure,fontSizePt:16});
+  assert.ok(Math.max(...blocks.map(block=>block.indentMm))<=65,'mindestens 100 mm Textbreite');
 });
 
 function unzipStored(bytes){

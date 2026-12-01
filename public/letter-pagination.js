@@ -13,7 +13,7 @@ export function paginateLetter(state,measure,signatureRect=null) {
   const present=(kind,text,extra={})=>prepare(kind,String(text||''),extra);
   const subject=present('subject',state.subject,{afterMm:spacing.subjectSalutation});
   const salutation=present('salutation',state.salutation,{afterMm:spacing.salutationBody});
-  const body=bodyBlocks(state.bodyDocument).map((block,index,all)=>prepare('body','',{...block,afterMm:index===all.length-1?spacing.bodyClosing:block.list&&all[index+1]?.list?1.5:4.2}));
+  const body=bodyBlocks(state.bodyDocument,{measure,fontSizePt:size}).map((block,index,all)=>prepare('body','',{...block,afterMm:index===all.length-1?spacing.bodyClosing:block.list&&all[index+1]?.list?1.5:4.2}));
   const closing=present('closing',state.closing,{afterMm:spacing.closingSignature});
   const name=present('signature',state.senderName,{afterMm:4.2});
   const signingGap=closing||signatureRect?spacing.closingSignature:0;
@@ -40,7 +40,7 @@ export function paginateLetter(state,measure,signatureRect=null) {
         ensure(needed<=capacity?needed:lineHeightMm);
         let xMm=25+(block.indentMm||0);
         const runs=line.runs.map(segment=>{const result={...segment,xMm};xMm+=ptToMm(measure(segment.text,size,segment));return result;});
-        const command={...line,runs,pageIndex,kind:block.kind,text:line.runs.map(run=>run.text).join(''),marker:index===0?block.marker||'':'',indentMm:block.indentMm||0,fontSizePt:size,topMm:cursor,bottomMm:cursor+lineHeightMm};
+        const command={...line,runs,pageIndex,kind:block.kind,text:line.runs.map(run=>run.text).join(''),marker:index===0?block.marker||'':'',markerMm:block.markerMm||0,indentMm:block.indentMm||0,fontSizePt:size,topMm:cursor,bottomMm:cursor+lineHeightMm};
         placed.lines.push(command);commands.push(command);cursor+=lineHeightMm;
       });
       cursor+=block.afterMm||0;

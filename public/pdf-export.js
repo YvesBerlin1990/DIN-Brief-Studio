@@ -14,7 +14,7 @@ import {
   splitParagraphs,
   wrapText,
 } from "./letter-layout.js";
-import { normalizeTypography, normalizeBodyDocument, bodyBlocks, fontStyleKey, printableText } from "./letter-text.js";
+import { normalizeTypography, normalizeBodyDocument, bodyBlocks, fontStyleKey, printableText, printableLine, describeCharacter, LIST_MARKER_MIN_MM } from "./letter-text.js";
 import { loadTextFontBytes } from "./text-fonts.js";
 import { normalizeDocumentExtras, letterheadLayout, signatureLayout, fitImage, sniffAssetType } from "./document-assets.js";
 
@@ -89,8 +89,10 @@ export async function createPdfArtifact(letterState, options = {}) {
     if (!textFontBytes[style]) throw new PdfLayoutError("Die kursive Briefschrift ist nicht verfügbar.", "font-load");
     textFonts[style] = await embedLetterFont(pdfDocument, textFontBytes[style]);
   }
-  const widths=new Map();
-  const measure=(text,size,run)=>{const key=`${fontStyleKey(run)}:${size}:${text}`;if(!widths.has(key))widths.set(key,(textFonts[fontStyleKey(run)]||textFonts.regular).widthOfTextAtSize(printableText(text),size));return widths.get(key);};
+  // Breitenspeicher dieser Messfunktion; die Vorschau behält sie dauerhaft, darum begrenzt.
+  const widths=new Map(),widthCacheLimit=5000;
+  const measure=(text,size,run)=>{const key=`${fontStyleKey(run)}:${size}:${text}`;if(!widths.has(key)){if(widths.size>=widthCacheLimit)widths.clear();widths.set(key,(textFonts[fontStyleKey(run)]||textFonts.regular).widthOfTextAtSize(printableLine(text),size));}return widths.get(key);};
+  measure.cacheSize=()=>widths.size;
   if(options.layoutOnly) {
     const pagination=paginateLetter(state,measure,state.signatureImage?signatureLayout(state):null);
     return {pagination,measure};
@@ -108,7 +110,7 @@ export async function createPdfArtifact(letterState, options = {}) {
   };
   const logo = state.letterhead.enabled && state.letterhead.logo ? await embedImage(state.letterhead.logo) : null;
   const signature = state.signatureImage ? await embedImage(state.signatureImage) : null;
-  const heading = state.letterhead.enabled ? letterheadLayout(state.letterhead,state.layoutMode,(text,size,bold)=>(bold?fonts.semibold:fonts.regular).widthOfTextAtSize(printableText(text),size),logo) : null;
+  const heading = state.letterhead.enabled ? letterheadLayout(state.letterhead,state.layoutMode,(text,size,bold)=>(bold?fonts.semibold:fonts.regular).widthOfTextAtSize(printableLine(text),size),logo) : null;
   if (heading) {
     for (const row of heading.rows) drawTextTop(firstPage,row.text,{xMm:25,topMm:row.topMm,font:row.bold?fonts.semibold:fonts.regular,fontSizePt:row.fontSizePt,color:libraries.rgb(0.16,0.19,0.26)});
     if (logo) drawImageTop(firstPage,logo.image,heading.logo);
@@ -120,7 +122,7 @@ export async function createPdfArtifact(letterState, options = {}) {
   const pages=pdfDocument.getPages();
   for(const command of pagination.commands){
     const page=pages[command.pageIndex];
-    if(command.marker)drawTextTop(page,command.marker,{xMm:25+command.indentMm-7,topMm:command.topMm,font:textFonts.regular,fontSizePt:command.fontSizePt,color:libraries.rgb(0.125,0.137,0.153)});
+    if(command.marker)drawTextTop(page,command.marker,{xMm:25+command.indentMm-(command.markerMm||LIST_MARKER_MIN_MM),topMm:command.topMm,font:textFonts.regular,fontSizePt:command.fontSizePt,color:libraries.rgb(0.125,0.137,0.153)});
     const runs=command.runs.map(run=>{
       const font=textFonts[fontStyleKey(run)]||textFonts.regular;
       return {...run,font:font.name};
@@ -172,7 +174,7 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
     widthMm: layout.senderWidthMm,
     maxPt: 8,
     minPt: 8,
-    measure: (text, size) => fonts.regular.widthOfTextAtSize(printableText(text), size),
+    measure: (text, size) => fonts.regular.widthOfTextAtSize(printableLine(text), size),
   });
   if (!senderFit.fits) {
     throw new PdfLayoutError("Die Absenderzeile ist zu lang. Bitte kürzen oder auf wesentliche Angaben beschränken.", "sender-overflow");
@@ -195,7 +197,7 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
     heightMm: layout.addressHeightMm,
     maxPt: 11,
     minPt: 8,
-    measure: (text, size) => fonts.regular.widthOfTextAtSize(printableText(text), size),
+    measure: (text, size) => fonts.regular.widthOfTextAtSize(printableLine(text), size),
   });
   if (state.recipient && !addressFit.fits) {
     throw new PdfLayoutError(
@@ -231,7 +233,7 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
       widthMm: 65,
       maxPt: 11,
       minPt: 9,
-      measure: (text, size) => fonts.regular.widthOfTextAtSize(printableText(text), size),
+      measure: (text, size) => fonts.regular.widthOfTextAtSize(printableLine(text), size),
     });
     if (!dateFit.fits) {
       throw new PdfLayoutError("Die Orts- und Datumszeile ist zu lang.", "date-overflow");
@@ -247,12 +249,12 @@ function drawFirstPage(pdfPage, state, layout, fonts, rgb, diagnostics) {
 }
 
 function drawInfoBlock(pdfPage, state, layout, fonts, rgb, diagnostics) {
-  const fit=fitInformationBlock(letterInformationRows(state),state.layoutMode,(text,size)=>fonts.regular.widthOfTextAtSize(printableText(text),size));
+  const fit=fitInformationBlock(letterInformationRows(state),state.layoutMode,(text,size)=>fonts.regular.widthOfTextAtSize(printableLine(text),size));
   const {widthMm,fontSizePt,lineHeightMm,lines}=fit;
   if(!fit.fits)throw new PdfLayoutError('Kontakt- oder Bezugsangaben sind zu lang. Bitte kürzen, damit sie gut lesbar bleiben.','info-overflow');
 
   lines.forEach((line, index) => {
-    const textWidthPt = fonts.regular.widthOfTextAtSize(printableText(line.text), fontSizePt);
+    const textWidthPt = fonts.regular.widthOfTextAtSize(printableLine(line.text), fontSizePt);
     const topMm = layout.infoTopMm + index * lineHeightMm;
     drawTextTop(pdfPage, line.text, {
       xMm: 125 + widthMm - textWidthPt / (72 / 25.4),
@@ -313,7 +315,7 @@ function addPage(pdfDocument, diagnostics) {
 }
 
 function drawTextTop(pdfPage, value, options) {
-  const text = printableText(value);
+  const text = printableLine(value);
   if (!text) return;
   pdfPage.drawText(text, {
     x: mmToPt(options.xMm),
@@ -337,7 +339,7 @@ function drawStyledLine(page,line,fonts,pdf) {
   for(const run of line.runs){
     const font=fonts[fontStyleKey(run)]||fonts.regular;
     if(!keys.has(font.ref))keys.set(font.ref,page.node.newFontDictionary(font.name,font.ref));
-    operators.push(pdf.setFontAndSize(keys.get(font.ref),line.fontSizePt),pdf.showText(font.encodeText(printableText(run.text))));
+    operators.push(pdf.setFontAndSize(keys.get(font.ref),line.fontSizePt),pdf.showText(font.encodeText(printableLine(run.text))));
   }
   operators.push(pdf.endText(),pdf.popGraphicsState());page.pushOperators(...operators);
 }
@@ -399,7 +401,7 @@ function assertSupportedCharacters(state, fonts, textFonts) {
   }
   if(state.letterhead.enabled)for(const [key,style] of [['title','semibold'],['subtitle','regular'],['contact','regular'],['footer','regular']])unsupported.push(...unsupportedCharacters(state.letterhead[key],new Set(fonts[style].getCharacterSet())));
   if (unsupported.length) {
-    const shown = [...new Set(unsupported)].slice(0, 8).join(" ");
+    const shown = [...new Set(unsupported.map(describeCharacter))].slice(0, 8).join(" ");
     throw new PdfLayoutError(
       `Die eingebettete Schrift unterstützt folgende Zeichen nicht: ${shown}. Bitte ersetze diese Zeichen für den PDF-Export.`,
       "unsupported-characters",

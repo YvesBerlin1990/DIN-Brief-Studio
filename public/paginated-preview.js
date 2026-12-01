@@ -4,8 +4,17 @@ import { signatureLayout } from './document-assets.js';
 export function beginInlineEditing(element){
   if(!element.classList.contains('paginated-inline'))return;
   for(const spacer of element.querySelectorAll('.pagination-line-break'))spacer.remove();
-  for(const hidden of element.querySelectorAll('.pagination-omitted'))hidden.replaceWith(...hidden.childNodes);
+  for(const hidden of element.querySelectorAll('.pagination-omitted,.pagination-tab'))hidden.replaceWith(...hidden.childNodes);
   element.classList.remove('paginated-inline');delete element.dataset.lineLayout;
+}
+
+// Ein Tabulator wird wie im PDF als ein Leerzeichen gezeigt (.pagination-tab).
+// Der Text selbst bleibt unverändert, damit das Feld beim Bearbeiten stimmt.
+function appendPrintedText(fragment,text){
+  text.split(/(\t)/).forEach(part=>{
+    if(part==='\t'){const tab=document.createElement('span');tab.className='pagination-tab';tab.textContent=part;fragment.append(tab);}
+    else if(part)fragment.append(document.createTextNode(part));
+  });
 }
 
 function showInlineLines(element,block,text,lineHeight){
@@ -14,11 +23,12 @@ function showInlineLines(element,block,text,lineHeight){
   if(element.dataset.lineLayout===key)return;
   const fragment=document.createDocumentFragment();let offset=0,previous=null;
   const addHidden=end=>{if(end>offset){const span=document.createElement('span');span.className='pagination-omitted';span.textContent=text.slice(offset,end);fragment.append(span);offset=end;}};
-  for(const line of block.lines.filter(line=>line.runs.length)){
+  // Eine leere letzte Zeile nach einem Umbruch bekommt wie im PDF ihren Platz.
+  for(const line of block.lines.filter((line,index,all)=>line.runs.length||(index>0&&index===all.length-1))){
     addHidden(line.sourceFrom);
     const gap=previous?previewTop(line.pageIndex,line.topMm)-previewTop(previous.pageIndex,previous.topMm)-lineHeight:previewTop(line.pageIndex,line.topMm)-previewTop(block.lines[0].pageIndex,block.lines[0].topMm);
     if(previous||gap>0){const spacer=document.createElement('span');spacer.className='pagination-line-break';spacer.style.height=`${Math.max(0,gap)}mm`;spacer.contentEditable='false';spacer.setAttribute('aria-hidden','true');fragment.append(spacer);}
-    fragment.append(document.createTextNode(text.slice(line.sourceFrom,line.sourceTo)));offset=line.sourceTo;previous=line;
+    appendPrintedText(fragment,text.slice(line.sourceFrom,line.sourceTo));offset=line.sourceTo;previous=line;
   }
   addHidden(text.length);element.replaceChildren(fragment);element.classList.add('paginated-inline');element.dataset.lineLayout=key;
 }
@@ -38,8 +48,7 @@ export function createPaginatedPreview({page,content,body,guides,textEditors,get
     const state=getState();
     if(!textEditors.setPagination(plan,state.bodyDocument))return;
     page.classList.add('paginated-letter');content.style.top='0mm';
-    page.style.setProperty('--pagination-line-height',`${plan.lineHeightMm}mm`);
-    const fields={subject:'previewSubject',salutation:'previewSalutation',closing:'previewClosing',signature:'previewSignature'};
+    page.style.setProperty('--pagination-line-height',`${plan.lineHeightMm}mm`);    const fields={subject:'previewSubject',salutation:'previewSalutation',closing:'previewClosing',signature:'previewSignature'};
     for(const [kind,id] of Object.entries(fields)){
       const element=document.getElementById(id),block=plan.blocks.find(block=>block.kind===kind);
       position(element,block?.lines||[]);showInlineLines(element,block,String(state[kind==='signature'?'senderName':kind]||''),plan.lineHeightMm);
@@ -49,7 +58,7 @@ export function createPaginatedPreview({page,content,body,guides,textEditors,get
     attachments.replaceChildren();
     const attachmentLines=plan.commands.filter(line=>line.kind==='attachment'||line.kind==='attachments-title');
     attachments.hidden=!attachmentLines.length;
-    for(const line of attachmentLines){const row=document.createElement('div');row.textContent=line.text;row.className='paginated-attachment';row.style.top=`${previewTop(line.pageIndex,line.topMm)}mm`;if(line.kind==='attachments-title')row.style.fontWeight='600';attachments.append(row);}
+    for(const line of attachmentLines){const row=document.createElement('div');row.textContent=line.text.replaceAll('\t',' ');row.className='paginated-attachment';row.style.top=`${previewTop(line.pageIndex,line.topMm)}mm`;if(line.kind==='attachments-title')row.style.fontWeight='600';attachments.append(row);}
     const image=document.getElementById('previewSignatureImage');
     if(plan.signature){image.style.top=`${previewTop(plan.signature.pageIndex,plan.signature.topMm)}mm`;image.style.height='0';const img=image.querySelector('img');if(img){img.style.top='0';img.style.width=`${plan.signature.widthMm}mm`;img.style.height=`${plan.signature.heightMm}mm`;}}
     const height=297*plan.pageCount+PREVIEW_PAGE_GAP_MM*(plan.pageCount-1);

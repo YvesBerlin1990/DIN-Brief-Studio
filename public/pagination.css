@@ -10,7 +10,10 @@
 .paginated-editor { position:relative;width:165mm;margin:0!important;padding:0!important;min-height:0!important;line-height:var(--pagination-line-height)!important; }
 .paginated-editor :is(ul,ol,li) { display:contents!important;list-style:none!important;margin:0!important;padding:0!important; }
 .paginated-editor .paginated-paragraph { position:absolute;margin:0!important;padding:0!important;white-space:pre!important;line-height:var(--pagination-line-height)!important;font-kerning:none;font-variant-ligatures:none; }
-.paginated-paragraph[data-marker]:not([data-marker=''])::before { content:attr(data-marker);position:absolute;left:-7mm;top:0;font-weight:400; }
+.paginated-paragraph[data-marker]:not([data-marker=''])::before { content:attr(data-marker);position:absolute;left:calc(-1 * var(--marker-width, 7mm));top:0;font-weight:400;font-style:normal; }
+/* Ein Tabulator wird wie im PDF und in Word als ein Leerzeichen gezeigt: tab-size:0 blendet ihn aus, ::before setzt das Leerzeichen. */
+.pagination-tab { tab-size:0; }
+.pagination-tab::before { content:' '; }
 .paginated-editor br,.paginated-editor .pagination-omitted { display:none; }
 .pagination-line-break { display:block;margin:0;padding:0;pointer-events:none;user-select:none; }
 .paginated-letter .letter-content .paginated-inline { white-space:pre; }

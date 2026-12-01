@@ -96,15 +96,15 @@ const placeholderPattern = /\[[^\]\n]{2,100}\]|\b(?:zum|bis|ab|vom|am)\s+(?:\.{3
 
 export function splitLines(value) {
   return String(value || "")
-    .split(/\r?\n/)
+    .split(/\r\n?|\n/)
     .map((line) => line.trim())
     .filter(Boolean);
 }
 
 export function splitParagraphs(value) {
   return String(value || "")
-    .split(/\r?\n\s*\r?\n/)
-    .map((paragraph) => paragraph.replace(/\r?\n/g, " ").trim())
+    .split(/(?:\r\n?|\n)\s*(?:\r\n?|\n)/)
+    .map((paragraph) => paragraph.replace(/\r\n?|\n/g, " ").trim())
     .filter(Boolean);
 }
 
@@ -143,7 +143,7 @@ export function wrapText(text, widthMm, fontSizePt, options = {}) {
   const measure = options.measure || defaultMeasureTextPt;
   const bold = Boolean(options.bold);
   const maxWidthPt = mmToPt(widthMm);
-  const sourceLines = String(text || "").split(/\r?\n/);
+  const sourceLines = String(text || "").split(/\r\n?|\n/);
   const output = [];
 
   for (const sourceLine of sourceLines) {
@@ -253,7 +253,7 @@ export function estimateFlowPageCount(state, options = {}) {
   const blocks = [
     { runs:[{text:state?.subject || '',bold:true}], afterMm:Number(spacing.subjectSalutation)||8 },
     { runs:[{text:state?.salutation || ''}], afterMm:Number(spacing.salutationBody)||4.2 },
-    ...bodyBlocks(normalizeBodyDocument(state?.bodyDocument,state?.bodyText||'')).map((block,index,blocks)=>({
+    ...bodyBlocks(normalizeBodyDocument(state?.bodyDocument,state?.bodyText||''),{fontSizePt,measure:(text,size,run)=>measure(text,size,Boolean(run?.bold))}).map((block,index,blocks)=>({
       ...block,afterMm:index===blocks.length-1?Number(spacing.bodyClosing)||8:block.list&&blocks[index+1]?.list?1.5:4.2,
     })),
     { runs:[{text:state?.closing||''}], afterMm:Number(spacing.closingSignature)||20 },
