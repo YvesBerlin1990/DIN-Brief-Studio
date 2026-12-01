@@ -2,7 +2,7 @@
 
 <h1 align="center">DIN-Brief Studio</h1>
 
-<p align="center">Schreib deine Briefe, behalte den Überblick und gib sie als PDF aus.<br />Für Windows. Lokal und ohne Konto.</p>
+<p align="center">Schreib deine Briefe, behalte den Überblick und gib sie als PDF oder Word-Datei aus.<br />Für Windows 11 x64. Lokal und ohne Konto.</p>
 
 <p align="center">
   <img src="docs/badges/version.svg" alt="Version 0.11.0" />
@@ -13,6 +13,8 @@
 </p>
 
 <p align="center"><a href="https://github.com/YvesBerlin1990/DIN-Brief-Studio/releases/latest"><strong>Windows-Version herunterladen</strong></a> · <a href="docs/anleitung.md">Anleitung</a> · <a href="docs/veroeffentlichen.md">Neue Version veröffentlichen</a> · <a href="docs/entwicklung.md">Entwicklung</a></p>
+
+DIN-Brief Studio ist eine Desktop-App für private Briefe nach DIN 5008. Du schreibst direkt auf dem Brief, verwaltest deine Entwürfe auf dem PC und speicherst fertige Schreiben als PDF oder bearbeitbare Word-Datei. Zum Schreiben, Verwalten und Exportieren brauchst du keine Internetverbindung.
 
 ## Was die App kann
 
@@ -67,11 +69,13 @@ Du findest 30 Briefvorlagen für private Anliegen – etwa Wohnen, Verträge, Be
 
 ## Deine Daten
 
-Briefe und beigefügte Dateien bleiben auf deinem PC. Zum Schreiben brauchst du kein Konto. Mit **Alle Daten sichern** nimmst du Briefe, frühere Fassungen, Papierkorb, Anlagen und eigene Vorlagen mit. **Sicherung einlesen** fügt gesicherte Briefe als zusätzliche Kopien hinzu; Adressen, Textbausteine und Briefköpfe, die es schon genauso gibt, werden nicht doppelt übernommen. Wird eine Sicherung größer als 128 MB, bietet die App an, sie ohne PDF- und Bilddateien zu speichern.
+Briefe und beigefügte Dateien bleiben auf deinem PC. Die App speichert deine Änderungen automatisch unter `%APPDATA%\DIN-Brief Studio`. Eine Anmeldung ist nicht erforderlich.
+
+Mit **Alle Daten sichern** nimmst du Briefe, frühere Fassungen, Papierkorb, Anlagen und eigene Vorlagen mit. **Sicherung einlesen** fügt gesicherte Briefe als zusätzliche Kopien hinzu; Adressen, Textbausteine und Briefköpfe, die es schon genauso gibt, werden nicht doppelt übernommen. Wird eine Sicherung größer als 128 MB, bietet die App an, sie ohne PDF- und Bilddateien zu speichern.
 
 Die Windows-App legt tägliche lokale Sicherungen an und behält sieben Sicherungstage. Eine Deinstallation entfernt den Datenordner nicht. Bewahre zusätzlich eine eigene Sicherung an einem zweiten Ort auf. Die [Anleitung](docs/anleitung.md) erklärt Speicherort und Wiederherstellung.
 
-Ein Online-Konto gibt es nicht mehr; die App stellt keine Verbindung zu Online-Speichern her. Briefe, die mit einer früheren Version einem Konto zugeordnet waren, übernimmt sie beim Start einmalig in die lokale Ablage.
+Für einen anderen PC verwendest du eine vollständige Sicherung oder eine bearbeitbare `.dinbrief`-Datei. Die [Anleitung](docs/anleitung.md) beschreibt beide Wege.
 
 ## Briefaufbau nach DIN 5008
 
