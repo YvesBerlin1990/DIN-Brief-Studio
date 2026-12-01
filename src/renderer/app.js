@@ -3,17 +3,18 @@ import { createPaginatedPreview, beginInlineEditing } from './scripts/ui/paginat
 import {createTemplatesPage} from "./scripts/ui/templates-ui.js";
 import {templates,templatePresentation,templateCategories,templateGuidance,templateReviewDate} from "./scripts/letter/letter-templates.js";
 import { accountStorageKey, migrateLegacyAccountStorage, canonicalJson, removeRetiredCloudEntries } from "./scripts/library/workspace-scope.js";
+import { migrateAccountWorkspaces } from "./scripts/library/account-migration.js";
 import { createWorkspaceStorage } from "./scripts/library/workspace-storage.js";
 import { createDocument, inspectLibrary, parseWorkspaceArchive, importDocument, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash } from "./scripts/library/document-library.js";
 import { normalizeBodyDocument, bodyDocumentText, bodyDocumentHtml, bodyDocumentFromText, bodyBlocks, normalizeTypography } from "./scripts/letter/letter-text.js";
 import { createTextEditors } from "./scripts/ui/text-editor.js";
 import { createSpellingTools, normalizePersonalWords } from "./scripts/ui/spelling.js";
-import { normalizeDocumentExtras, normalizeLetterhead, letterheadLayout, normalizeLetterheads, readStoredLetterheads, letterAssetRefs, workspaceAssetRefs, ARCHIVE_LIMIT, LETTERHEAD_LIMIT } from "./scripts/library/document-assets.js";
+import { normalizeDocumentExtras, normalizeLetterhead, letterheadLayout, normalizeLetterheads, readStoredLetterheads, workspaceAssetRefs, ARCHIVE_LIMIT, LETTERHEAD_LIMIT } from "./scripts/library/document-assets.js";
 import { createAssetStore } from "./scripts/library/asset-storage.js";
 import { createDocumentExtras } from "./scripts/ui/document-extras.js";
 import { normalizeAddressFields, effectiveSenderLine, buildSenderLine, senderInformationLines, letterInformationRows } from "./scripts/letter/address-tools.js";
 import { createAddressTools } from "./scripts/ui/address-ui.js";
-import { normalizeFiling, hasMeaningfulFiling, setDocumentFiling, queryDocuments, reminderLabel, reminderState, FILING_STATUSES, activityDate } from "./scripts/library/document-filing.js";
+import { normalizeFiling, setDocumentFiling, queryDocuments, reminderLabel, reminderState, FILING_STATUSES, activityDate } from "./scripts/library/document-filing.js";
 import { createFilingTools } from "./scripts/ui/filing-ui.js";
 import {isLibraryPlaceholder,renderLibraryRows,renderLibraryPreview} from "./scripts/ui/library-view.js";
 import {
@@ -2887,46 +2888,24 @@ async function openRenderedPdf(mode) {
 
 // Frühere Versionen konnten Briefe einem Online-Konto zuordnen. Diese Briefe werden einmalig in die
 // lokale Ablage übernommen; die ursprünglichen Kontodaten bleiben unverändert erhalten.
-const ACCOUNT_RESCUE_KEY = "din-brief-studio.accountRescue.v1";
 async function rescueAccountWorkspaces() {
+  fileImportsInProgress++;
   try {
-    const done = new Set(JSON.parse(appStorage.getItem(ACCOUNT_RESCUE_KEY) || "[]"));
-    const prefix = `${LIBRARY_KEY}.account.`;
-    const scopes = (appStorage.keys?.() || []).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length)).filter(uid => uid && uid !== LOCAL_USER.uid && !done.has(uid));
-    if (!scopes.length) return;
-    let copied = 0;
-    for (const uid of scopes) {
-      const before = documents.length;
-      await copyWorkspaceToScope(uid, LOCAL_USER.uid);
-      copied += Math.max(0, documents.length - before);
-      done.add(uid);
-      appStorage.setItem(ACCOUNT_RESCUE_KEY, JSON.stringify([...done]));
-    }
-    await appStorage.flush();
-    if (copied) { renderDocumentLibrary(); elements.status.textContent = `${copied} ${copied === 1 ? "Brief" : "Briefe"} aus deinem früheren Konto in die lokale Ablage übernommen`; }
+    await globalThis.studioFlush();
+    const result = await migrateAccountWorkspaces(appStorage, assetStore, {
+      beforeCommit: () => globalThis.studioFlush(),
+      onCommit: () => { loadAccountData(LOCAL_USER.uid); render(); renderDocumentLibrary(); },
+    });
+    if (result.migrated) elements.status.textContent = "Daten aus deinen früheren Konten in die lokale Ablage übernommen";
+    if (result.failures.length) showAccountMigrationWarning();
   } catch {
-    elements.status.textContent = "Briefe aus dem früheren Konto konnten nicht übernommen werden. Sie bleiben gespeichert.";
-  }
+    showAccountMigrationWarning();
+  } finally { fileImportsInProgress--; }
 }
 
-async function copyWorkspaceToScope(from,to) {
-  fileImportsInProgress++;
-  try{
-  await globalThis.studioFlush();
-  const read=(key,fallback,scope)=>{try{return JSON.parse(appStorage.getItem(accountStorageKey(key,scope))||JSON.stringify(fallback));}catch{return structuredClone(fallback);}};
-  const sourceDocuments=inspectLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,from))).documents.filter(item=>hasMeaningfulDraft(item.letter)||hasMeaningfulFiling(item.filing)||item.revisions.length||item.deletedAt||letterAssetRefs(item.letter).length||item.letter.letterhead?.enabled),sourceHeads=readStoredLetterheads(read(LETTERHEADS_KEY,[],from)).letterheads;
-  for(const ref of workspaceAssetRefs(sourceDocuments,sourceHeads))await assetStore.put(await assetStore.get(ref.id,from),to);
-  const targetDocuments=inspectLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,to))).documents;targetDocuments.push(...sourceDocuments.map(item=>importDocument(item)));
-  appStorage.setItem(accountStorageKey(LIBRARY_KEY,to),JSON.stringify(targetDocuments));
-  const addCopies=(key,source,limit=Infinity)=>{
-    const target=mergeWithoutDuplicates(read(key,[],to),source).slice(0,Math.max(limit,read(key,[],to).length));
-    appStorage.setItem(accountStorageKey(key,to),JSON.stringify(target));return target;
-  };
-  const senders=addCopies(SENDER_PROFILES_KEY,read(SENDER_PROFILES_KEY,[],from)),receivers=addCopies(RECIPIENTS_KEY,read(RECIPIENTS_KEY,[],from)),texts=addCopies(SNIPPETS_KEY,read(SNIPPETS_KEY,[],from)),heads=addCopies(LETTERHEADS_KEY,sourceHeads,LETTERHEAD_LIMIT);
-  const words=[...new Set([...read(PERSONAL_WORDS_KEY,[],to),...read(PERSONAL_WORDS_KEY,[],from)])];appStorage.setItem(accountStorageKey(PERSONAL_WORDS_KEY,to),JSON.stringify(words));
-  if(to===currentUserId){documents=targetDocuments;senderProfiles=senders;recipients=receivers;snippets=texts;letterheads=heads;personalWords=words;spellingTools?.setPersonalWords(words);hydrateCollections();render();}
-  await appStorage.flush();
-  }finally{fileImportsInProgress--;}
+function showAccountMigrationWarning() {
+  document.getElementById("storageWarningMessage").textContent = "Einige Daten aus früheren Konten konnten nicht übernommen werden. Die ursprünglichen Daten bleiben gespeichert. Die Übernahme wird beim nächsten Start erneut versucht. Bitte prüfe deine Sicherungen.";
+  document.getElementById("storageWarningDialog").showModal();
 }
 
 function splitLines(value) {
