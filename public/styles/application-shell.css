@@ -12,8 +12,7 @@
   body .header-new-document {min-height:42px;font-size:16px!important;box-shadow:none!important;}
   body .document-toolbar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;padding:16px 28px 0;}
   body .document-heading {min-width:0;}
-  body .document-name-label {font-size:14px!important;}
-  body .document-name-hint {font-size:14px!important;margin-top:3px;}
+
   body .document-tools {justify-content:flex-end;}
   body .document-toolbar .workflow-nav {grid-column:1/-1;display:flex;gap:28px;align-items:center;justify-self:start;width:auto;border:0;border-radius:0;background:transparent;padding:0;margin:0;}
   body .document-toolbar .workflow-step {display:inline-flex;align-items:center;border:0;min-height:44px;padding:10px 0;gap:8px;background:transparent;border-radius:0;color:var(--muted);font-size:16px!important;box-shadow:none;}
@@ -25,7 +24,7 @@
   body .library-page-heading h1 {font-size:clamp(32px,2.4vw,40px);line-height:1.25;letter-spacing:-.7px;font-weight:600;margin:0;}
   body .workspace[data-app-view="library"] .studio-topbar #status {position:static;max-width:320px;}
   body .library-page-heading p {font-size:18px;color:var(--muted);margin:10px 0 0;line-height:1.6;}
-  body .library-page-shortcuts {display:flex;gap:10px;flex-wrap:wrap;}
+
   body .library-page :is(button,input,select) {font-size:17px!important;line-height:1.5;}
   body .library-page :is(button,summary,label) {font-family:"Segoe UI","Source Sans 3",sans-serif;}
   body .library-page button:not([data-icon])::before {display:none;}
@@ -96,7 +95,7 @@
   body .brief-details-action button {width:100%;white-space:normal;}
   body .creation-step-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line);}
   body .creation-step-actions button {flex:1 1 180px;min-height:44px;white-space:normal;}
-  body .step-inspector h2.creation-options-title {font-size:18px!important;margin:28px 0 10px;line-height:1.4;font-weight:600;}
+
   body .step-inspector .sender-address-hint {font-size:16px!important;line-height:1.55;color:var(--muted);}
   body #stepExport .review-panel {padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;}
   body .review-issues {list-style:none;margin:18px 0;padding:0;}
@@ -174,8 +173,8 @@
   body .studio-topbar #status[data-save-state="error"]::before {background:var(--danger);}
   /* Im Editor ist keine Hauptseite aktiv; die Hauptaktion ist der nächste Schritt. */
   body .workspace[data-app-view="editor"] .primary-navigation-item {color:var(--muted);border-bottom-color:transparent;}
-  body .workspace[data-app-view="editor"] .studio-topbar .header-new-document,body .document-tools #toolbarPdf {background:#fff;border:1px solid var(--line-strong);color:var(--accent-dark);}
-  body .workspace[data-app-view="editor"] .studio-topbar .header-new-document:hover,body .document-tools #toolbarPdf:hover {background:var(--accent-soft);border-color:var(--accent-border);}
+  body .workspace[data-app-view="editor"] .studio-topbar .header-new-document {background:#fff;border:1px solid var(--line-strong);color:var(--accent-dark);}
+  body .workspace[data-app-view="editor"] .studio-topbar .header-new-document:hover {background:var(--accent-soft);border-color:var(--accent-border);}
   body .document-tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
   /* Hauptaktion der Briefangaben bleibt am unteren Rand der Seitenleiste sichtbar. */
   body .step-inspector .address-editor-actions {position:sticky;bottom:0;z-index:3;margin:0 -25px;padding:14px 25px 18px;background:#fbfcfe;border-top:1px solid var(--line);}

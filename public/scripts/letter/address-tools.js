@@ -63,9 +63,6 @@ export function splitRecipientAddress(value,kind='free') {
   const route=lines.at(-2),postbox=/^Postfach\s+\S/iu.test(route);
   return {kind:postbox?'postbox':'street',name:lines[0],addition:lines.slice(1,-2).join('\n'),route:postbox?route.replace(/^Postfach\s+/iu,''):route,postalCode:locality[1],city:locality[2]};
 }
-export function addressHint(kind) {
-  return ({free:'Name, Straße oder Postfach und Ort untereinander eintragen. Bei Auslandspost das Zielland in die letzte Zeile setzen.',street:'Name, Straße und Hausnummer sowie Postleitzahl und Ort jeweils in einer Zeile. Ohne Leerzeilen.',postbox:'Die Postfachnummer steht anstelle von Straße und Hausnummer. Name, Postfach und Ort ohne Leerzeilen eintragen.',international:'Die Ortszeile nach den Regeln des Ziellands schreiben. Ort und Zielland in Großbuchstaben; das Zielland steht in der letzten Zeile. Keine Länderkürzel vor der Postleitzahl.'})[kind]||'';
-}
 export function addressSearch(items,query) {
   const normalize=value=>text(value).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('de-DE').replace(/ß/g,'ss');
   const terms=normalize(query).trim().split(/\s+/).filter(Boolean);

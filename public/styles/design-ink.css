@@ -244,10 +244,8 @@
   body .studio-dialog { border-color: var(--line); border-radius: 14px; box-shadow: 0 24px 70px rgba(45, 38, 25, .22); }
   body :is(.dialog-head, .assistant-head, .dialog-foot, .assistant-foot) { background: var(--surface); border-color: var(--line); }
   body .studio-dialog :is(.dialog-head, .assistant-head) h2 { font-family: var(--font-display) !important; font-weight: 600; letter-spacing: -.1px; }
-  body .start-option-primary { background: var(--accent-soft); border-color: var(--accent-border); }
-  body .start-option-mark { background: var(--accent-soft); color: var(--accent); }
-  body .assistant-stepper { background: var(--surface); }
-  body .assistant-step.is-active, body .assistant-progress-step.active { border-color: var(--accent); background: var(--accent-soft); }
+
+  body .assistant-step.is-active { border-color: var(--accent); background: var(--accent-soft); }
 }
 
 /* Engere Fenster: Seitenleisten-Schalter nur als Symbol (Name bleibt für Screenreader und Tooltip) */

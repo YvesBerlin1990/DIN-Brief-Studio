@@ -1,5 +1,5 @@
 @media screen {
-  body #openDocumentFiling::before,body :is(.address-builder,.filing-dialog,.library-results,.reminder-notice) button:not([data-icon])::before { display:none; }
+  body #openDocumentFiling::before,body :is(.address-builder,.filing-dialog,.reminder-notice) button:not([data-icon])::before { display:none; }
   body .address-check { display:flex !important;align-items:flex-start;gap:10px;font-size:16px;line-height:1.5;font-weight:400; }
   body .address-check input { width:18px;height:18px;margin-top:3px;flex-shrink:0; }
   body :is(.address-builder,.sender-country-options) { margin:5px 0 10px;border-top:1px solid var(--line);padding-top:12px;min-width:0; }
@@ -21,11 +21,10 @@
   body .filing-reminder { border-top:1px solid var(--line);padding-top:18px;margin-top:24px; }
   body .filing-dialog .dialog-foot { display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px; }
   body .library-filters { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0; }
-  body .library-search-help { margin-top:-8px; }
+
   body .library-sort-options { margin-bottom:15px; }
   body .library-sort-options select { margin-top:10px; }
-  body .library-results { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:8px; }
-  body .library-results button { padding:5px 9px; }
+
   body .document-filing-label { display:block;font-size:14px !important;color:var(--muted);line-height:1.55;overflow-wrap:anywhere; }
   body .document-reminder-due { color:var(--accent-dark); }
   body .document-row-actions { max-width:390px; }

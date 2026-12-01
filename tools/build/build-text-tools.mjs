@@ -11,8 +11,8 @@ const prepared=await Promise.all([
   copyFile(join(dictionary,'index.aff'),'public/assets/dictionaries/de.aff'),
   copyFile(join(dictionary,'index.dic'),'public/assets/dictionaries/de.dic'),
   copyFile(join(dictionary,'license'),'public/assets/dictionaries/LICENSE.txt'),
-  build({entryPoints:['ui/editor-entry.js'],outfile:'public/vendor/prosemirror.js',bundle:true,format:'esm',platform:'browser',target:'chrome130',minify:true,legalComments:'eof',metafile:true}),
-  build({entryPoints:['ui/spelling-worker.js'],outfile:'public/vendor/spelling-worker.js',bundle:true,format:'esm',platform:'browser',mainFields:['browser','main','module'],target:'chrome130',minify:true,legalComments:'eof',metafile:true}),
+  build({entryPoints:['tools/build/bundles/editor-entry.js'],outfile:'public/vendor/prosemirror.js',bundle:true,format:'esm',platform:'browser',target:'chrome130',minify:true,legalComments:'eof',metafile:true}),
+  build({entryPoints:['tools/build/bundles/spelling-worker.js'],outfile:'public/vendor/spelling-worker.js',bundle:true,format:'esm',platform:'browser',mainFields:['browser','main','module'],target:'chrome130',minify:true,legalComments:'eof',metafile:true}),
 ]);
 const packages=new Set();
 for(const result of prepared)for(const input of Object.keys(result?.metafile?.inputs||{})){
@@ -29,8 +29,8 @@ const sourceNotices={pako:{file:'lib/zlib/deflate.js',title:'Zlib license (zlib 
 async function copyPackageLicense(folder) {
   const metadata=JSON.parse(await readFile(join(folder,'package.json'),'utf8'));
   const candidates=await readdir(folder),filename=candidates.find(name=>/^licen[sc]e(?:\.(?:md|txt))?$/i.test(name));
-  // Pakete ohne eigene Lizenzdatei bekommen einen Ersatztext aus ui/licenses/ersatz.
-  let license=await readFile(filename?join(folder,filename):`ui/licenses/ersatz/${metadata.name.replaceAll('/','-')}-LICENSE.txt`,'utf8');
+  // Pakete ohne eigene Lizenzdatei bekommen einen Ersatztext aus tools/build/bundles/licenses/ersatz.
+  let license=await readFile(filename?join(folder,filename):`tools/build/bundles/licenses/ersatz/${metadata.name.replaceAll('/','-')}-LICENSE.txt`,'utf8');
   const extra=sourceNotices[metadata.name];
   if(extra) {
     const lines=(await readFile(join(folder,extra.file),'utf8')).split(/\r?\n/),block=[];
@@ -67,13 +67,13 @@ while(pending.length) {
   const metadata=await copyPackageLicense(folder);
   for(const name of Object.keys(metadata.dependencies||{})) pending.push(findPackage(name,folder));
 }
-for(const entry of await readdir('ui/licenses',{withFileTypes:true})) {
+for(const entry of await readdir('tools/build/bundles/licenses',{withFileTypes:true})) {
   if(!entry.isFile()) continue;
   licenseFiles.add(entry.name);
-  await copyFile(join('ui/licenses',entry.name),join('public/vendor/licenses',entry.name));
+  await copyFile(join('tools/build/bundles/licenses',entry.name),join('public/vendor/licenses',entry.name));
 }
 // Der Ausgabeordner enthält ausschließlich erzeugte Kopien. Zusätzliche
-// Quelltexte gehören nach ui/licenses, damit jeder Build sie mitnimmt.
+// Quelltexte gehören nach tools/build/bundles/licenses, damit jeder Build sie mitnimmt.
 for(const entry of await readdir('public/vendor/licenses',{withFileTypes:true})) {
   if(entry.isFile() && entry.name.endsWith('.txt') && !licenseFiles.has(entry.name)) {
     await unlink(join('public/vendor/licenses',entry.name));

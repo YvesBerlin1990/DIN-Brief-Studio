@@ -374,13 +374,6 @@ async function resolveFontBytes(options) {
   return loadTextFontBytes("sans");
 }
 
-async function assertFontResponse(response) {
-  if (!response.ok) {
-    throw new PdfLayoutError("Die PDF-Schrift konnte nicht geladen werden.", "font-load");
-  }
-  return new Uint8Array(await response.arrayBuffer());
-}
-
 function assertSupportedCharacters(state, fonts, textFonts) {
   const regularSet = new Set(fonts.regular.getCharacterSet());
   const semiboldSet = new Set(fonts.semibold.getCharacterSet());

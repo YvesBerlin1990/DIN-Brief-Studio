@@ -277,9 +277,7 @@ test("account storage isolates users and migrates legacy data only once", () => 
 });
 
 test("assistant remains available and covers six guided steps before applying", () => {
-  assert.match(source.html, /id="startDialog"[^>]+aria-labelledby="startDialogTitle"/);
-  assert.match(source.html, />Neuen Brief mit Assistent</);
-  assert.match(source.html, />Neuen Brief selbst bearbeiten</);
+  assert.match(source.html, /id="startAssistant"[^>]*role="menuitem"><strong>Mit Schreibhilfe</);
   assert.match(source.html, /id="assistantDialog"[^>]+aria-labelledby="assistantDialogTitle"/);
   assert.equal((source.html.match(/data-assistant-step="/g) || []).length, 6);
   assert.match(source.html, /id="assistantSituation"[^>]*required/);
@@ -287,9 +285,6 @@ test("assistant remains available and covers six guided steps before applying", 
   assert.match(source.html, /id="libraryPage"/);
   assert.match(source.app, /setActiveStep\("letter"\)/);
   assert.match(source.app, /Dein Brief ist vorbereitet/);
-  assert.match(source.ui2026, /\.start-dialog\s*\{[^}]*height: fit-content;[^}]*max-height: calc\(100dvh - 32px\);[^}]*margin: auto;/);
-  assert.match(source.ui2026, /\.start-dialog-shell\s*\{[^}]*align-content: start;[^}]*min-height: 0;[^}]*overflow-y: auto;/);
-  assert.match(source.ui2026, /\.start-option\s*\{[^}]*min-height: 70px;[^}]*padding: 11px 14px;/);
   assert.match(
     source.ui2026,
     /\.assistant-dialog\s*\{[^}]*height: fit-content;[^}]*max-height: calc\(100dvh - 32px\);[^}]*margin: auto;[^}]*overflow: hidden;/,

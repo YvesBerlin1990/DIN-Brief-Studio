@@ -454,34 +454,6 @@
         </section>
       </section>
 
-      <dialog id="startDialog" class="studio-dialog start-dialog" aria-labelledby="startDialogTitle" data-no-backdrop-close>
-        <div class="dialog-shell start-dialog-shell">
-          <header class="dialog-head">
-            <div>
-              <p class="dialog-kicker">Willkommen</p>
-              <h2 id="startDialogTitle">Wie möchtest du beginnen?</h2>
-            </div>
-          </header>
-          <p class="panel-intro">
-            Der Assistent führt dich Schritt für Schritt durch den Brief. Danach kannst du alles noch ändern.
-          </p>
-          <div class="start-options">
-            <button id="continueDraft" class="start-option" type="button">
-              <span class="start-option-icon" aria-hidden="true">↗</span>
-              <span><strong>Gespeicherten Brief weiterbearbeiten</strong><small>Den zuletzt automatisch gespeicherten Entwurf öffnen.</small></span>
-            </button>
-            <button id="chooseAssistant" class="start-option featured" type="button">
-              <span class="start-option-icon" aria-hidden="true">✦</span>
-              <span><strong>Neuen Brief mit Assistent</strong><small>Beantworte die Fragen Schritt für Schritt.</small></span>
-            </button>
-            <button id="chooseManual" class="start-option" type="button">
-              <span class="start-option-icon" aria-hidden="true">✎</span>
-              <span><strong>Neuen Brief selbst bearbeiten</strong><small>Öffne einen leeren Brief und schreibe direkt los.</small></span>
-            </button>
-          </div>
-        </div>
-      </dialog>
-
       <dialog id="assistantDialog" class="studio-dialog assistant-dialog" aria-labelledby="assistantDialogTitle" data-no-backdrop-close>
         <form id="assistantForm" class="dialog-shell assistant-shell">
           <header class="dialog-head assistant-head">
@@ -797,6 +769,7 @@
         </div>
       </dialog>
 
+      <!-- Hält die Vorlagenkennung des Briefs; die Auswahl selbst erfolgt auf der Seite „Vorlagen“. -->
       <div hidden aria-hidden="true"><select id="template">
                   <option value="frei">Freier Brief</option>
                   <option value="kuendigung">Kündigung</option>
@@ -815,7 +788,7 @@
                   <option value="beschwerde">Beschwerde</option>
                   <option value="ratenzahlung">Ratenzahlung / Stundung</option>
                   <option value="versicherung-schaden">Versicherungsfall melden</option>
-                </select><select id="snippetSelect"></select></div>
+                </select></div>
 
       <dialog
         id="detailsDialog"

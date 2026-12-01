@@ -38,7 +38,7 @@ const assetStore = await createAssetStore(globalThis.desktopBridge, () => curren
 const LETTERHEADS_KEY = "din-brief-studio.letterheads.v1";
 const LIBRARY_KEY = "din-brief-studio.library.v1";
 const ACTIVE_DOCUMENT_KEY = "din-brief-studio.activeDocument.v1";
-const LOCAL_USER = { uid: "local", email: "Auf diesem Gerät" };
+const LOCAL_USER = { uid: "local" };
 const PERSONAL_WORDS_KEY = "din-brief-studio.personalWords.v1";
 
 const STORAGE_KEY = "din-brief-studio.v2";
@@ -178,12 +178,6 @@ const elements = Object.fromEntries(
     "recipientEntry",
     "saveRecipientEntry",
     "deleteRecipientEntry",
-    "snippetSelect",
-    "snippetName",
-    "snippetText",
-    "insertSnippet",
-    "saveSnippet",
-    "deleteSnippet",
     "status",
     "connectionStatus",
     "reviewSummary",
@@ -207,10 +201,6 @@ const elements = Object.fromEntries(
     "deadlinePlausibility",
     "registeredMailHint",
     "startAssistant",
-    "startDialog",
-    "continueDraft",
-    "chooseAssistant",
-    "chooseManual",
     "assistantDialog",
     "assistantForm",
     "closeAssistant",
@@ -448,9 +438,6 @@ elements.recipientEntry.addEventListener("change", applyRecipientEntry);
 elements.saveRecipientEntry.addEventListener("click", saveRecipientEntry);
 elements.deleteRecipientEntry.addEventListener("click", deleteRecipientEntry);
 elements.startAssistant.addEventListener("click", beginAssistant);
-elements.continueDraft.addEventListener("click", continueDraft);
-elements.chooseAssistant.addEventListener("click", beginAssistant);
-elements.chooseManual.addEventListener("click", beginManualLetter);
 elements.closeAssistant.addEventListener("click", cancelAssistant);
 elements.assistantBack.addEventListener("click", () => showAssistantStep(assistantStep - 1));
 elements.assistantNext.addEventListener("click", advanceAssistant);
@@ -465,7 +452,6 @@ elements.cancelDetails.addEventListener("click", cancelDetailsEditing);
 elements.detailsForm.addEventListener("submit", saveDetailsEditing);
 elements.confirmCancel.addEventListener("click", () => resolveConfirmation(false));
 elements.confirmAccept.addEventListener("click", () => resolveConfirmation(true));
-elements.startDialog.addEventListener("cancel", (event) => event.preventDefault());
 elements.assistantDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   cancelAssistant();
@@ -1060,7 +1046,6 @@ function syncTextEditing() {
 function hydrateCollections() {
   hydrateSelect(elements.senderProfile, senderProfiles, "Gespeicherten Absender auswählen");
   hydrateSelect(elements.recipientEntry, recipients, "Empfänger auswählen");
-  hydrateSelect(elements.snippetSelect, snippets, "Textbaustein auswählen");
   addressTools?.refreshBook();
 }
 
@@ -1698,15 +1683,6 @@ function informationBlockToHtml() {
   return fit.lines.map(line=>`<p class="info-line">${escapeHtml(line.text)}</p>`).join('');
 }
 
-function informationBlockRows() {
-  return [
-    ["Kundennummer", state.customerId],
-    ["Vertragsnummer", state.contractId],
-    ["Ihr Zeichen", state.theirReference],
-    ["Unser Zeichen", state.ourReference],
-  ].filter(([, value]) => value);
-}
-
 function hasInformationBlockData() {
   return senderInformationLines(state).length > 0 || hasReferenceData();
 }
@@ -2125,25 +2101,6 @@ async function resetLetter() {
   setActiveStep('addresses');elements.recipient.focus();
 }
 
-function openStartChoice() {
-  if (!currentUserId || elements.startDialog.open || elements.assistantDialog.open) return;
-  elements.continueDraft.hidden = !hasCurrentDocumentContent();
-  elements.startDialog.showModal();
-}
-
-function continueDraft() {
-  elements.startDialog.close();
-  setActiveStep(hasMeaningfulDraft(state) ? activeStep : "addresses");
-}
-
-function beginManualLetter() {
-  replaceWithBlankLetter();
-  elements.startDialog.close();
-  setActiveStep("addresses");
-  elements.recipient.focus();
-  elements.status.textContent = "Leerer Brief geöffnet";
-}
-
 function replaceWithBlankLetter() {
   addressTools?.reset();
   const currentDocument = documents.find(item => item.id === activeDocumentId);
@@ -2170,7 +2127,6 @@ function replaceWithBlankLetter() {
 
 function beginAssistant() {
   if (!currentUserId) return;
-  if (elements.startDialog.open) elements.startDialog.close();
 
   hydrateSelect(elements.assistantSenderProfile, senderProfiles, "Neuen Absender eingeben");
   hydrateSelect(elements.assistantRecipientEntry, recipients, "Neuen Empfänger eingeben");
@@ -2522,10 +2478,6 @@ function defaultSnippets() {
 
 function upsertById(items, item) {
   return [...items.filter((existing) => existing.id !== item.id), item];
-}
-
-function stableId(value) {
-  return `${slugify(value)}-${Date.now().toString(36)}`;
 }
 
 async function downloadBlob(blob, filename) {
@@ -2921,9 +2873,7 @@ window.addEventListener('beforeunload',event=>{if(!globalThis.desktopBridge&&app
 
 function assetExportOptions() { const owner=currentUserId;return {assetResolver:ref=>assetStore.get(ref.id,owner),imageResolver:ref=>assetStore.exportImage(ref,owner)}; }
 function syncAddressFields(){Object.assign(state,normalizeAddressFields(state));if(elements.senderWindowLine.value!==state.senderWindowLine)elements.senderWindowLine.value=state.senderWindowLine;setTextIfChanged(elements.previewSenderLine,state.senderWindowLine);}
-function hasCurrentDocumentContent(){return hasMeaningfulDraft(state)||hasMeaningfulFiling(documents.find(item=>item.id===activeDocumentId)?.filing);}
 async function pruneDocumentAssets() { await documentExtras?.whenIdle();persist();await appStorage.flush();if(!fileImportsInProgress)await assetStore.prune(new Set([...workspaceAssetRefs(documents,letterheads),...(templatesUI?.draftAssetRefs()||[])].map(ref=>ref.id))); }
-function hasDocumentExtrasForOutput() {return Boolean(state.letterhead.enabled||state.signatureImage||(state.includeAttachmentFiles&&state.attachmentFiles.length));}
 async function openRenderedPdf(mode) {
   const popup=globalThis.desktopBridge?null:window.open("","_blank");
   try{

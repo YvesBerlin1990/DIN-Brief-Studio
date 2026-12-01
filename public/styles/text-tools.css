@@ -24,28 +24,21 @@
 .spelling-underline { text-decoration:underline wavy #a84662;text-underline-offset:3px;cursor:pointer; }
 @media screen {
   body #bodyText.sr-only { position:absolute;width:1px;height:1px;min-height:0;min-width:0;padding:0;margin:-1px;border:0;overflow:hidden;clip-path:inset(50%); }
-  body .body-editor { gap:10px;min-width:0; }
+
   body .text-toolbar { padding:12px 0 4px;border-top:1px solid var(--line); }
   body .text-font-controls { display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px; }
   body .text-font-controls label { display:grid;gap:6px;min-width:0; }
   body .text-font-controls select { width:100%;min-width:0;padding:9px 24px 9px 10px; }
   body .text-command-row { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px; }
   body .text-command-row > button { padding:8px;justify-content:center;min-width:0; }
-  body .text-format-actions > button { padding:7px 6px; }
+
   body :is(.text-toolbar,.spelling-panel) button:not([data-icon])::before,body .spelling-opener::before { display:none; }
-  body .greeting-fields { margin:0;padding:0 0 10px;border-bottom:1px solid var(--line); }
-  body .greeting-fields summary { cursor:pointer; }
-  body .greeting-fields .field-pair { margin-top:12px; }
+
   body .text-command-row button[aria-pressed='true'] { color:var(--accent-dark);background:var(--accent-soft);border-color:var(--accent-border); }
   body .text-history { margin-bottom:10px; }
-  body .rich-editor { border:1px solid var(--line);border-radius:6px;background:#fff; }
-  body .rich-editor:focus-within { border-color:var(--accent);box-shadow:0 0 0 2px var(--focus); }
-  body .rich-editor .ProseMirror { min-height:250px;padding:14px 15px;font-size:max(16px,var(--brief-font-size,16px)) !important;font-weight:400;line-height:1.6; }
-  body .rich-editor .ProseMirror,body .rich-editor .ProseMirror :where(*) { font-family:var(--brief-font-family,'Source Sans 3'),sans-serif !important; }
-  body .rich-editor .ProseMirror p:last-child { margin-bottom:0; }
-  body .rich-editor .ProseMirror[data-empty='true']::before { content:'Beschreibe dein Anliegen mit den wichtigsten Fakten und dem gewünschten Ergebnis.';float:left;height:0;pointer-events:none;color:#667085; }
-  body .rich-editor .ProseMirror strong,body .text-command-row strong { font-weight:600; }
-  body .rich-editor .ProseMirror em,body .text-command-row em { font-style:italic; }
+
+  body .text-command-row strong { font-weight:600; }
+  body .text-command-row em { font-style:italic; }
   body .spelling-opener { margin-top:4px;justify-content:flex-start; }
   body .spelling-panel { border-top:1px solid var(--line);padding-top:16px;margin-top:8px;min-width:0;font-weight:400; }
   body .spelling-heading { display:flex;align-items:center;justify-content:space-between;gap:8px; }

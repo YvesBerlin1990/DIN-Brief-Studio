@@ -441,10 +441,6 @@ function breakXml() {
   return "<w:r><w:br/></w:r>";
 }
 
-function tabXml() {
-  return "<w:r><w:tab/></w:r>";
-}
-
 function sectionPropertiesXml(state) {
   return `<w:sectPr>
       ${state.letterhead.enabled?'<w:headerReference w:type="first" r:id="rId-header" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>':''}
