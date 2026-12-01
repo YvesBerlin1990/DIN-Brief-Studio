@@ -66,7 +66,7 @@
   body .primary-navigation-item { color: var(--muted); }
   body .primary-navigation-item[aria-current="page"] { color: var(--accent); border-bottom-color: var(--warm); font-weight: 600; }
   body .primary-navigation-item:hover { color: var(--accent); }
-  body .studio-topbar .header-file-action, body .studio-topbar .account-action { color: var(--text); background: transparent; border-color: transparent; }
+  body .studio-topbar .header-file-action { color: var(--text); background: transparent; border-color: transparent; }
   body .studio-topbar .header-file-action { flex: none; width: auto !important; min-width: max-content; }
   body .studio-topbar .header-file-action:hover { background: var(--accent-soft); color: var(--accent-dark); }
 

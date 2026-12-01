@@ -36,7 +36,6 @@
     "test:assets:packaged": "node tools/checks/assets-smoke.cjs --packaged",
     "test:filing": "node tools/checks/addresses-filing-smoke.cjs",
     "test:filing:packaged": "node tools/checks/addresses-filing-smoke.cjs --packaged",
-    "test:sync:rules": "node tools/checks/cloud-integration.mjs",
     "test:creation": "node tools/checks/creation-usability-smoke.cjs",
     "test:creation:packaged": "node tools/checks/creation-usability-smoke.cjs --packaged",
     "test:templates": "node tools/checks/templates-smoke.cjs",

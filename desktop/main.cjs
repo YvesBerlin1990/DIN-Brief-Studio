@@ -1,18 +1,16 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, shell, clipboard, session, safeStorage } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, shell, clipboard, session } = require('electron');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { createStorage } = require('./storage.cjs');
-const { createSessionStorage } = require('./secure-session.cjs');
 const { createUpdates } = require('./updates.cjs');
-const testCloud = process.env.DIN_BRIEF_TEST_PROFILE && process.env.DIN_BRIEF_TEST_EMULATORS ? JSON.parse(process.env.DIN_BRIEF_TEST_EMULATORS) : null;
-if(testCloud && ['auth','firestore','storage'].some(key=>!/^http:\/\/127\.0\.0\.1:\d{4,5}$/.test(testCloud[key]||'')))throw new Error('Ungültige Testumgebung.');
 
 const origin = 'studio://app';
 const root = path.resolve(__dirname, '../public');
-const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebasestorage.googleapis.com "+(testCloud?Object.values(testCloud).join(' '):'')+"; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'";
+// Die App arbeitet vollständig lokal und lädt nichts aus dem Internet.
+const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'";
 const FILE_LIMIT = 128 * 1024 * 1024;
 const CLOSE_TIMEOUT = 8000;
 const TEMP_MAX_AGE = 24 * 60 * 60 * 1000;
@@ -204,10 +202,8 @@ else {
     handle('studio:update-status', () => updates.current());
     storage = createStorage(app.getPath('userData'));
     cleanPreviews();
-    const accountSession=createSessionStorage(app.getPath('userData'),safeStorage);
-    handle('studio:load-session',()=>accountSession.load());
-    handle('studio:save-session',value=>accountSession.save(value));
-    handle('studio:cloud-test-config',()=>testCloud);
+    // Geschützte Anmeldung des entfernten Online-Kontos löschen; Briefe liegen nicht darin.
+    void fs.rm(path.join(app.getPath('userData'), 'anmeldung.geschuetzt'), { force: true }).catch(() => {});
     protocol.handle('studio', async request => {
       try {
         const url = new URL(request.url);

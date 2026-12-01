@@ -122,11 +122,8 @@ body {
   background: var(--accent);
 }
 
-body.auth-pending .workspace {
-  display: none;
-}
-
-body.authenticated .auth-screen {
+/* Bis der lokale Arbeitsbereich geladen ist, bleibt die Oberfläche verborgen. */
+body.app-loading .workspace {
   display: none;
 }
 
@@ -174,85 +171,6 @@ h3 {
   font-family: "Fraunces", Georgia, serif;
   font-weight: 600;
   letter-spacing: 0;
-}
-
-.auth-screen {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: var(--space-6);
-}
-
-.auth-card {
-  width: min(420px, 100%);
-  padding: var(--space-8);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(18px);
-}
-
-.auth-brand {
-  margin-bottom: var(--space-5);
-}
-
-.auth-title {
-  margin-bottom: var(--space-5);
-  font-size: 1.45rem;
-}
-
-.auth-mode-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-1);
-  margin-bottom: var(--space-5);
-  padding: var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: #f1f5f9;
-}
-
-.auth-mode {
-  min-height: 40px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xs);
-  color: var(--muted);
-  background: transparent;
-  font-size: 0.92rem;
-  font-weight: 720;
-}
-
-.auth-mode.active {
-  color: var(--accent-dark);
-  background: var(--paper);
-  border-color: var(--accent-border);
-  box-shadow: var(--shadow-button);
-}
-
-.auth-form {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.auth-actions {
-  display: grid;
-}
-
-.auth-confirm-field {
-  display: none;
-}
-
-body.auth-register .auth-confirm-field {
-  display: grid;
-}
-
-.auth-message {
-  min-height: var(--space-5);
-  margin: 0;
-  color: var(--warn);
-  font-size: 0.88rem;
-  font-weight: 680;
 }
 
 .workspace {
@@ -753,18 +671,6 @@ textarea:focus {
   color: var(--danger);
   border-color: var(--danger-border);
   background: var(--danger-soft);
-}
-
-#logoutButton {
-  color: #ffffff;
-  background: var(--danger);
-  border-color: var(--danger);
-}
-
-#logoutButton:hover {
-  color: #ffffff;
-  background: #b91c1c;
-  border-color: #b91c1c;
 }
 
 .small-btn {
@@ -1515,16 +1421,6 @@ textarea:focus {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
-}
-
-.account-email {
-  margin: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 640;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (min-width: 1600px) {

@@ -8,7 +8,7 @@
   body .primary-navigation-item:hover {color:var(--accent-dark);background:transparent;}
   body .primary-navigation-item::before {display:none;}
   body .studio-topbar .topbar-actions {gap:7px;flex-wrap:wrap;justify-content:flex-end;}
-  body .studio-topbar .header-file-action,body .studio-topbar .account-action {font-size:16px!important;min-height:42px;}
+  body .studio-topbar .header-file-action {font-size:16px!important;min-height:42px;}
   body .header-new-document {min-height:42px;font-size:16px!important;box-shadow:none!important;}
   body .document-toolbar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;padding:16px 28px 0;}
   body .document-heading {min-width:0;}
@@ -165,8 +165,8 @@
   body .studio-wordmark strong {font-size:20px!important;}
 }
 @media screen {
-  body .studio-topbar :is(.header-file-action,.account-action,.header-new-document) {display:inline-flex;align-items:center;gap:8px;padding-inline:12px;white-space:nowrap;}
-  body .studio-topbar :is(.header-file-action,.account-action,.header-new-document)::before {margin:0;}
+  body .studio-topbar :is(.header-file-action,.header-new-document) {display:inline-flex;align-items:center;gap:8px;padding-inline:12px;white-space:nowrap;}
+  body .studio-topbar :is(.header-file-action,.header-new-document)::before {margin:0;}
   body .studio-topbar #status,body .workspace[data-app-view] .studio-topbar #status {position:relative;inset:auto;z-index:auto;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:0 1 auto;max-width:210px;min-width:0;min-height:0;margin-right:6px;padding:0 0 0 15px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--muted);font-size:14px!important;font-weight:500;line-height:1.4;text-align:left;white-space:normal;}
   body .studio-topbar #status::before {content:'';position:absolute;left:0;top:.5em;width:7px;height:7px;margin:0;border-radius:50%;background:#4f9a76;}
   body .studio-topbar #status[data-save-state="pending"]::before {background:#c39a3a;}

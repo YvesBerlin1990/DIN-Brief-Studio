@@ -9,8 +9,7 @@ import test from "node:test";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb } from "pdf-lib";
 
-import { accountStorageKey, migrateLegacyAccountStorage } from "../public/account-storage.js";
-import { mapAuthErrorCode } from "../public/auth-client.js";
+import { accountStorageKey, migrateLegacyAccountStorage, removeRetiredCloudEntries } from "../public/account-storage.js";
 import { createDocxPackage, documentXml } from "../public/docx-export.js";
 import {
   estimateFlowPageCount,
@@ -30,12 +29,10 @@ const publicDir = resolve(projectRoot, "public");
 const source = {
   app: await readFile(resolve(publicDir, "app.js"), "utf8"),
   templatesUi: await readFile(resolve(publicDir, "templates-ui.js"), "utf8"),
-  authClient: await readFile(resolve(publicDir, "auth-client.js"), "utf8"),
-  authUi: await readFile(resolve(publicDir, "auth-ui.js"), "utf8"),
   css: await readFile(resolve(publicDir, "styles.css"), "utf8"),
   docx: await readFile(resolve(publicDir, "docx-export.js"), "utf8"),
-  firebase: await readFile(resolve(projectRoot, "firebase.json"), "utf8"),
   html: await readFile(resolve(publicDir, "index.html"), "utf8"),
+  main: await readFile(resolve(projectRoot, "desktop/main.cjs"), "utf8"),
   pdf: await readFile(resolve(publicDir, "pdf-export.js"), "utf8"),
   server: await readFile(resolve(projectRoot, "tools/preview/server.mjs"), "utf8"),
   shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/public/service-worker.js"), "utf8"),
@@ -403,7 +400,6 @@ test("retired web version registers no service worker and ships only the shutdow
   }
   assert.doesNotMatch(source.html, /rel="manifest"|apple-touch-icon|pwa-bootstrap/);
   assert.doesNotMatch(source.app, /serviceWorker\.register/);
-  assert.equal(JSON.parse(source.firebase).hosting, undefined);
   assert.match(source.shutdownWorker, /skipWaiting\(\)/);
   assert.match(source.shutdownWorker, /key\.startsWith\("din-brief-studio-"\)[\s\S]*caches\.delete\(key\)/);
   assert.match(source.shutdownWorker, /registration\.unregister\(\)/);
@@ -412,36 +408,40 @@ test("retired web version registers no service worker and ships only the shutdow
   assert.match(source.app, /Du kannst deine Briefe weiter bearbeiten und speichern/);
 });
 
-test("account and cloud sync stay hidden and inactive until explicitly re-enabled", () => {
-  assert.match(source.app, /const CLOUD_SYNC_ENABLED = false;/);
-  assert.match(source.app, /const cloudAuth = CLOUD_SYNC_ENABLED \? await createCloudAuth\(/);
-  assert.match(source.app, /if \(CLOUD_SYNC_ENABLED\) \{\s*syncManager = createSyncManager\(/);
-  assert.match(source.app, /enterWorkspace\(CLOUD_SYNC_ENABLED \? [^)]*: LOCAL_USER\)/);
-  assert.match(source.html, /<button class="icon-btn account-action"[^>]*data-open-dialog="accountDialog"[^>]*\bhidden>/);
+test("the app is local-only: no account, no cloud code and no online endpoints", async () => {
+  for (const file of ["auth-client.js", "auth-ui.js", "cloud-auth.js", "cloud-config.js", "cloud-transport.js", "sync-data.js", "sync-manager.js", "account-ui.js", "account-sync.css"]) {
+    await assert.rejects(readFile(resolve(publicDir, file)), `${file} gehört zum entfernten Online-Konto.`);
+  }
+  for (const file of ["firebase.json", "firestore.rules", "storage.rules", "desktop/secure-session.cjs"]) {
+    await assert.rejects(readFile(resolve(projectRoot, file)), `${file} gehört zum entfernten Online-Konto.`);
+  }
+  assert.doesNotMatch(source.app, /googleapis|firebase|CLOUD_SYNC|syncManager|accountDialog/i);
+  assert.doesNotMatch(source.html, /auth-|accountDialog|syncConflictDialog/);
+  assert.doesNotMatch(source.main, /googleapis|safeStorage|studio:(load|save)-session/);
+  assert.match(source.main, /connect-src 'self';/);
+  assert.match(source.app, /enterWorkspace\(LOCAL_USER\)/);
 });
 
-test("login is locally bootstrapped, never submits natively and keeps useful error messages", () => {
-  assert.match(source.app, /from "\.\/auth-client\.js"/);
-  assert.doesNotMatch(source.app, /www\.gstatic\.com\/firebasejs/);
-  assert.match(source.html, /id="authSubmitButton"[^>]*aria-busy="true"[^>]*disabled/);
-  assert.match(source.authUi, /form\?\.addEventListener\([\s\S]*"submit"[\s\S]*event\.preventDefault\(\)/);
-  assert.match(source.app, /document\.documentElement\.dataset\.authReady = "true"/);
-  assert.match(source.authClient, /accounts:signInWithPassword/);
-  assert.match(source.authClient, /accounts:signUp/);
-  assert.match(source.authClient, /identitytoolkit\.googleapis\.com/);
-  assert.equal(mapAuthErrorCode("INVALID_LOGIN_CREDENTIALS"), "auth/invalid-credential");
-  assert.equal(mapAuthErrorCode("EMAIL_EXISTS"), "auth/email-already-in-use");
-  assert.equal(mapAuthErrorCode("TOO_MANY_ATTEMPTS_TRY_LATER"), "auth/too-many-requests");
+test("retired cloud session and sync entries are removed without touching letters", () => {
+  const data = new Map([
+    ["din-brief-studio.cloudSession.v1", "{}"],
+    ["din-brief-studio.authSession.v1", "{}"],
+    ["din-brief-studio.syncDevice.v1", "pc"],
+    ["din-brief-studio.sync.v1.account.konto", "{}"],
+    ["din-brief-studio.library.v1.account.konto", "[]"],
+    ["din-brief-studio.library.v1.account.local", "[]"],
+  ]);
+  const storage = { keys: () => [...data.keys()], removeItem: key => data.delete(key) };
+  assert.equal(removeRetiredCloudEntries(storage), 4);
+  assert.deepEqual([...data.keys()], ["din-brief-studio.library.v1.account.konto", "din-brief-studio.library.v1.account.local"]);
 });
 
-test("2026 interface keeps one calm design language across login, registration, workspace and assistant", () => {
-  assert.match(source.html, /class="auth-layout"/);
+test("2026 interface keeps one calm design language across workspace and assistant", () => {
   assert.match(source.html, /ui-2026\.css\?v=2026-11-09-15/);
   assert.match(
     source.ui2026,
     /\.letter-page \.address-window > \.recipient\s*\{[\s\S]*top: 17\.7mm;[\s\S]*height: 27\.3mm;/,
   );
-  assert.match(source.ui2026, /\.auth-layout\s*\{/);
   assert.match(source.ui2026, /\.studio-topbar\s*\{/);
   assert.match(source.ui2026, /\.step-inspector\s*\{/);
   assert.match(source.ui2026, /\.assistant-dialog\s*\{/);
@@ -452,19 +452,6 @@ test("2026 interface keeps one calm design language across login, registration, 
   assert.match(source.html, /id="reviewDetails"/);
   assert.match(source.html, /id="reviewIssues"/);
   assert.match(source.app, /setAttribute\("aria-current", "step"\)/);
-  assert.match(source.authUi, /classList\.toggle\("auth-register", isRegister\)/);
-  assert.match(source.authUi, /login:\s*\{[\s\S]*title: "Willkommen zurück"/);
-  assert.match(source.authUi, /register:\s*\{[\s\S]*title: "Konto erstellen"/);
-  assert.match(source.authUi, /cardCopy\.textContent = content\.copy/);
-  assert.match(source.authUi, /trust\.textContent = content\.trust/);
-  assert.match(source.app, /const authModeContent = \{[\s\S]*title: "Willkommen zurück"[\s\S]*title: "Konto erstellen"/);
-  assert.match(source.app, /elements\.authCardCopy\.textContent = content\.copy/);
-  assert.match(source.app, /elements\.authTrust\.textContent = content\.trust/);
-  assert.match(source.ui2026, /\.auth-brand\s*\{[^}]*width: 248px;/);
-  assert.match(source.ui2026, /\.auth-title\s*\{[^}]*font-size: clamp\(1\.75rem, 2\.6vw, 2\.05rem\);/);
-  assert.match(source.html, /<li><span aria-hidden="true">✓<\/span> Brief-Assistent<\/li>/);
-  assert.match(source.ui2026, /\.auth-benefits\s*\{[^}]*display: flex;[^}]*gap: 10px 24px;/);
-  assert.doesNotMatch(source.html, /<li><span aria-hidden="true">0[123]<\/span>/);
 });
 
 test("security headers and CSP work without inline scripts", () => {
