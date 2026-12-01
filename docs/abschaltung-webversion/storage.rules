@@ -1,0 +1,9 @@
+rules_version = '2';
+// Das Online-Konto wurde aus DIN-Brief Studio entfernt. Niemand darf mehr lesen oder schreiben.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
