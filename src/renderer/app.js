@@ -914,7 +914,11 @@ function loadAccountData(userId) {
     if (!library.unreadable) appStorage.setItem(accountStorageKey(LIBRARY_KEY, userId), JSON.stringify(documents));
     notices.push(library.unreadable ? "Die gespeicherte Briefliste war nicht lesbar" : `${library.rejected.length + library.repaired} ${library.rejected.length + library.repaired === 1 ? "Brief war" : "Briefe waren"} beschädigt`);
   }
-  if (notices.length) queueMicrotask(() => { elements.status.textContent = `${notices.join(". ")}. Die ursprünglichen Daten wurden unverändert aufbewahrt; tägliche Sicherungen liegen im Programmordner unter „Sicherungen“.`; });
+  if (notices.length) queueMicrotask(() => {
+    // Datenprobleme bleiben bis zum Bestätigen sichtbar, unabhängig vom automatischen Speichern.
+    document.getElementById("storageWarningMessage").textContent = `${notices.join(". ")}. Die ursprünglichen Daten wurden unverändert aufbewahrt; tägliche Sicherungen liegen im Programmordner unter „Sicherungen“.`;
+    document.getElementById("storageWarningDialog").showModal();
+  });
   activeDocumentId = appStorage.getItem(accountStorageKey(ACTIVE_DOCUMENT_KEY, userId)) || "";
   const active = documents.find(item => item.id === activeDocumentId && !item.deletedAt) || documents.find(item => !item.deletedAt);
   if (active) { activeDocumentId = active.id; state = normalizeLetterData(active.letter); }
