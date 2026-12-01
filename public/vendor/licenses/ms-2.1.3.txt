@@ -1,11 +1,9 @@
-emscripten-wasm-loader 3.0.3
-Author: OJ Kwon <kwon.ohjoong@gmail.com>
-License declared by the original package: MIT
-Package metadata: https://registry.npmjs.org/emscripten-wasm-loader/3.0.3
+ms 2.1.3
 
-MIT License
 
-Copyright (c) OJ Kwon
+The MIT License (MIT)
+
+Copyright (c) 2020 Vercel, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
