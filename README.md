@@ -45,8 +45,6 @@ Die App sucht beim Start und danach alle sechs Stunden nach Updates. Neue Versio
 
 **Einmaliger Umstieg:** Versionen bis 0.10.2 können sich noch nicht selbst aktualisieren. Installiere die erste Version ab 0.11.0 einmal von Hand; danach steht die automatische Update-Funktion bereit.
 
-Die frühere Webversion wurde eingestellt.
-
 ## Briefe schreiben in drei Schritten
 
 1. **Briefangaben:** Trage Empfänger und Absender ein. Ergänze bei Bedarf Datum, Bezugsnummern und Anlagenliste.

@@ -87,7 +87,7 @@ Die App arbeitet ausschließlich lokal; Konto und Online-Abgleich wurden entfern
 
 Nach dem Laden vorhandener lokaler Daten übernimmt `src/renderer/scripts/library/account-migration.js` frühere Konto-Briefe, Einzelentwürfe und reine Sammlungen (Adressen, Textbausteine, Briefköpfe, eigenes Wörterbuch). Die Originale bleiben unverändert. Beschädigte Quellen und fehlende Anlagen erhalten keinen Erfolgsmarker; ein Hinweis bleibt bis zum Schließen sichtbar. Die Übernahme wird beim nächsten Start erneut versucht. Stabile Kopie-IDs und Inhaltsvergleiche verhindern doppelte Übernahmen, auch nach einem Schreibfehler und bei Kopien aus der bisherigen Migration. Die Windows-Grundprüfung testet lokale Altdaten, Anlagen, beschädigte Quellen, Reparatur und Neustarts mit eigenen Testprofilen.
 
-Die Installerprüfung liest zusätzlich `resources/app.asar`, vergleicht die tatsächliche App-Version und kontrolliert erforderliche Schutzmodule sowie das Fehlen früherer Konto-Module und Anmeldeschnittstellen. Gespeicherte Anmeldedaten und Abgleichstände werden beim App-Start gelöscht. Wie der frühere Online-Speicher gesperrt wird, steht unter [Abschaltung der früheren Online-Dienste](abschaltung-webversion/README.md).
+Die Installerprüfung liest zusätzlich `resources/app.asar`, vergleicht die tatsächliche App-Version und kontrolliert erforderliche Schutzmodule sowie das Fehlen früherer Konto-Module und Anmeldeschnittstellen. Gespeicherte Anmeldedaten und Abgleichstände werden beim App-Start gelöscht.
 
 ## Projektstruktur und Testreste
 

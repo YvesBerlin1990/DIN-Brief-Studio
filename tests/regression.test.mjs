@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { connect } from "node:net";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
@@ -35,7 +35,6 @@ const source = {
   main: await readFile(resolve(projectRoot, "src/main/main.cjs"), "utf8"),
   pdf: await readFile(resolve(publicDir, "scripts/export/pdf-export.js"), "utf8"),
   server: await readFile(resolve(projectRoot, "tools/preview/server.mjs"), "utf8"),
-  shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/public/service-worker.js"), "utf8"),
   ui2026: await readFile(resolve(publicDir, "styles/ui-2026.css"), "utf8"),
 };
 const fontBytes = {
@@ -386,7 +385,7 @@ test("legacy example letter is cleared and cannot satisfy the live review", () =
   assert.match(source.app, /stripLegacyExampleContent\(isObjectRecord\(value\) \? value : \{\}\)/);
 });
 
-test("retired web version registers no service worker and ships only the shutdown worker", async () => {
+test("Die frühere WebApp und ihr Abschaltbausatz sind vollständig aus dem Projekt entfernt", async () => {
   for (const file of ["pwa-bootstrap.js", "service-worker.js", "manifest.webmanifest"]) {
     await assert.rejects(readFile(resolve(publicDir, file)), `${file} darf nicht mehr ausgeliefert werden.`);
   }
@@ -395,11 +394,10 @@ test("retired web version registers no service worker and ships only the shutdow
   }
   assert.doesNotMatch(source.html, /rel="manifest"|apple-touch-icon|pwa-bootstrap/);
   assert.doesNotMatch(source.app, /serviceWorker\.register/);
-  assert.match(source.shutdownWorker, /skipWaiting\(\)/);
-  assert.match(source.shutdownWorker, /key\.startsWith\("din-brief-studio-"\)[\s\S]*caches\.delete\(key\)/);
-  assert.match(source.shutdownWorker, /registration\.unregister\(\)/);
-  assert.match(source.shutdownWorker, /client\.navigate\(client\.url\)/);
-  assert.doesNotMatch(source.shutdownWorker, /addEventListener\("fetch"/);
+  for (const file of [".firebaserc", "firebase.json", "firestore.rules", "storage.rules", "docs/abschaltung-webversion/abschalten.ps1", "docs/abschaltung-webversion/firebase.json", "docs/abschaltung-webversion/firestore.rules", "docs/abschaltung-webversion/storage.rules", "docs/abschaltung-webversion/public/index.html", "docs/abschaltung-webversion/public/service-worker.js", "docs/abschaltung-webversion/README.md"]) {
+    await assert.rejects(readFile(resolve(projectRoot, file)), { code: "ENOENT" }, `${file} gehört zur entfernten WebApp.`);
+  }
+  assert.ok(!(await readdir(resolve(projectRoot, "docs"))).includes("abschaltung-webversion"));
   assert.match(source.app, /Du kannst deine Briefe weiter bearbeiten und speichern/);
 });
 
