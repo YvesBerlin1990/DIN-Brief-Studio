@@ -1,9 +1,9 @@
-@font-face { font-family:'Source Sans 3';font-style:italic;font-weight:400;font-display:swap;src:url('assets/fonts/source-sans-3-400-italic.ttf') format('truetype'); }
-@font-face { font-family:'Source Sans 3';font-style:italic;font-weight:600 700;font-display:swap;src:url('assets/fonts/source-sans-3-600-italic.ttf') format('truetype'); }
-@font-face { font-family:'Source Serif 4';font-style:normal;font-weight:400;font-display:swap;src:url('assets/fonts/source-serif-4-400.ttf') format('truetype'); }
-@font-face { font-family:'Source Serif 4';font-style:normal;font-weight:600 700;font-display:swap;src:url('assets/fonts/source-serif-4-600.ttf') format('truetype'); }
-@font-face { font-family:'Source Serif 4';font-style:italic;font-weight:400;font-display:swap;src:url('assets/fonts/source-serif-4-400-italic.ttf') format('truetype'); }
-@font-face { font-family:'Source Serif 4';font-style:italic;font-weight:600 700;font-display:swap;src:url('assets/fonts/source-serif-4-600-italic.ttf') format('truetype'); }
+@font-face { font-family:'Source Sans 3';font-style:italic;font-weight:400;font-display:swap;src:url('../assets/fonts/source-sans-3-400-italic.ttf') format('truetype'); }
+@font-face { font-family:'Source Sans 3';font-style:italic;font-weight:600 700;font-display:swap;src:url('../assets/fonts/source-sans-3-600-italic.ttf') format('truetype'); }
+@font-face { font-family:'Source Serif 4';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/source-serif-4-400.ttf') format('truetype'); }
+@font-face { font-family:'Source Serif 4';font-style:normal;font-weight:600 700;font-display:swap;src:url('../assets/fonts/source-serif-4-600.ttf') format('truetype'); }
+@font-face { font-family:'Source Serif 4';font-style:italic;font-weight:400;font-display:swap;src:url('../assets/fonts/source-serif-4-400-italic.ttf') format('truetype'); }
+@font-face { font-family:'Source Serif 4';font-style:italic;font-weight:600 700;font-display:swap;src:url('../assets/fonts/source-serif-4-600-italic.ttf') format('truetype'); }
 .ProseMirror { position:relative;white-space:pre-wrap;overflow-wrap:break-word;outline:none; }
 .ProseMirror strong { font-weight:600; }
 .ProseMirror em { font-style:italic; }

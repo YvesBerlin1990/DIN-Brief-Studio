@@ -1,4 +1,4 @@
-import {isValidIsoDate} from './letter-layout.js';
+import {isValidIsoDate} from '../letter/letter-layout.js';
 export const FILING_STATUSES = Object.freeze({draft:'Entwurf',ready:'Fertig',sent:'Versendet'});
 const record=value=>Boolean(value&&typeof value==='object'&&!Array.isArray(value));
 export function normalizeFiling(value = {}) {

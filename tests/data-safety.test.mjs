@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorkspaceStorage } from '../public/workspace-storage.js';
-import { createDocument, inspectLibrary, readLibrary, parseWorkspaceArchive } from '../public/document-library.js';
-import { readStoredLetterheads, normalizeLetterheads, LETTERHEAD_LIMIT } from '../public/document-assets.js';
-import { normalizeFiling } from '../public/document-filing.js';
-import { isLibraryPlaceholder } from '../public/library-view.js';
+import { createWorkspaceStorage } from '../public/scripts/library/workspace-storage.js';
+import { createDocument, inspectLibrary, readLibrary, parseWorkspaceArchive } from '../public/scripts/library/document-library.js';
+import { readStoredLetterheads, normalizeLetterheads, LETTERHEAD_LIMIT } from '../public/scripts/library/document-assets.js';
+import { normalizeFiling } from '../public/scripts/library/document-filing.js';
+import { isLibraryPlaceholder } from '../public/scripts/ui/library-view.js';
 
 const letter = subject => ({ subject, recipient: 'Firma\nStraße 1\n12345 Ort', bodyText: 'Text' });
 const pdfRef = { id: 'a'.repeat(64), name: 'anlage.pdf', type: 'application/pdf', size: 10, pages: 1 };

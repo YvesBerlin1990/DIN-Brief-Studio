@@ -9,8 +9,8 @@ import test from "node:test";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb } from "pdf-lib";
 
-import { accountStorageKey, migrateLegacyAccountStorage, removeRetiredCloudEntries } from "../public/account-storage.js";
-import { createDocxPackage, documentXml } from "../public/docx-export.js";
+import { accountStorageKey, migrateLegacyAccountStorage, removeRetiredCloudEntries } from "../public/scripts/library/workspace-scope.js";
+import { createDocxPackage, documentXml } from "../public/scripts/export/docx-export.js";
 import {
   estimateFlowPageCount,
   findUnresolvedPlaceholders,
@@ -20,23 +20,23 @@ import {
   isValidIsoDate,
   stripLegacyExampleContent,
   wrapText,
-} from "../public/letter-layout.js";
-import { PdfLayoutError, createPdfArtifact } from "../public/pdf-export.js";
+} from "../public/scripts/letter/letter-layout.js";
+import { PdfLayoutError, createPdfArtifact } from "../public/scripts/export/pdf-export.js";
 
 const execFileAsync = promisify(execFile);
 const projectRoot = resolve(".");
 const publicDir = resolve(projectRoot, "public");
 const source = {
   app: await readFile(resolve(publicDir, "app.js"), "utf8"),
-  templatesUi: await readFile(resolve(publicDir, "templates-ui.js"), "utf8"),
-  css: await readFile(resolve(publicDir, "styles.css"), "utf8"),
-  docx: await readFile(resolve(publicDir, "docx-export.js"), "utf8"),
+  templatesUi: await readFile(resolve(publicDir, "scripts/ui/templates-ui.js"), "utf8"),
+  css: await readFile(resolve(publicDir, "styles/styles.css"), "utf8"),
+  docx: await readFile(resolve(publicDir, "scripts/export/docx-export.js"), "utf8"),
   html: await readFile(resolve(publicDir, "index.html"), "utf8"),
   main: await readFile(resolve(projectRoot, "desktop/main.cjs"), "utf8"),
-  pdf: await readFile(resolve(publicDir, "pdf-export.js"), "utf8"),
+  pdf: await readFile(resolve(publicDir, "scripts/export/pdf-export.js"), "utf8"),
   server: await readFile(resolve(projectRoot, "tools/preview/server.mjs"), "utf8"),
   shutdownWorker: await readFile(resolve(projectRoot, "docs/abschaltung-webversion/public/service-worker.js"), "utf8"),
-  ui2026: await readFile(resolve(publicDir, "ui-2026.css"), "utf8"),
+  ui2026: await readFile(resolve(publicDir, "styles/ui-2026.css"), "utf8"),
 };
 const fontBytes = {
   regular: await readFile(resolve(publicDir, "assets/fonts/source-sans-3-400.ttf")),
@@ -119,7 +119,7 @@ test("local server survives a malformed Host header and serves security headers"
   assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
   assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
 
-  const head = await fetch(`http://127.0.0.1:${port}/styles.css`, { method: "HEAD" });
+  const head = await fetch(`http://127.0.0.1:${port}/styles/styles.css`, { method: "HEAD" });
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
   const post = await fetch(`http://127.0.0.1:${port}/`, { method: "POST" });
@@ -475,7 +475,7 @@ test("startup defers export libraries and coalesces autosave and preview work", 
   assert.doesNotMatch(source.app, /import \{ createDocxBlob[^}]*\} from "\.\/docx-export\.js"/);
   assert.match(source.app, /loadDeferredScript\("vendor\/pdf-lib-1\.17\.1\.min\.js"/);
   assert.match(source.app, /loadDeferredScript\("vendor\/fontkit-1\.1\.1\.umd\.min\.js"/);
-  assert.match(source.app, /import\(`\.\/pdf-export\.js\?v=\$\{ASSET_VERSION\}`\)/);
+  assert.match(source.app, /import\(`\.\/scripts\/export\/pdf-export\.js\?v=\$\{ASSET_VERSION\}`\)/);
   assert.match(source.app, /function schedulePersist\(\)[\s\S]*AUTOSAVE_DELAY_MS/);
   assert.match(source.app, /function scheduleRender\(\)[\s\S]*requestAnimationFrame/);
   assert.match(source.app, /function updateOverflowWarning\(\)[\s\S]*paginatedPreview\?\.schedule\(\)/);

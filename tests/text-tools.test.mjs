@@ -5,12 +5,12 @@ import { PDFDocument, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import hunspell from 'hunspell-asm';
 import dictionary from 'dictionary-de';
-import { normalizeTypography, normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, bodyDocumentHtml, bodyBlocks, wrapStyledRuns, wordMatches, MAX_LIST_DEPTH, LIST_MARKER_MIN_MM } from '../public/letter-text.js';
-import { editorSchema, sinkListItemWithinLimit } from '../public/text-editor.js';
+import { normalizeTypography, normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, bodyDocumentHtml, bodyBlocks, wrapStyledRuns, wordMatches, MAX_LIST_DEPTH, LIST_MARKER_MIN_MM } from '../public/scripts/letter/letter-text.js';
+import { editorSchema, sinkListItemWithinLimit } from '../public/scripts/ui/text-editor.js';
 import { EditorState, TextSelection } from '../public/vendor/prosemirror.js';
-import { createPdfArtifact } from '../public/pdf-export.js';
-import { createDocxPackage, documentXml } from '../public/docx-export.js';
-import { parseWorkspaceArchive } from '../public/document-library.js';
+import { createPdfArtifact } from '../public/scripts/export/pdf-export.js';
+import { createDocxPackage, documentXml } from '../public/scripts/export/docx-export.js';
+import { parseWorkspaceArchive } from '../public/scripts/library/document-library.js';
 
 const rich={type:'doc',content:[
   {type:'paragraph',content:[{type:'text',text:'Bitte '},{type:'text',text:'prüfen',marks:[{type:'strong'}]},{type:'text',text:' Sie '},{type:'text',text:'meinen Brief',marks:[{type:'em'}]},{type:'text',text:'.'}]},

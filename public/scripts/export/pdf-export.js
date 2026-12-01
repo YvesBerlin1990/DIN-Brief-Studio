@@ -1,4 +1,4 @@
-import { normalizeAddressFields, effectiveSenderLine, senderInformationLines, letterInformationRows } from './address-tools.js';
+import { normalizeAddressFields, effectiveSenderLine, senderInformationLines, letterInformationRows } from '../letter/address-tools.js';
 import {
   FORM_LAYOUTS,
   normalizeVerticalSpacing,
@@ -13,12 +13,12 @@ import {
   splitLines,
   splitParagraphs,
   wrapText,
-} from "./letter-layout.js";
-import { normalizeTypography, normalizeBodyDocument, bodyBlocks, fontStyleKey, printableText, printableLine, describeCharacter, LIST_MARKER_MIN_MM } from "./letter-text.js";
-import { loadTextFontBytes } from "./text-fonts.js";
-import { normalizeDocumentExtras, letterheadLayout, signatureLayout, fitImage, sniffAssetType } from "./document-assets.js";
+} from "../letter/letter-layout.js";
+import { normalizeTypography, normalizeBodyDocument, bodyBlocks, fontStyleKey, printableText, printableLine, describeCharacter, LIST_MARKER_MIN_MM } from "../letter/letter-text.js";
+import { loadTextFontBytes } from "../letter/text-fonts.js";
+import { normalizeDocumentExtras, letterheadLayout, signatureLayout, fitImage, sniffAssetType } from "../library/document-assets.js";
 
-import { paginateLetter } from './letter-pagination.js';
+import { paginateLetter } from '../letter/letter-pagination.js';
 
 const pdfMimeType = "application/pdf";
 const a4SizePt = [mmToPt(PAGE_GEOMETRY.widthMm), mmToPt(PAGE_GEOMETRY.heightMm)];

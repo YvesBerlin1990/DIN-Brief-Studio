@@ -122,7 +122,7 @@ function guardedScript(win, script, timeout) {
   });
 }
 function createWindow() {
-  window = new BrowserWindow({ width: 1440, height: 980, minWidth: 960, minHeight: 700, show: false, title: 'DIN-Brief Studio', backgroundColor: '#f0f2f7', icon: path.join(root, 'app-icon-512.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
+  window = new BrowserWindow({ width: 1440, height: 980, minWidth: 960, minHeight: 700, show: false, title: 'DIN-Brief Studio', backgroundColor: '#f0f2f7', icon: path.join(root, 'icons', 'app-icon-512.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false } });
   window.webContents.setWindowOpenHandler(({ url }) => { void external(url).catch(() => {}); return { action: 'deny' }; });
   window.webContents.on('will-navigate', (event, url) => { if (url !== `${origin}/index.html`) { event.preventDefault(); void external(url).catch(() => {}); } });
   window.webContents.on('did-start-loading', () => { rendererReady = false; });

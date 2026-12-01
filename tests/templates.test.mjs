@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {templates,templatePresentation,templateCategories,templateGuidance} from '../public/letter-templates.js';
-import {findUnresolvedPlaceholders} from '../public/letter-layout.js';
+import {templates,templatePresentation,templateCategories,templateGuidance} from '../public/scripts/letter/letter-templates.js';
+import {findUnresolvedPlaceholders} from '../public/scripts/letter/letter-layout.js';
 
 test('the full letter catalog has complete texts and detectable fields to fill',()=>{
   assert.equal(Object.keys(templates).length,30);

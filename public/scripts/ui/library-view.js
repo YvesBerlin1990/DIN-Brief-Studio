@@ -1,6 +1,6 @@
-import {hasMeaningfulDraft} from './letter-layout.js';
-import {bodyDocumentText} from './letter-text.js';
-import {hasMeaningfulFiling,normalizeFiling,FILING_STATUSES,reminderLabel,reminderState,activityDate} from './document-filing.js';
+import {hasMeaningfulDraft} from '../letter/letter-layout.js';
+import {bodyDocumentText} from '../letter/letter-text.js';
+import {hasMeaningfulFiling,normalizeFiling,FILING_STATUSES,reminderLabel,reminderState,activityDate} from '../library/document-filing.js';
 
 const defaultName=title=>!title||['Neuer Brief','Unbenannter Brief'].includes(title);
 function hasAdditionalContent(letter={}) {

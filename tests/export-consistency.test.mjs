@@ -6,11 +6,11 @@ import {promisify} from 'node:util';
 import {inflateRawSync} from 'node:zlib';
 import fontkit from '@pdf-lib/fontkit';
 import {PDFDocument,rgb} from 'pdf-lib';
-import {createPdfArtifact,formatDate} from '../public/pdf-export.js';
-import {createDocxPackage,createFontMeasureSync,documentXml} from '../public/docx-export.js';
-import {fitSingleLine,findUnresolvedPlaceholders} from '../public/letter-layout.js';
-import {letterheadLayout} from '../public/document-assets.js';
-import {printableText,describeCharacter} from '../public/letter-text.js';
+import {createPdfArtifact,formatDate} from '../public/scripts/export/pdf-export.js';
+import {createDocxPackage,createFontMeasureSync,documentXml} from '../public/scripts/export/docx-export.js';
+import {fitSingleLine,findUnresolvedPlaceholders} from '../public/scripts/letter/letter-layout.js';
+import {letterheadLayout} from '../public/scripts/library/document-assets.js';
+import {printableText,describeCharacter} from '../public/scripts/letter/letter-text.js';
 
 const fontBytes=Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([style,face])=>[style,await readFile(new URL(`../public/assets/fonts/source-sans-3-${face}.ttf`,import.meta.url))])));
 const options={PDFDocument,rgb,fontkit,fontBytes};
@@ -29,7 +29,7 @@ function unzip(bytes) {
 test('the PDF date is the chosen calendar day in every time zone',async()=>{
   assert.equal(formatDate('2026-03-15'),'15.03.2026');
   for(const zone of ['America/Los_Angeles','Pacific/Honolulu','Pacific/Kiritimati']){
-    const script=`import('./public/pdf-export.js').then(m=>process.stdout.write(m.formatDate('2026-03-15')))`;
+    const script=`import('./public/scripts/export/pdf-export.js').then(m=>process.stdout.write(m.formatDate('2026-03-15')))`;
     const {stdout}=await promisify(execFile)(process.execPath,['--input-type=module','-e',script],{env:{...process.env,TZ:zone}});
     assert.equal(stdout,'15.03.2026',zone);
   }

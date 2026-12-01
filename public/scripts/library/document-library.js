@@ -1,5 +1,5 @@
 import { normalizeLetterheads, normalizeDocumentExtras, workspaceAssetRefs, assetIdValid, ASSET_FILE_LIMIT } from './document-assets.js';
-import { normalizeAddressFields } from './address-tools.js';
+import { normalizeAddressFields } from '../letter/address-tools.js';
 import { normalizeFiling } from './document-filing.js';
 export const HISTORY_LIMIT = 30;
 export const HISTORY_INTERVAL_MS = 2 * 60 * 1000;

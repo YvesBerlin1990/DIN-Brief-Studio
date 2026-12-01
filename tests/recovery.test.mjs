@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDocument, readLibrary, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash, importDocument, parseWorkspaceArchive, HISTORY_LIMIT } from '../public/document-library.js';
-import { normalizeDocumentExtras } from '../public/document-assets.js';
+import { createDocument, readLibrary, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash, importDocument, parseWorkspaceArchive, HISTORY_LIMIT } from '../public/scripts/library/document-library.js';
+import { normalizeDocumentExtras } from '../public/scripts/library/document-assets.js';
 
 const at = minutes => new Date(Date.UTC(2026, 10, 7, 12, minutes)).toISOString();
 const original = { subject:'Mein Anliegen', bodyText:'Bitte um Rückmeldung.', bodyDocument:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Bitte um Rückmeldung.',marks:[{type:'strong'}]}]}]}, bodyFont:'serif', bodyFontSize:14, recipient:'Firma\nPostfach 123\n10115 Berlin', senderName:'Mara Weber', verticalSpacing:{bodyClosing:11.2} };

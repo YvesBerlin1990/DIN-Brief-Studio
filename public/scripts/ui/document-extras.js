@@ -1,5 +1,5 @@
-import {normalizeDocumentExtras,normalizeLetterhead,normalizeLetterheads,letterheadLayout,signatureLayout} from './document-assets.js';
-import {inspectAsset} from './asset-storage.js';
+import {normalizeDocumentExtras,normalizeLetterhead,normalizeLetterheads,letterheadLayout,signatureLayout} from '../library/document-assets.js';
+import {inspectAsset} from '../library/asset-storage.js';
 
 export function createDocumentExtras({getState,getDocumentId,store,commit,loadPdfLibraries,getTemplates,confirm,saveBlob,setStatus}) {
   const element=id=>document.getElementById(id);

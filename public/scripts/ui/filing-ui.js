@@ -1,4 +1,4 @@
-import {normalizeFiling,FILING_STATUSES,localToday,reminderLabel,dueDocuments,filingGroups,hasMeaningfulFiling} from './document-filing.js';
+import {normalizeFiling,FILING_STATUSES,localToday,reminderLabel,dueDocuments,filingGroups,hasMeaningfulFiling} from '../library/document-filing.js';
 export function createFilingTools({getDocuments,getActiveDocumentId,beforeOpen,save,onFiltersChanged,onResetFilters=()=>{},onOpenReminders,setStatus}) {
   const el=id=>document.getElementById(id);let documentId='',groupsKey='',lastDay=localToday();
   const controls={group:'filingGroup',status:'filingStatus',sentDate:'filingSentDate',reminderDate:'filingReminderDate',reminderNote:'filingReminderNote',awaitingReply:'filingAwaitingReply',reminderDone:'filingReminderDone'};

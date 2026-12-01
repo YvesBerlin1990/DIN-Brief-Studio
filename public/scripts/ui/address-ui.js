@@ -1,4 +1,4 @@
-import {normalizeAddressFields,buildRecipientAddress,splitRecipientAddress,addressSearch} from './address-tools.js';
+import {normalizeAddressFields,buildRecipientAddress,splitRecipientAddress,addressSearch} from '../letter/address-tools.js';
 
 export function createAddressTools({getState,getDocumentId,commit,getSenders,getRecipients,fillSelect,useSender,useRecipient,goToWriting}) {
   const el=id=>document.getElementById(id);

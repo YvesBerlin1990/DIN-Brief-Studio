@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {normalizeAddressFields,buildSenderLine,effectiveSenderLine,buildRecipientAddress,splitRecipientAddress,addressSearch} from '../public/address-tools.js';
-import {normalizeFiling,setDocumentFiling,localToday,reminderState,dueDocuments,queryDocuments,filingGroups} from '../public/document-filing.js';
-import {createDocument,rememberVersion,parseWorkspaceArchive,importDocument,readLibrary,updateDocument} from '../public/document-library.js';
-import {createPdfArtifact} from '../public/pdf-export.js';import {documentXml} from '../public/docx-export.js';
+import {normalizeAddressFields,buildSenderLine,effectiveSenderLine,buildRecipientAddress,splitRecipientAddress,addressSearch} from '../public/scripts/letter/address-tools.js';
+import {normalizeFiling,setDocumentFiling,localToday,reminderState,dueDocuments,queryDocuments,filingGroups} from '../public/scripts/library/document-filing.js';
+import {createDocument,rememberVersion,parseWorkspaceArchive,importDocument,readLibrary,updateDocument} from '../public/scripts/library/document-library.js';
+import {createPdfArtifact} from '../public/scripts/export/pdf-export.js';import {documentXml} from '../public/scripts/export/docx-export.js';
 import {PDFDocument,rgb} from 'pdf-lib';import fontkit from '@pdf-lib/fontkit';import {readFile} from 'node:fs/promises';
 const old={senderName:'Mara Weber',senderStreet:'Brunnenstraße 18',senderCity:'10119 Berlin',senderWindowLine:'Eigene Rücksendezeile',recipient:'Firma\nPostfach 10 64 38\n53225 Bonn',subject:'Bearbeitung',bodyText:'Bitte prüfen Sie die Zahlung.',salutation:'Guten Tag,',closing:'Mit freundlichen Grüßen',date:'2026-11-07'};
 

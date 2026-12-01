@@ -19,7 +19,7 @@ npm run build
 npm run desktop
 ```
 
-Die Gestaltung steht in `public/design-ink.css`: Tintenblau `#1f3a6b`, Ocker `#c8893a` und warmes Papierweiß. Überschriften verwenden Fraunces. `tools/build/create-app-icons.mjs` erzeugt die App-Symbole mit Briefbogen und Falzmarke.
+Die Gestaltung steht in `public/styles/design-ink.css`: Tintenblau `#1f3a6b`, Ocker `#c8893a` und warmes Papierweiß. Überschriften verwenden Fraunces. `tools/build/create-app-icons.mjs` erzeugt die App-Symbole mit Briefbogen und Falzmarke.
 
 ## Lokal prüfen
 

@@ -1,4 +1,4 @@
-<p align="center"><img src="public/app-icon-192.png" width="80" height="80" alt="Logo von DIN-Brief Studio: Briefbogen mit Falzmarke" /></p>
+<p align="center"><img src="public/icons/app-icon-192.png" width="80" height="80" alt="Logo von DIN-Brief Studio: Briefbogen mit Falzmarke" /></p>
 
 <h1 align="center">DIN-Brief Studio</h1>
 

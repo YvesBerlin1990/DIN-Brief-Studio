@@ -1,5 +1,5 @@
-import { PREVIEW_PAGE_GAP_MM, previewTop, paginateLetter } from './letter-pagination.js';
-import { signatureLayout } from './document-assets.js';
+import { PREVIEW_PAGE_GAP_MM, previewTop, paginateLetter } from '../letter/letter-pagination.js';
+import { signatureLayout } from '../library/document-assets.js';
 
 export function beginInlineEditing(element){
   if(!element.classList.contains('paginated-inline'))return;

@@ -1,4 +1,4 @@
-import { wordMatches } from './letter-text.js';
+import { wordMatches } from '../letter/letter-text.js';
 
 export function normalizePersonalWords(value) {
   return Array.isArray(value) ? [...new Set(value.filter(word=>typeof word==='string' && /^[\p{L}\p{M}][\p{L}\p{M}’'\-]{0,63}$/u.test(word)))].slice(0,5000) : [];
@@ -19,7 +19,7 @@ export function createSpellingTools({editor,getFields,getDocumentId,onPersonalWo
   const pending=new Map();
   function request(type,data={}) {
     if(!worker) {
-      worker=new Worker(new URL('./vendor/spelling-worker.js',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('../../vendor/spelling-worker.js',import.meta.url),{type:'module'});
       worker.onmessage=({data})=>{
         const item=pending.get(data.id);if(!item)return;
         clearTimeout(item.timer);pending.delete(data.id);

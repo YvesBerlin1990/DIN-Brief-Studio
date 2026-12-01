@@ -1,5 +1,5 @@
-import {fillTemplateFields} from './template-fields.js';
-import {normalizeLetterhead,letterheadLayout} from './document-assets.js';
+import {fillTemplateFields} from '../letter/template-fields.js';
+import {normalizeLetterhead,letterheadLayout} from '../library/document-assets.js';
 
 export function createTemplatesPage({getData,getScope,getTarget,confirm,onUse,onBack,saveSnippets,saveHeads,store,inspectImage,openSource}) {
   const el=id=>document.getElementById(id);

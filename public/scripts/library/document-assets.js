@@ -1,4 +1,4 @@
-import { fitSingleLine } from './letter-layout.js';
+import { fitSingleLine } from '../letter/letter-layout.js';
 export const ASSET_FILE_LIMIT = 20 * 1024 * 1024;
 export const ATTACHMENT_TOTAL_LIMIT = 50 * 1024 * 1024;
 export const ARCHIVE_LIMIT = 128 * 1024 * 1024;

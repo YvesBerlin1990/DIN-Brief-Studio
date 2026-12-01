@@ -1,4 +1,4 @@
-import { normalizeAddressFields, effectiveSenderLine, senderInformationLines, letterInformationRows } from './address-tools.js';
+import { normalizeAddressFields, effectiveSenderLine, senderInformationLines, letterInformationRows } from '../letter/address-tools.js';
 import {
   FORM_LAYOUTS,
   normalizeVerticalSpacing,
@@ -10,10 +10,10 @@ import {
   fitInformationBlock,
   isValidIsoDate,
   wrapText,
-} from "./letter-layout.js";
-import { normalizeTypography, normalizeBodyDocument, bodyBlocks, TEXT_FONTS, printableText, normalizeLineBreaks, INVISIBLE_CHARACTERS } from "./letter-text.js";
-import { loadTextFontBytes } from "./text-fonts.js";
-import { normalizeDocumentExtras, letterheadLayout, signatureLayout, sniffAssetType } from "./document-assets.js";
+} from "../letter/letter-layout.js";
+import { normalizeTypography, normalizeBodyDocument, bodyBlocks, TEXT_FONTS, printableText, normalizeLineBreaks, INVISIBLE_CHARACTERS } from "../letter/letter-text.js";
+import { loadTextFontBytes } from "../letter/text-fonts.js";
+import { normalizeDocumentExtras, letterheadLayout, signatureLayout, sniffAssetType } from "../library/document-assets.js";
 
 const docxMimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const dxaPerMm = 56.6929133858;
@@ -72,7 +72,7 @@ async function resolveFontkit() {
   if (globalThis.fontkit) return globalThis.fontkit;
   if (typeof document !== "undefined") {
     // The UMD bundle registers itself as globalThis.fontkit when imported.
-    try { await import(new URL("./vendor/fontkit-1.1.1.umd.min.js", import.meta.url).href); } catch {}
+    try { await import(new URL("../../vendor/fontkit-1.1.1.umd.min.js", import.meta.url).href); } catch {}
     if (globalThis.fontkit) return globalThis.fontkit;
   }
   const module = await import("@pdf-lib/fontkit");

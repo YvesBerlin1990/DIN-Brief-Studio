@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import fontkit from '@pdf-lib/fontkit';
 import {PDFDocument,rgb} from 'pdf-lib';
-import {createPdfArtifact} from '../public/pdf-export.js';
-import {documentXml} from '../public/docx-export.js';
-import {fitSingleLine,mmToPt} from '../public/letter-layout.js';
+import {createPdfArtifact} from '../public/scripts/export/pdf-export.js';
+import {documentXml} from '../public/scripts/export/docx-export.js';
+import {fitSingleLine,mmToPt} from '../public/scripts/letter/letter-layout.js';
 
 const fontBytes={regular:await readFile(new URL('../public/assets/fonts/source-sans-3-400.ttf',import.meta.url)),semibold:await readFile(new URL('../public/assets/fonts/source-sans-3-600.ttf',import.meta.url))};
 const letter={senderName:'Lena Winter',senderWindowMode:'manual',senderWindowLine:'Lena Winter · Ahornweg 12 · 12345 Musterstadt',recipient:'Anna Bergmann\nLindenstraße 7\n12345 Musterstadt',subject:'Schlüsselübergabe',salutation:'Liebe Frau Bergmann,',bodyText:'vielen Dank für Ihre Hilfe.',closing:'Viele Grüße',showMarks:true,showPunch:true};

@@ -1,21 +1,21 @@
-import {fillTemplateFields,findKnownTemplateFields} from './template-fields.js';
-import { createPaginatedPreview, beginInlineEditing } from './paginated-preview.js';
-import {createTemplatesPage} from "./templates-ui.js";
-import {templates,templatePresentation,templateCategories,templateGuidance,templateReviewDate} from "./letter-templates.js";
-import { accountStorageKey, migrateLegacyAccountStorage, canonicalJson, removeRetiredCloudEntries } from "./account-storage.js";
-import { createWorkspaceStorage } from "./workspace-storage.js";
-import { createDocument, inspectLibrary, parseWorkspaceArchive, importDocument, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash } from "./document-library.js";
-import { normalizeBodyDocument, bodyDocumentText, bodyDocumentHtml, bodyDocumentFromText, bodyBlocks, normalizeTypography } from "./letter-text.js";
-import { createTextEditors } from "./text-editor.js";
-import { createSpellingTools, normalizePersonalWords } from "./spelling.js";
-import { normalizeDocumentExtras, normalizeLetterhead, letterheadLayout, normalizeLetterheads, readStoredLetterheads, letterAssetRefs, workspaceAssetRefs, ARCHIVE_LIMIT, LETTERHEAD_LIMIT } from "./document-assets.js";
-import { createAssetStore } from "./asset-storage.js";
-import { createDocumentExtras } from "./document-extras.js";
-import { normalizeAddressFields, effectiveSenderLine, buildSenderLine, senderInformationLines, letterInformationRows } from "./address-tools.js";
-import { createAddressTools } from "./address-ui.js";
-import { normalizeFiling, hasMeaningfulFiling, setDocumentFiling, queryDocuments, reminderLabel, reminderState, FILING_STATUSES, activityDate } from "./document-filing.js";
-import { createFilingTools } from "./filing-ui.js";
-import {isLibraryPlaceholder,renderLibraryRows,renderLibraryPreview} from "./library-view.js";
+import {fillTemplateFields,findKnownTemplateFields} from './scripts/letter/template-fields.js';
+import { createPaginatedPreview, beginInlineEditing } from './scripts/ui/paginated-preview.js';
+import {createTemplatesPage} from "./scripts/ui/templates-ui.js";
+import {templates,templatePresentation,templateCategories,templateGuidance,templateReviewDate} from "./scripts/letter/letter-templates.js";
+import { accountStorageKey, migrateLegacyAccountStorage, canonicalJson, removeRetiredCloudEntries } from "./scripts/library/workspace-scope.js";
+import { createWorkspaceStorage } from "./scripts/library/workspace-storage.js";
+import { createDocument, inspectLibrary, parseWorkspaceArchive, importDocument, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash } from "./scripts/library/document-library.js";
+import { normalizeBodyDocument, bodyDocumentText, bodyDocumentHtml, bodyDocumentFromText, bodyBlocks, normalizeTypography } from "./scripts/letter/letter-text.js";
+import { createTextEditors } from "./scripts/ui/text-editor.js";
+import { createSpellingTools, normalizePersonalWords } from "./scripts/ui/spelling.js";
+import { normalizeDocumentExtras, normalizeLetterhead, letterheadLayout, normalizeLetterheads, readStoredLetterheads, letterAssetRefs, workspaceAssetRefs, ARCHIVE_LIMIT, LETTERHEAD_LIMIT } from "./scripts/library/document-assets.js";
+import { createAssetStore } from "./scripts/library/asset-storage.js";
+import { createDocumentExtras } from "./scripts/ui/document-extras.js";
+import { normalizeAddressFields, effectiveSenderLine, buildSenderLine, senderInformationLines, letterInformationRows } from "./scripts/letter/address-tools.js";
+import { createAddressTools } from "./scripts/ui/address-ui.js";
+import { normalizeFiling, hasMeaningfulFiling, setDocumentFiling, queryDocuments, reminderLabel, reminderState, FILING_STATUSES, activityDate } from "./scripts/library/document-filing.js";
+import { createFilingTools } from "./scripts/ui/filing-ui.js";
+import {isLibraryPlaceholder,renderLibraryRows,renderLibraryPreview} from "./scripts/ui/library-view.js";
 import {
   FORM_LAYOUTS,
   normalizeVerticalSpacing,
@@ -29,7 +29,7 @@ import {
   hasMeaningfulDraft,
   isValidIsoDate,
   stripLegacyExampleContent,
-} from "./letter-layout.js";
+} from "./scripts/letter/letter-layout.js";
 
 const ASSET_VERSION = "2026-11-09-15";
 const AUTOSAVE_DELAY_MS = 280;
@@ -1879,14 +1879,14 @@ function loadPdfLibraries() {
 async function loadPdfExporter() {
   await loadPdfLibraries();
   if (!pdfExporterPromise) {
-    pdfExporterPromise = import(`./pdf-export.js?v=${ASSET_VERSION}`);
+    pdfExporterPromise = import(`./scripts/export/pdf-export.js?v=${ASSET_VERSION}`);
   }
   return pdfExporterPromise;
 }
 
 function loadDocxExporter() {
   if (!docxExporterPromise) {
-    docxExporterPromise = import(`./docx-export.js?v=${ASSET_VERSION}`);
+    docxExporterPromise = import(`./scripts/export/docx-export.js?v=${ASSET_VERSION}`);
   }
   return docxExporterPromise;
 }

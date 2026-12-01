@@ -1,6 +1,6 @@
-import { Schema, EditorState, Selection, TextSelection, Plugin, PluginKey, EditorView, Decoration, DecorationSet, baseKeymap, toggleMark, keymap, wrapInList, splitListItem, liftListItem, sinkListItem } from './vendor/prosemirror.js';
-import { normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, wordMatches, MAX_LIST_DEPTH } from './letter-text.js';
-import { previewTop } from './letter-pagination.js';
+import { Schema, EditorState, Selection, TextSelection, Plugin, PluginKey, EditorView, Decoration, DecorationSet, baseKeymap, toggleMark, keymap, wrapInList, splitListItem, liftListItem, sinkListItem } from '../../vendor/prosemirror.js';
+import { normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, wordMatches, MAX_LIST_DEPTH } from '../letter/letter-text.js';
+import { previewTop } from '../letter/letter-pagination.js';
 
 const schema=new Schema({
   nodes:{
