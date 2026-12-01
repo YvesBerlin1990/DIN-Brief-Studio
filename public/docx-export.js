@@ -11,7 +11,7 @@ import {
   isValidIsoDate,
   wrapText,
 } from "./letter-layout.js";
-import { normalizeTypography, normalizeBodyDocument, bodyBlocks, TEXT_FONTS, printableText } from "./letter-text.js";
+import { normalizeTypography, normalizeBodyDocument, bodyBlocks, TEXT_FONTS, printableText, normalizeLineBreaks, INVISIBLE_CHARACTERS } from "./letter-text.js";
 import { loadTextFontBytes } from "./text-fonts.js";
 import { normalizeDocumentExtras, letterheadLayout, signatureLayout, sniffAssetType } from "./document-assets.js";
 
@@ -51,7 +51,9 @@ export async function createDocxBlob(letterState, options = {}) {
     else throw new Error(`Das Bild „${ref.name}“ ist für die Word-Ausgabe nicht verfügbar.`);
   }
   const measure = await createFontMeasure(fonts.sans, options.fontkit);
-  return new Blob([createDocxPackage(letterState, { fonts, images, measure })], { type: docxMimeType });
+  // Die Breite der Listennummern wird mit der Briefschrift gemessen, wie im PDF.
+  const bodyMeasure = typography.font === "sans" ? measure : await createFontMeasure(fonts[typography.font], options.fontkit);
+  return new Blob([createDocxPackage(letterState, { fonts, images, measure, bodyMeasure })], { type: docxMimeType });
 }
 
 // Measures text with the real metrics of the embedded sans font, exactly like
@@ -103,7 +105,7 @@ export function createDocxPackage(letterState, options = {}) {
   const files = {
     "[Content_Types].xml": contentTypesXml(state),
     "_rels/.rels": relationshipsXml(),
-    "word/document.xml": documentXml(letterState, {images, measure: options.measure}),
+    "word/document.xml": documentXml(letterState, {images, measure: options.measure, bodyMeasure: options.bodyMeasure}),
     "word/styles.xml": stylesXml(typography),
     "word/settings.xml": settingsXml(),
     "word/numbering.xml": numberingXml(letterState),
@@ -125,6 +127,7 @@ export function documentXml(letterState, options = {}) {
   const informationBlockData = hasInformationBlockData(state);
   const typography = normalizeTypography(state);
   const measure = options.measure || defaultMeasureTextPt;
+  const bodyMeasure = options.bodyMeasure || (typography.font === "sans" ? measure : defaultMeasureTextPt);
   const bodyParts = [
     printerMarksXml(state),
     senderFrameXml(state, layout, measure),
@@ -134,7 +137,7 @@ export function documentXml(letterState, options = {}) {
     spacerParagraph(layout.dateTopMm + 5 + state.verticalSpacing.dateSubject - page.marginTopMm),
     subjectParagraph(state.subject, state.verticalSpacing, typography),
     standardParagraph(state.salutation, { afterMm: state.verticalSpacing.salutationBody, keepEmpty: true, ...typography }),
-    ...bodyParagraphs(state, typography),
+    ...bodyParagraphs(state, typography, bodyMeasure),
     standardParagraph(state.closing, { afterMm: state.verticalSpacing.closingSignature, keepNext: true, keepEmpty: true, ...typography }),
     signatureParagraph(state,typography,options.images||{}),
     ...attachmentParagraphs(state.attachments, typography),
@@ -322,12 +325,14 @@ function standardParagraph(text, options = {}) {
   });
 }
 
-function bodyParagraphs(state, typography) {
-  const paragraphs = bodyBlocks(state.bodyDocument);
+function bodyParagraphs(state, typography, measure = defaultMeasureTextPt) {
+  // Einzug und hängender Einzug entsprechen der Markerspalte von PDF und Vorschau.
+  const paragraphs = bodyBlocks(state.bodyDocument, { fontSizePt: typography.fontSizePt, measure: (text, size) => measure(text, size, false) });
   return paragraphs.map((paragraph, index) => paragraphXml({
     runs: paragraph.runs.flatMap(run => textRuns(run.text, { ...run, sizePt:typography.fontSizePt, font:typography.family })),
-    numbering: paragraph.marker ? { id:paragraph.listId, level:Math.min(8,paragraph.depth) } : null,
-    indent: paragraph.list ? { left:paragraph.indentMm, hanging:paragraph.marker ? 7 : 0 } : null,
+    numbering: paragraph.marker ? { id:paragraph.listId, level:paragraph.level } : null,
+    tabs: paragraph.marker ? [{ val:"num", positionDxa:mmToDxa(paragraph.indentMm) }] : null,
+    indent: paragraph.list ? { left:paragraph.indentMm, hanging:paragraph.marker ? paragraph.markerMm : 0 } : null,
     spacing: { beforeDxa:0, afterDxa:mmToDxa(index===paragraphs.length-1 ? state.verticalSpacing.bodyClosing : paragraph.list && paragraphs[index+1]?.list ? 1.5 : 4.2), lineDxa:ptToDxa(typography.fontSizePt*typography.lineHeightFactor), lineRule:"exact" },
   }));
 }
@@ -383,7 +388,7 @@ function frameXml(frame) {
 
 function tabsXml(tabs) {
   if (!tabs?.length) return "";
-  return `<w:tabs>${tabs.map((tab) => `<w:tab w:val="left" w:pos="${tab.positionDxa}"/>`).join("")}</w:tabs>`;
+  return `<w:tabs>${tabs.map((tab) => `<w:tab w:val="${tab.val || "left"}" w:pos="${tab.positionDxa}"/>`).join("")}</w:tabs>`;
 }
 
 function spacingXml(spacing) {
@@ -397,7 +402,7 @@ function spacingXml(spacing) {
 }
 
 function textRuns(text, options = {}) {
-  const lines = String(text || "").split("\n");
+  const lines = normalizeLineBreaks(text || "").split("\n");
   return lines.flatMap((line, index) => [index > 0 ? breakXml() : "", runXml(line, options)]).filter(Boolean);
 }
 
@@ -417,12 +422,19 @@ function runPropertiesXml(options = {}) {
 }
 
 function runXml(text, options = {}) {
-  // Tabs become Word tabs and soft hyphens Word's optional hyphens; both are
-  // invisible inside <w:t>.
-  const parts = String(text ?? "").split(/(\t|\u00ad)/u).map((part) =>
-    part === "\t" ? "<w:tab/>" : part === "\u00ad" ? "<w:softHyphen/>" : part ? `<w:t xml:space="preserve">${escapeXml(part)}</w:t>` : "",
+  // Ein Tabulator wird wie im PDF und in der Vorschau ein Leerzeichen.
+  // Weiche Trennzeichen werden Words bedingte Trennstriche; die übrigen
+  // unsichtbaren Format- und Richtungszeichen entfallen wie im PDF.
+  const parts = wordText(text).split(/(\u00ad)/u).map((part) =>
+    part === "\u00ad" ? "<w:softHyphen/>" : part ? `<w:t xml:space="preserve">${escapeXml(part)}</w:t>` : "",
   );
   return `<w:r>${runPropertiesXml(options)}${parts.join("") || '<w:t xml:space="preserve"></w:t>'}</w:r>`;
+}
+
+// Wie printableText, aber weiche Trennzeichen und breitenlose Leerzeichen
+// (Umbruchstellen) bleiben für Word erhalten.
+function wordText(value) {
+  return normalizeLineBreaks(value).replace(INVISIBLE_CHARACTERS, (character) => (character === "\u00ad" || character === "\u200b" ? character : "")).replace(/[\t\r\n]/g, " ");
 }
 
 function breakXml() {
@@ -496,8 +508,8 @@ function settingsXml() {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:displayBackgroundShape/>
-  <w:defaultTabStop w:val="708"/>
   <w:embedTrueTypeFonts/>
+  <w:defaultTabStop w:val="708"/>
   <w:compat>
     <w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>
   </w:compat>
@@ -512,8 +524,8 @@ function documentRelationshipsXml(state,images) {
 function numberingXml(state) {
   const blocks=bodyBlocks(normalizeBodyDocument(state?.bodyDocument,state?.bodyText || ''));
   const lists=[...new Map(blocks.filter(block=>block.list).map(block=>[block.listId,block])).values()];
-  const definitions=['bullet','decimal'].map((type,id)=>`<w:abstractNum w:abstractNumId="${id}"><w:multiLevelType w:val="multilevel"/>${Array.from({length:9},(_,level)=>`<w:lvl w:ilvl="${level}"><w:start w:val="1"/><w:numFmt w:val="${type}"/><w:lvlText w:val="${type==='bullet'?'•':`%${level+1}.`}"/><w:lvlJc w:val="left"/><w:pPr><w:tabs><w:tab w:val="num" w:pos="${mmToDxa(7*(level+1))}"/></w:tabs><w:ind w:left="${mmToDxa(7*(level+1))}" w:hanging="${mmToDxa(7)}"/></w:pPr></w:lvl>`).join('')}</w:abstractNum>`).join('');
-  const instances=lists.map(list=>`<w:num w:numId="${list.listId}"><w:abstractNumId w:val="${list.listType==='bullet_list'?0:1}"/><w:lvlOverride w:ilvl="${Math.min(8,list.depth)}"><w:startOverride w:val="${list.listStart||1}"/></w:lvlOverride></w:num>`).join('');
+  const definitions=['bullet','decimal'].map((type,id)=>`<w:abstractNum w:abstractNumId="${id}"><w:multiLevelType w:val="multilevel"/>${Array.from({length:9},(_,level)=>`<w:lvl w:ilvl="${level}"><w:start w:val="1"/><w:numFmt w:val="${type}"/><w:lvlText w:val="${type==='bullet'?'•':`%${level+1}.`}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${mmToDxa(7*(level+1))}" w:hanging="${mmToDxa(7)}"/></w:pPr></w:lvl>`).join('')}</w:abstractNum>`).join('');
+  const instances=lists.map(list=>`<w:num w:numId="${list.listId}"><w:abstractNumId w:val="${list.listType==='bullet_list'?0:1}"/><w:lvlOverride w:ilvl="${list.level}"><w:startOverride w:val="${list.listStart||1}"/></w:lvlOverride></w:num>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${definitions}${instances}</w:numbering>`;
 }
 
@@ -577,14 +589,14 @@ function formatDate(value) {
 
 function splitLines(value) {
   return String(value || "")
-    .split("\n")
+    .split(/\r\n?|\n/)
     .map((line) => line.trim())
     .filter(Boolean);
 }
 
 function splitParagraphs(value) {
   return String(value || "")
-    .split(/\n{2,}/)
+    .split(/(?:\r\n?|\n){2,}/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
 }
@@ -693,7 +705,7 @@ function letterheadHeaderXml(state,images,measure=defaultMeasureTextPt) {
   return `<?xml version="1.0" encoding="UTF-8"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${parts.join('')||'<w:p/>'}</w:hdr>`;
 }
 function footerXml(state) {
-  const lines=state.letterhead.enabled&&state.letterhead.footer?state.letterhead.footer.split(/\r?\n/):[];
+  const lines=state.letterhead.enabled&&state.letterhead.footer?state.letterhead.footer.split(/\r\n?|\n/):[];
   const footer=lines.map(text=>paragraphXml({runs:textRuns(text,{font:'Source Sans 3',sizePt:9,color:'4D5766'}),spacing:{beforeDxa:0,afterDxa:0,lineDxa:mmToDxa(3.6),lineRule:'exact'}}));
   return `<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${footer.join('')}${pageNumberParagraph()}</w:ftr>`;
 }

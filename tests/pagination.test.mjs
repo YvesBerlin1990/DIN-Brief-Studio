@@ -5,6 +5,7 @@ import {PDFDocument} from 'pdf-lib';
 import {createPdfArtifact} from '../public/pdf-export.js';
 import {paginateLetter,previewTop} from '../public/letter-pagination.js';
 import {bodyDocumentFromText,bodyDocumentText,bodyBlocks,wrapStyledRunLines} from '../public/letter-text.js';
+import {splitLines} from '../public/letter-layout.js';
 
 const long=JSON.parse(await readFile(new URL('./fixtures/pagination-long-letter.json',import.meta.url),'utf8'));
 const fontBytes=Object.fromEntries(await Promise.all([['regular','400'],['semibold','600'],['italic','400-italic'],['bolditalic','600-italic']].map(async([style,face])=>[style,await readFile(`public/assets/fonts/source-sans-3-${face}.ttf`)])));
@@ -71,4 +72,28 @@ test('empty inline fields retain a visible writable line',()=>{
  const letter={...long,subject:'',salutation:'',closing:'',senderName:'',bodyText:'',bodyDocument:bodyDocumentFromText('')};
  const plan=paginateLetter(letter,measure);assert.equal(plan.pageCount,1);
  for(const kind of ['subject','salutation','body','closing','signature']){const line=plan.commands.find(line=>line.kind===kind);assert.ok(line);assert.equal(line.text,'');assert.ok(line.bottomMm>line.topMm);}
+});
+
+test('a hard break at the end of a paragraph keeps its empty line like Word',()=>{
+ assert.equal(wrapStyledRunLines([{text:'a\n'}],500,11,measure).length,2);
+ assert.deepEqual(wrapStyledRunLines([{text:'a\n'}],500,11,measure).map(line=>[line.sourceFrom,line.sourceTo]),[[0,1],[2,2]]);
+ assert.equal(wrapStyledRunLines([{text:'a\n\n'}],500,11,measure).length,3);
+ assert.equal(wrapStyledRunLines([{text:'a'}],500,11,measure).length,1);
+ const doc={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Erste Zeile'},{type:'hard_break'}]},{type:'paragraph',content:[{type:'text',text:'Danach'}]}]};
+ const plan=paginateLetter({...long,bodyDocument:doc,bodyText:bodyDocumentText(doc)},measure);
+ const [first]=plan.blocks.filter(block=>block.kind==='body');
+ assert.equal(first.lines.length,2);assert.equal(first.lines[1].text,'');
+ const next=plan.commands.find(line=>line.text==='Danach');
+ assert.ok(Math.abs(next.topMm-first.lines[1].bottomMm-4.2)<0.001,'der folgende Absatz beginnt erst nach der leeren Zeile');
+});
+
+test('lone and Windows carriage returns break lines instead of printing boxes',()=>{
+ const lines=wrapStyledRunLines([{text:'a\r\nb\rc'}],500,11,measure);
+ assert.deepEqual(lines.map(line=>[line.runs.map(run=>run.text).join(''),line.sourceFrom,line.sourceTo]),[['a',0,1],['b',3,4],['c',5,6]]);
+ assert.deepEqual(bodyDocumentFromText('a\rb\r\rc'),bodyDocumentFromText('a\nb\n\nc'));
+ assert.deepEqual(splitLines('Beleg eins\rBeleg zwei\r\nBeleg drei'),['Beleg eins','Beleg zwei','Beleg drei']);
+ const plan=paginateLetter({...long,subject:'Betreff\rZweite Zeile',attachments:'Eins\rZwei'},measure);
+ assert.ok(plan.commands.every(line=>!line.text.includes('\r')));
+ assert.equal(plan.commands.filter(line=>line.kind==='subject').length,2);
+ assert.equal(plan.commands.filter(line=>line.kind==='attachment').length,2);
 });

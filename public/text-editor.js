@@ -1,5 +1,5 @@
 import { Schema, EditorState, Selection, TextSelection, Plugin, PluginKey, EditorView, Decoration, DecorationSet, baseKeymap, toggleMark, keymap, wrapInList, splitListItem, liftListItem, sinkListItem } from './vendor/prosemirror.js';
-import { normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, wordMatches } from './letter-text.js';
+import { normalizeBodyDocument, bodyDocumentFromText, bodyDocumentText, wordMatches, MAX_LIST_DEPTH } from './letter-text.js';
 import { previewTop } from './letter-pagination.js';
 
 const schema=new Schema({
@@ -17,6 +17,28 @@ const schema=new Schema({
     em:{parseDOM:[{tag:'em'},{tag:'i'},{style:'font-style=italic'}],toDOM:()=>['em',0]},
   },
 });
+export { schema as editorSchema };
+
+const isList=node=>node.type===schema.nodes.bullet_list||node.type===schema.nodes.ordered_list;
+const nestedListLevels=node=>{let deepest=0;node.forEach(child=>{deepest=Math.max(deepest,(isList(child)?1:0)+nestedListLevels(child));});return deepest;};
+
+// Tab rückt Listenpunkte nur bis zur letzten druckbaren Ebene ein. Darüber
+// hinaus bleibt der Fokus im Editor (true) und das Dokument unverändert.
+export function sinkListItemWithinLimit(itemType=schema.nodes.list_item,maxDepth=MAX_LIST_DEPTH) {
+  const sink=sinkListItem(itemType);
+  return (state,dispatch)=>{
+    const {$from,$to}=state.selection;
+    const range=$from.blockRange($to,node=>node.childCount>0&&node.firstChild.type===itemType);
+    if(!range)return sink(state,dispatch);
+    let levels=0;
+    for(let depth=range.depth;depth>0;depth--)if(isList($from.node(depth)))levels++;
+    let below=0;
+    for(let index=range.startIndex;index<range.endIndex;index++)below=Math.max(below,nestedListLevels(range.parent.child(index)));
+    if(levels+1+below>maxDepth)return true;
+    return sink(state,dispatch);
+  };
+}
+
 const spellingKey=new PluginKey('studio-spelling');
 const paginationKey=new PluginKey('studio-pagination');
 
@@ -36,7 +58,7 @@ export function createTextEditors({preview,toolbar,onChange,onWordClick,onSpacin
     keymap({
       'Mod-b':toggleMark(schema.marks.strong),'Mod-i':toggleMark(schema.marks.em),
       'Mod-z':()=>travel(undos,redos),'Shift-Mod-z':()=>travel(redos,undos),'Mod-y':()=>travel(redos,undos),
-      Enter:splitListItem(schema.nodes.list_item),Tab:sinkListItem(schema.nodes.list_item),'Shift-Tab':liftListItem(schema.nodes.list_item),
+      Enter:splitListItem(schema.nodes.list_item),Tab:sinkListItemWithinLimit(),'Shift-Tab':liftListItem(schema.nodes.list_item),
       'Shift-Enter':(state,dispatch)=>{dispatch?.(state.tr.replaceSelectionWith(schema.nodes.hard_break.create()).scrollIntoView());return true;},
       'Mod-Shift-Space':(state,dispatch)=>{dispatch?.(state.tr.insertText('\u00a0').scrollIntoView());return true;},
       'Mod-Enter':()=>{onSpacing(4.2);return true;},'Shift-Mod-Enter':()=>{onSpacing(-4.2);return true;},
@@ -167,8 +189,10 @@ export function createTextEditors({preview,toolbar,onChange,onWordClick,onSpacin
       const origin=previewTop(blocks[0].lines[0].pageIndex,blocks[0].lines[0].topMm),decorations=[];
       for(const block of blocks){
         const first=block.lines[0],last=block.lines.at(-1),start=previewTop(first.pageIndex,first.topMm),end=previewTop(last.pageIndex,last.bottomMm);
-        decorations.push(Decoration.node(block.from,block.to,{class:'paginated-paragraph',style:`top:${start-origin}mm;left:${block.indentMm||0}mm;width:${165-(block.indentMm||0)}mm;height:${end-start}mm;`,'data-marker':block.marker||''}));
-        const visible=block.lines.filter(line=>line.runs.length);
+        decorations.push(Decoration.node(block.from,block.to,{class:'paginated-paragraph',style:`top:${start-origin}mm;left:${block.indentMm||0}mm;width:${165-(block.indentMm||0)}mm;height:${end-start}mm;--marker-width:${block.markerMm||7}mm;`,'data-marker':block.marker||''}));
+        // Eine leere letzte Zeile nach einem Umbruch bekommt wie im PDF ihren Platz.
+        const visible=block.lines.filter((line,index,all)=>line.runs.length||(index>0&&index===all.length-1));
+        const text=block.runs.map(run=>run.text).join('');
         let previous=null;
         for(const line of visible){
           const top=previewTop(line.pageIndex,line.topMm);
@@ -178,6 +202,8 @@ export function createTextEditors({preview,toolbar,onChange,onWordClick,onSpacin
           if(previous||gap>0.0001)decorations.push(Decoration.widget(block.textFrom+line.sourceFrom,()=>{
             const spacer=document.createElement('span');spacer.className='pagination-line-break';spacer.style.height=`${Math.max(0,gap)}mm`;spacer.contentEditable='false';spacer.setAttribute('aria-hidden','true');return spacer;
           },{side:-1,ignoreSelection:true,key:`${block.from}-${line.sourceFrom}-${top}`}));
+          // Ein Tabulator wird wie im PDF als ein Leerzeichen gezeigt.
+          for(let offset=text.indexOf('\t',line.sourceFrom);offset>=0&&offset<line.sourceTo;offset=text.indexOf('\t',offset+1))decorations.push(Decoration.inline(block.textFrom+offset,block.textFrom+offset+1,{class:'pagination-tab'}));
           previous=line;
         }
       }
