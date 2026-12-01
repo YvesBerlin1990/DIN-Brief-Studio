@@ -1,7 +1,7 @@
 import {normalizeDocumentExtras,normalizeLetterhead,normalizeLetterheads,letterheadLayout,signatureLayout} from './document-assets.js';
 import {inspectAsset} from './asset-storage.js';
 
-export function createDocumentExtras({getState,getDocumentId,store,commit,loadPdfLibraries,getTemplates,setTemplates,confirm,saveBlob,setStatus}) {
+export function createDocumentExtras({getState,getDocumentId,store,commit,loadPdfLibraries,getTemplates,confirm,saveBlob,setStatus}) {
   const element=id=>document.getElementById(id);
   const inputs={title:'letterheadTitle',subtitle:'letterheadSubtitle',contact:'letterheadContact',footer:'letterheadFooter'};
   let currentKey='',filesKey='',decorationKey='',templateKey='',issue='',busy=false,viewedAsset=null,epoch=0,pendingUpload=Promise.resolve();

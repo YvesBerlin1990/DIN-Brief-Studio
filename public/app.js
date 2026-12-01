@@ -4,11 +4,11 @@ import {createTemplatesPage} from "./templates-ui.js";
 import {templates,templatePresentation,templateCategories,templateGuidance,templateReviewDate} from "./letter-templates.js";
 import { accountStorageKey, migrateLegacyAccountStorage, canonicalJson, removeRetiredCloudEntries } from "./account-storage.js";
 import { createWorkspaceStorage } from "./workspace-storage.js";
-import { createDocument, readLibrary, parseWorkspaceArchive, importDocument, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash } from "./document-library.js";
+import { createDocument, inspectLibrary, parseWorkspaceArchive, importDocument, updateDocument, rememberVersion, restoreVersion, moveToTrash, restoreFromTrash } from "./document-library.js";
 import { normalizeBodyDocument, bodyDocumentText, bodyDocumentHtml, bodyDocumentFromText, bodyBlocks, normalizeTypography } from "./letter-text.js";
 import { createTextEditors } from "./text-editor.js";
 import { createSpellingTools, normalizePersonalWords } from "./spelling.js";
-import { normalizeDocumentExtras, normalizeLetterhead, letterheadLayout, normalizeLetterheads, letterAssetRefs, workspaceAssetRefs, ARCHIVE_LIMIT } from "./document-assets.js";
+import { normalizeDocumentExtras, normalizeLetterhead, letterheadLayout, normalizeLetterheads, readStoredLetterheads, letterAssetRefs, workspaceAssetRefs, ARCHIVE_LIMIT, LETTERHEAD_LIMIT } from "./document-assets.js";
 import { createAssetStore } from "./asset-storage.js";
 import { createDocumentExtras } from "./document-extras.js";
 import { normalizeAddressFields, effectiveSenderLine, buildSenderLine, senderInformationLines, letterInformationRows } from "./address-tools.js";
@@ -549,7 +549,6 @@ documentExtras = createDocumentExtras({
   getState: () => state, getDocumentId: () => activeDocumentId, store:assetStore,
   loadPdfLibraries, confirm:requestConfirmation, saveBlob:downloadBlob,
   getTemplates: () => letterheads,
-  async setTemplates(templates) { letterheads=templates; saveCollection(LETTERHEADS_KEY,letterheads); await pruneDocumentAssets(); },
   commit(patch,label) { if(label)prepareMajorChange(label); Object.assign(state,patch); hydrateForm(); persist(); render(); },
   setStatus: message => { elements.status.textContent=message; },
 });
@@ -908,9 +907,27 @@ function loadAccountData(userId) {
   recipients = loadCollection(RECIPIENTS_KEY, [], userId);
   snippets = loadCollection(SNIPPETS_KEY, defaultSnippets(), userId);
   try { personalWords = normalizePersonalWords(JSON.parse(appStorage.getItem(accountStorageKey(PERSONAL_WORDS_KEY, userId)) || "[]")); } catch { personalWords = []; }
-  try { letterheads=normalizeLetterheads(JSON.parse(appStorage.getItem(accountStorageKey(LETTERHEADS_KEY,userId))||"[]")); } catch { letterheads=[]; }
+  const notices = [];
+  const storedLetterheads = appStorage.getItem(accountStorageKey(LETTERHEADS_KEY, userId));
+  let parsedLetterheads; try { parsedLetterheads = JSON.parse(storedLetterheads || "[]"); } catch { parsedLetterheads = undefined; }
+  const letterheadResult = readStoredLetterheads(parsedLetterheads);
+  letterheads = letterheadResult.letterheads;
+  if (letterheadResult.rejected.length || (storedLetterheads && parsedLetterheads === undefined)) {
+    keepUnreadableData("letterheads", storedLetterheads);
+    saveCollection(LETTERHEADS_KEY, letterheads);
+    notices.push("Einige gespeicherte Briefköpfe waren nicht lesbar");
+  }
   spellingTools?.setPersonalWords(personalWords);
-  documents = readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY, userId)));
+  const storedLibrary = appStorage.getItem(accountStorageKey(LIBRARY_KEY, userId));
+  const library = inspectLibrary(storedLibrary);
+  documents = library.documents;
+  // Nichts überschreiben, was nicht gelesen werden konnte: Rohdaten bleiben unverändert aufbewahrt.
+  if (storedLibrary && (library.unreadable || library.rejected.length || library.repaired)) {
+    keepUnreadableData("library", storedLibrary);
+    if (!library.unreadable) appStorage.setItem(accountStorageKey(LIBRARY_KEY, userId), JSON.stringify(documents));
+    notices.push(library.unreadable ? "Die gespeicherte Briefliste war nicht lesbar" : `${library.rejected.length + library.repaired} ${library.rejected.length + library.repaired === 1 ? "Brief war" : "Briefe waren"} beschädigt`);
+  }
+  if (notices.length) queueMicrotask(() => { elements.status.textContent = `${notices.join(". ")}. Die ursprünglichen Daten wurden unverändert aufbewahrt; tägliche Sicherungen liegen im Programmordner unter „Sicherungen“.`; });
   activeDocumentId = appStorage.getItem(accountStorageKey(ACTIVE_DOCUMENT_KEY, userId)) || "";
   const active = documents.find(item => item.id === activeDocumentId && !item.deletedAt) || documents.find(item => !item.deletedAt);
   if (active) { activeDocumentId = active.id; state = normalizeLetterData(active.letter); }
@@ -1940,19 +1957,14 @@ async function prepareProjectImport(parsed) {
   return {letter,prepared,filing,title:(parsed.title||'').slice(0,120)};
 }
 
+// „Öffnen“ ohne Windows-App: Briefdateien und Sicherungen laufen über denselben Weg wie Doppelklick und Ziehen.
 async function loadProjectFile(event) {
   const file=event.target.files?.[0];if(!file)return;
-  fileImportsInProgress++;
   try {
-    if(file.size>ARCHIVE_LIMIT)throw new Error('Die Briefdatei ist zu groß (maximal 128 MB).');
-    const owner=currentUserId;
-    const {letter,prepared,filing,title}=await prepareProjectImport(JSON.parse(await file.text()));
-    if(owner!==currentUserId)throw new Error('Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.');
-    await assetStore.importAssets(prepared,owner);
-    persist();const imported=createDocument(letter,title);imported.filing=filing;documents.push(imported);activateLibraryDocument(imported);
-    elements.status.textContent='Briefdatei geladen';
-  } catch(error) {elements.status.textContent=`Briefdatei konnte nicht geladen werden: ${error instanceof SyntaxError?'Die Datei enthält keine lesbaren Briefdaten.':error.message}`;}
-  finally {elements.loadProject.value='';fileImportsInProgress--;}
+    if(file.size>ARCHIVE_LIMIT)throw new Error('Die Datei ist zu groß (maximal 128 MB).');
+    await importWorkspaceText(String(await file.text()).replace(/^\uFEFF/,''));
+  } catch(error) {elements.status.textContent=`Datei konnte nicht geladen werden: ${error.message}`;}
+  finally {elements.loadProject.value='';}
 }
 
 function saveSenderProfile() {
@@ -2504,11 +2516,17 @@ async function downloadBlob(blob, filename) {
   return true;
 }
 
+// Unlesbare Daten nie verwerfen: Sie bleiben als eigener Eintrag (und in den täglichen Sicherungen) erhalten.
+function keepUnreadableData(kind, value) {
+  if (value == null || value === "") return;
+  try { appStorage.setItem(`din-brief-studio.unreadable.${kind}.${new Date().toISOString().replace(/[:.]/g, "-")}`, String(value)); }
+  catch { /* Der Originaleintrag bleibt dann in der Datenbanksicherung erhalten. */ }
+}
+
 function saveDocumentLibrary() {
   if (!currentUserId) return;
   appStorage.setItem(accountStorageKey(LIBRARY_KEY, currentUserId), JSON.stringify(documents));
   appStorage.setItem(accountStorageKey(ACTIVE_DOCUMENT_KEY, currentUserId), activeDocumentId);
-  
 }
 
 function updateDocumentTitle() {
@@ -2580,7 +2598,9 @@ function renderDocumentLibrary() {
     onRestore(item){restoreFromTrash(item);saveDocumentLibrary();libraryView='active';renderDocumentLibrary();elements.status.textContent='Brief wieder unter „Meine Briefe“ verfügbar';},
     async onPurge(item){
       const accepted=await requestConfirmation({title:'Brief endgültig löschen?',message:'„'+item.title+'“ und seine früheren Fassungen werden aus diesem Arbeitsbereich entfernt. Das lässt sich nicht rückgängig machen. Bereits erstellte Sicherungsdateien bleiben erhalten.',acceptLabel:'Endgültig löschen'});
-      if(!accepted)return;documents=documents.filter(value=>value.id!==item.id);saveDocumentLibrary();renderDocumentLibrary();await pruneDocumentAssets();elements.status.textContent='Brief endgültig gelöscht';
+      if(!accepted)return;documents=documents.filter(value=>value.id!==item.id);saveDocumentLibrary();renderDocumentLibrary();
+      try{await pruneDocumentAssets();elements.status.textContent='Brief endgültig gelöscht';}
+      catch{elements.status.textContent='Brief endgültig gelöscht. Nicht mehr benötigte Dateien werden beim nächsten Mal entfernt.';}
     },
     async onTrash(item){
       const accepted=await requestConfirmation({title:'In den Papierkorb verschieben?',message:'„'+item.title+'“ bleibt mit seinen früheren Fassungen im Papierkorb erhalten. Du kannst den Brief dort wiederherstellen.',acceptLabel:'In den Papierkorb'});
@@ -2660,6 +2680,18 @@ function useDocumentVersion(item, version) {
   elements.status.textContent = "Frühere Fassung wiederhergestellt";
 }
 
+// Inhalt ohne ID vergleichen, damit wiederholtes Einlesen keine Doppelungen erzeugt.
+function contentKey(item) { const copy = { ...item }; delete copy.id; return canonicalJson(copy); }
+function documentKey(item) {
+  try { return canonicalJson({ title: item.title, letter: normalizeLetterData(item.letter), filing: normalizeFiling(item.filing), deletedAt: item.deletedAt || "" }); }
+  catch { return `ungültig:${item.id}`; }
+}
+function mergeWithoutDuplicates(current, incoming) {
+  const known = new Set(current.map(contentKey)), added = [];
+  for (const item of incoming) { const key = contentKey(item); if (known.has(key)) continue; known.add(key); added.push({ ...structuredClone(item), id: crypto.randomUUID() }); }
+  return [...current, ...added];
+}
+
 async function importWorkspaceText(text) {
   fileImportsInProgress++;
   try {
@@ -2669,31 +2701,47 @@ async function importWorkspaceText(text) {
     const owner=currentUserId;
     if (parsed.kind === "din-brief-workspace") {
       const archive = parseWorkspaceArchive(text);
-      const prepared=await assetStore.prepareImport(archive.assets,workspaceAssetRefs(archive.documents,archive.letterheads),(bytes,name)=>documentExtras.inspect(bytes,name));
-      const trashCount = archive.documents.filter(item => item.deletedAt).length;
-      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${archive.documents.length - trashCount} ${archive.documents.length - trashCount === 1 ? "Brief" : "Briefe"} und ${trashCount} ${trashCount === 1 ? "Brief" : "Briefe"} im Papierkorb werden mit ihren früheren Fassungen hinzugefügt. Gespeicherte Adressen, Textbausteine und eigene Wörter werden ebenfalls übernommen. Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
+      const existingKeys = new Set(documents.map(documentKey));
+      const newDocuments = archive.documents.filter(item => !existingKeys.has(documentKey(item)));
+      const nextLetterheads = mergeWithoutDuplicates(letterheads, archive.letterheads);
+      if (nextLetterheads.length > LETTERHEAD_LIMIT) throw new Error(`Zusammen mit dieser Sicherung wären es mehr als ${LETTERHEAD_LIMIT} eigene Briefköpfe. Bitte zuerst nicht mehr benötigte Briefköpfe löschen.`);
+      const missing = new Set(archive.missingAssets);
+      const prepared=await assetStore.prepareImport(archive.assets,workspaceAssetRefs(newDocuments,nextLetterheads.slice(letterheads.length)),(bytes,name)=>documentExtras.inspect(bytes,name),{missing});
+      const trashCount = newDocuments.filter(item => item.deletedAt).length, activeCount = newDocuments.length - trashCount, skipped = archive.documents.length - newDocuments.length;
+      const accepted = await requestConfirmation({ title: "Sicherung einlesen?", message: `${activeCount} ${activeCount === 1 ? "Brief" : "Briefe"} und ${trashCount} ${trashCount === 1 ? "Brief" : "Briefe"} im Papierkorb werden mit ihren früheren Fassungen hinzugefügt.${skipped ? ` ${skipped} bereits ${skipped === 1 ? "vorhandener Brief wird" : "vorhandene Briefe werden"} übersprungen.` : ""} Gespeicherte Adressen, Textbausteine, Briefköpfe und eigene Wörter werden ohne Doppelungen übernommen.${missing.size ? ` ${missing.size} ${missing.size === 1 ? "Datei ist" : "Dateien sind"} nicht in der Sicherung enthalten.` : ""} Bestehende Daten bleiben erhalten.`, acceptLabel: "Daten hinzufügen" });
       if (!accepted) return;
       if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut einlesen.");
       await assetStore.importAssets(prepared,owner);
       persist();
-      documents.push(...archive.documents.map(item => importDocument(item, normalizeLetterData)));
-      const merge = (current, incoming) => [...current, ...incoming.map(item => ({ ...item, id: crypto.randomUUID() }))];
-      senderProfiles = merge(senderProfiles, archive.senderProfiles); recipients = merge(recipients, archive.recipients); snippets = merge(snippets, archive.snippets);
+      const before = { documents, senderProfiles, recipients, snippets, personalWords, letterheads };
+      documents = [...documents, ...newDocuments.map(item => importDocument(item, normalizeLetterData))];
+      senderProfiles = mergeWithoutDuplicates(senderProfiles, archive.senderProfiles); recipients = mergeWithoutDuplicates(recipients, archive.recipients); snippets = mergeWithoutDuplicates(snippets, archive.snippets);
       personalWords = normalizePersonalWords([...personalWords, ...archive.personalWords]);
-      letterheads=[...letterheads,...archive.letterheads.map(item=>({...item,id:crypto.randomUUID()}))];
-      saveCollection(LETTERHEADS_KEY,letterheads);
-      saveCollection(PERSONAL_WORDS_KEY, personalWords); spellingTools.setPersonalWords(personalWords);
-      saveCollection(SENDER_PROFILES_KEY, senderProfiles); saveCollection(RECIPIENTS_KEY, recipients); saveCollection(SNIPPETS_KEY, snippets);
-      saveDocumentLibrary(); hydrateCollections(); renderDocumentLibrary(); documentExtras.sync();
-      elements.status.textContent = "Daten aus der Sicherung hinzugefügt";
+      letterheads = nextLetterheads;
+      const saveAll = () => {
+        saveCollection(LETTERHEADS_KEY,letterheads); saveCollection(PERSONAL_WORDS_KEY, personalWords);
+        saveCollection(SENDER_PROFILES_KEY, senderProfiles); saveCollection(RECIPIENTS_KEY, recipients); saveCollection(SNIPPETS_KEY, snippets);
+        saveDocumentLibrary();
+      };
+      saveAll();
+      try { await appStorage.flush(); }
+      catch (error) {
+        // Nichts halb übernehmen: Ohne gespeicherte Übernahme gilt der vorige Stand.
+        ({ documents, senderProfiles, recipients, snippets, personalWords, letterheads } = before);
+        saveAll();
+        throw error;
+      }
+      spellingTools.setPersonalWords(personalWords);
+      hydrateCollections(); renderDocumentLibrary(); documentExtras.sync();
+      elements.status.textContent = skipped && !newDocuments.length ? "Alle Briefe dieser Sicherung sind bereits vorhanden" : "Daten aus der Sicherung hinzugefügt";
     } else {
       const {letter,prepared,filing,title}=await prepareProjectImport(parsed);
       if(owner!==currentUserId)throw new Error("Der Arbeitsbereich wurde inzwischen gewechselt. Bitte die Datei erneut öffnen.");
       await assetStore.importAssets(prepared,owner);
       persist();const item=createDocument(letter,title);item.filing=filing;documents.push(item);activateLibraryDocument(item);setApplicationView("editor");
+      await appStorage.flush();
       elements.status.textContent = "Brief als neues Dokument geöffnet";
     }
-    await appStorage.flush();
   } catch (error) { elements.status.textContent = error instanceof SyntaxError ? "Die Datei konnte nicht gelesen werden. Bitte wähle eine Briefdatei oder eine Sicherung von DIN-Brief Studio." : `Einlesen fehlgeschlagen: ${error.message}`; }
   finally {fileImportsInProgress--;}
 }
@@ -2785,11 +2833,19 @@ document.getElementById("exportWorkspace").addEventListener("click", async () =>
   try {
     await documentExtras?.whenIdle();
     persist(); await appStorage.flush();
-    const archive = { kind: "din-brief-workspace", schemaVersion: 4, createdAt: new Date().toISOString(), documents, senderProfiles, recipients, snippets, personalWords, letterheads, assets:await assetStore.exportAssets(workspaceAssetRefs(documents,letterheads)) };
-    const blob=new Blob([JSON.stringify(archive,null,2)],{type:"application/json"});
-    if(blob.size>ARCHIVE_LIMIT)throw new Error("Die Sicherung ist größer als 128 MB. Bitte große Anlagendateien zusätzlich einzeln speichern.");
+    const refs = workspaceAssetRefs(documents,letterheads);
+    const { assets, missing } = await assetStore.exportAvailableAssets(refs);
+    const build = (files, absent) => new Blob([JSON.stringify({ kind: "din-brief-workspace", schemaVersion: 4, createdAt: new Date().toISOString(), documents, senderProfiles, recipients, snippets, personalWords, letterheads, assets: files, ...(absent.length ? { missingAssets: absent } : {}) })], { type: "application/json" });
+    let blob = build(assets, missing), withoutFiles = false;
+    if (blob.size > ARCHIVE_LIMIT) {
+      // Lieber alle Briefe ohne Anlagen sichern als gar nichts.
+      const accepted = await requestConfirmation({ title: "Sicherung ohne Dateien?", message: "Mit allen PDF- und Bilddateien wäre die Sicherung größer als 128 MB. Briefe, frühere Fassungen, Adressen, Textbausteine und Briefköpfe lassen sich ohne diese Dateien sichern. Große Anlagen speicherst du dann zusätzlich einzeln.", acceptLabel: "Ohne Dateien sichern" });
+      if (!accepted) { elements.status.textContent = "Sicherung abgebrochen"; return; }
+      blob = build([], [...new Set(refs.map(ref => ref.id))]); withoutFiles = true;
+      if (blob.size > ARCHIVE_LIMIT) throw new Error("Auch ohne Dateien wäre die Sicherung größer als 128 MB.");
+    }
     const saved = await downloadBlob(blob, `DIN-Brief-Studio-Sicherung-${toDateInputValue(new Date())}.json`);
-    elements.status.textContent = saved ? "Vollständige Sicherung gespeichert" : "Sicherung abgebrochen";
+    elements.status.textContent = !saved ? "Sicherung abgebrochen" : withoutFiles ? "Sicherung ohne PDF- und Bilddateien gespeichert" : missing.length ? `Sicherung gespeichert. ${missing.length} ${missing.length === 1 ? "Datei fehlte" : "Dateien fehlten"} bereits und ${missing.length === 1 ? "ist" : "sind"} nicht enthalten.` : "Vollständige Sicherung gespeichert";
   } catch (error) { showExportError(error, "Sicherung fehlgeschlagen"); }
 });
 document.getElementById("importWorkspace").addEventListener("change", async event => {
@@ -2799,9 +2855,14 @@ document.getElementById("nativeOpen").addEventListener("click", async () => {
   if (!globalThis.desktopBridge) return elements.loadProject.click();
   try { const file = await desktopBridge.openFile(); if (file) await importWorkspaceText(file.text); } catch (error) { showExportError(error, "Öffnen fehlgeschlagen"); }
 });
+// Speicherhinweise überschreiben eine gerade gezeigte Meldung (z. B. „Brief kopiert“) erst nach ein paar Sekunden.
+let automaticStatusText = "", messageShownAt = 0;
+new MutationObserver(() => { if (elements.status.textContent !== automaticStatusText) messageShownAt = Date.now(); }).observe(elements.status, { childList: true, characterData: true, subtree: true });
 appStorage.subscribe(status => {
-  elements.status.textContent = status === "saved" ? "Lokal gespeichert" : status === "pending" ? "Wird lokal gespeichert …" : "Speichern fehlgeschlagen. Bitte unter „Meine Briefe“ alle Daten sichern.";
   elements.status.dataset.saveState = status;
+  if (status !== "error" && Date.now() - messageShownAt < 4000) return;
+  automaticStatusText = status === "saved" ? "Lokal gespeichert" : status === "pending" ? "Wird lokal gespeichert …" : "Speichern fehlgeschlagen. Es wird automatisch erneut versucht. Bitte unter „Meine Briefe“ alle Daten sichern.";
+  elements.status.textContent = automaticStatusText;
 });
 globalThis.studioFlush = async () => { await documentExtras?.whenIdle();persist();await appStorage.flush(); };
 globalThis.studioBeforeClose = async () => {
@@ -2878,16 +2939,15 @@ async function copyWorkspaceToScope(from,to) {
   try{
   await globalThis.studioFlush();
   const read=(key,fallback,scope)=>{try{return JSON.parse(appStorage.getItem(accountStorageKey(key,scope))||JSON.stringify(fallback));}catch{return structuredClone(fallback);}};
-  const sourceDocuments=readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,from))).filter(item=>hasMeaningfulDraft(item.letter)||hasMeaningfulFiling(item.filing)||item.revisions.length||item.deletedAt||letterAssetRefs(item.letter).length||item.letter.letterhead?.enabled),sourceHeads=normalizeLetterheads(read(LETTERHEADS_KEY,[],from));
+  const sourceDocuments=inspectLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,from))).documents.filter(item=>hasMeaningfulDraft(item.letter)||hasMeaningfulFiling(item.filing)||item.revisions.length||item.deletedAt||letterAssetRefs(item.letter).length||item.letter.letterhead?.enabled),sourceHeads=readStoredLetterheads(read(LETTERHEADS_KEY,[],from)).letterheads;
   for(const ref of workspaceAssetRefs(sourceDocuments,sourceHeads))await assetStore.put(await assetStore.get(ref.id,from),to);
-  const targetDocuments=readLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,to)));targetDocuments.push(...sourceDocuments.map(item=>importDocument(item)));
+  const targetDocuments=inspectLibrary(appStorage.getItem(accountStorageKey(LIBRARY_KEY,to))).documents;targetDocuments.push(...sourceDocuments.map(item=>importDocument(item)));
   appStorage.setItem(accountStorageKey(LIBRARY_KEY,to),JSON.stringify(targetDocuments));
-  const addCopies=(key,source)=>{
-    const target=read(key,[],to);
-    for(const value of source){const plain=item=>{const copy={...item};delete copy.id;return canonicalJson(copy);};if(!target.some(item=>plain(item)===plain(value)))target.push({...structuredClone(value),id:crypto.randomUUID()});}
+  const addCopies=(key,source,limit=Infinity)=>{
+    const target=mergeWithoutDuplicates(read(key,[],to),source).slice(0,Math.max(limit,read(key,[],to).length));
     appStorage.setItem(accountStorageKey(key,to),JSON.stringify(target));return target;
   };
-  const senders=addCopies(SENDER_PROFILES_KEY,read(SENDER_PROFILES_KEY,[],from)),receivers=addCopies(RECIPIENTS_KEY,read(RECIPIENTS_KEY,[],from)),texts=addCopies(SNIPPETS_KEY,read(SNIPPETS_KEY,[],from)),heads=addCopies(LETTERHEADS_KEY,sourceHeads);
+  const senders=addCopies(SENDER_PROFILES_KEY,read(SENDER_PROFILES_KEY,[],from)),receivers=addCopies(RECIPIENTS_KEY,read(RECIPIENTS_KEY,[],from)),texts=addCopies(SNIPPETS_KEY,read(SNIPPETS_KEY,[],from)),heads=addCopies(LETTERHEADS_KEY,sourceHeads,LETTERHEAD_LIMIT);
   const words=[...new Set([...read(PERSONAL_WORDS_KEY,[],to),...read(PERSONAL_WORDS_KEY,[],from)])];appStorage.setItem(accountStorageKey(PERSONAL_WORDS_KEY,to),JSON.stringify(words));
   if(to===currentUserId){documents=targetDocuments;senderProfiles=senders;recipients=receivers;snippets=texts;letterheads=heads;personalWords=words;spellingTools?.setPersonalWords(words);hydrateCollections();render();}
   await appStorage.flush();

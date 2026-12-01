@@ -5,11 +5,13 @@ export async function createWorkspaceStorage(nativeApi, browserStorage = globalT
   let savedRevision = 0;
   let inFlight;
   let timer;
+  let retryDelay = 0;
   const listeners = new Set();
   const notify = status => listeners.forEach(callback => callback(status));
   async function flush() {
     clearTimeout(timer);
-    if (inFlight) { await inFlight; return flush(); }
+    // Ein vorheriger fehlgeschlagener Versuch darf diesen Speichervorgang nicht verhindern.
+    if (inFlight) { await inFlight.catch(() => {}); return flush(); }
     if (revision === savedRevision) return;
     const sending = revision;
     const data = { ...snapshot };
@@ -17,10 +19,17 @@ export async function createWorkspaceStorage(nativeApi, browserStorage = globalT
     try {
       await inFlight;
       savedRevision = sending;
+      retryDelay = 0;
       notify('saved');
-    } catch (error) { notify('error'); throw error; }
+    } catch (error) { notify('error'); scheduleRetry(); throw error; }
     finally { inFlight = null; }
     if (revision !== savedRevision) return flush();
+  }
+  // Fehlgeschlagenes Speichern wird mit wachsendem Abstand (bis 30 s) wiederholt, auch ohne weitere Eingabe.
+  function scheduleRetry() {
+    retryDelay = Math.min(30000, retryDelay ? retryDelay * 2 : 1000);
+    clearTimeout(timer);
+    timer = setTimeout(() => { void flush().catch(() => {}); }, retryDelay);
   }
   function changed() {
     revision++;

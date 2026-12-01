@@ -22,7 +22,16 @@ export async function createAssetStore(nativeApi,getScope=()=> 'local') {
     return urls.get(key);
   }
   async function exportAssets(refs) { const result=[];for(const ref of new Map(refs.map(ref=>[ref.id,ref])).values()){const bytes=await get(ref.id);result.push({id:ref.id,type:ref.type,size:bytes.length,data:bytesToBase64(bytes)});}return result; }
-  async function prepareImport(entries,refs,inspect) {
+  // Für die vollständige Sicherung: Fehlende Dateien verhindern nicht die Sicherung aller übrigen Daten.
+  async function exportAvailableAssets(refs) {
+    const assets=[],missing=[];
+    for(const ref of new Map(refs.map(ref=>[ref.id,ref])).values()){
+      let bytes;try{bytes=await get(ref.id);}catch{missing.push(ref.id);continue;}
+      assets.push({id:ref.id,type:ref.type,size:bytes.length,data:bytesToBase64(bytes)});
+    }
+    return {assets,missing};
+  }
+  async function prepareImport(entries,refs,inspect,{missing=new Set()}={}) {
     if(!Array.isArray(entries)||entries.length>5000)throw new Error('Die Sicherung enthält ungültige Dateien.');
     const byId=new Map();
     for(const entry of entries){
@@ -33,7 +42,7 @@ export async function createAssetStore(nativeApi,getScope=()=> 'local') {
     }
     const prepared=[];
     for(const ref of refs){
-      const entry=byId.get(ref.id);if(!entry||entry.type!==ref.type||entry.bytes.length!==ref.size)throw new Error(`Die Datei „${ref.name}“ fehlt in der Sicherung oder ist beschädigt.`);
+      const entry=byId.get(ref.id);if(!entry&&missing.has(ref.id))continue;if(!entry||entry.type!==ref.type||entry.bytes.length!==ref.size)throw new Error(`Die Datei „${ref.name}“ fehlt in der Sicherung oder ist beschädigt.`);
       const checked=await inspect(entry.bytes,ref.name);
       if(checked.type!==ref.type||(ref.type==='application/pdf'&&checked.pages!==ref.pages)||(ref.type!=='application/pdf'&&(checked.width!==ref.width||checked.height!==ref.height)))throw new Error(`Die Angaben zur Datei „${ref.name}“ passen nicht zum Inhalt.`);
       prepared.push({...entry,id:ref.id});
@@ -54,7 +63,7 @@ export async function createAssetStore(nativeApi,getScope=()=> 'local') {
     const bitmap=await createImageBitmap(new Blob([bytes],{type:ref.type}),{imageOrientation:'from-image'});
     try{const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;canvas.getContext('2d').drawImage(bitmap,0,0);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.96));if(!blob)throw new Error('Das Bild konnte nicht vorbereitet werden.');return {bytes:new Uint8Array(await blob.arrayBuffer()),type:'image/jpeg',width:bitmap.width,height:bitmap.height};}finally{bitmap.close();}
   }
-  return {get,put,scope,objectUrl,exportAssets,prepareImport,importAssets,prune,exportImage};
+  return {get,put,scope,objectUrl,exportAssets,exportAvailableAssets,prepareImport,importAssets,prune,exportImage};
 }
 
 export async function inspectAsset(bytes,name,loadPdfLibraries) {

@@ -5,7 +5,7 @@ export function normalizeFiling(value = {}) {
   if(!record(value))throw new Error('Die Ablageangaben sind ungültig.');
   const string=(key,max)=>{if(value[key]!=null&&typeof value[key]!=='string')throw new Error('Die Ablageangaben sind ungültig.');const result=(value[key]||'').normalize('NFC').trim();if(result.length>max)throw new Error('Eine Ablageangabe ist zu lang.');return result;};
   const group=string('group',80).replace(/\s+/gu,' '),status=value.status??'draft';
-  if(!Object.hasOwn(FILING_STATUSES,status))throw new Error('Der Bearbeitungsstand ist ungültig.');
+  if(typeof status!=='string'||!Object.hasOwn(FILING_STATUSES,status))throw new Error('Der Bearbeitungsstand ist ungültig.');
   const date=key=>{const result=string(key,10);if(result&&!isValidIsoDate(result))throw new Error('Ein Datum in den Ablageangaben ist ungültig.');return result;};
   for(const key of ['awaitingReply','reminderDone'])if(value[key]!=null&&typeof value[key]!=='boolean')throw new Error('Die Erinnerung ist ungültig.');
   const reminderDate=date('reminderDate'),sentDate=date('sentDate');

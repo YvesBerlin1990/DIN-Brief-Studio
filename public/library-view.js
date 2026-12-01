@@ -5,7 +5,7 @@ import {hasMeaningfulFiling,normalizeFiling,FILING_STATUSES,reminderLabel,remind
 const defaultName=title=>!title||['Neuer Brief','Unbenannter Brief'].includes(title);
 function hasAdditionalContent(letter={}) {
   try{if(bodyDocumentText(letter.bodyDocument).trim())return true;}catch{return true;}
-  return ['senderStreet','senderCity','senderCountry','senderContact','place','customerId','contractId','theirReference','ourReference'].some(key=>String(letter[key]||'').trim())
+  return ['senderStreet','senderCity','senderCountry','senderContact','place','salutation','closing','customerId','contractId','theirReference','ourReference'].some(key=>String(letter[key]||'').trim())
     ||Boolean(letter.attachmentFiles?.length||letter.signatureImage||letter.letterhead?.enabled||letter.letterhead?.title||letter.letterhead?.logo);
 }
 // The internal empty working draft is kept in storage, but is not a saved letter.

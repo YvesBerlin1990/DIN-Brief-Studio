@@ -37,11 +37,23 @@ export function normalizeDocumentExtras(source = {}) {
   return {attachmentFiles,includeAttachmentFiles:source.includeAttachmentFiles!==false,letterhead:normalizeLetterhead(source.letterhead),signatureImage:normalizeAssetRef(source.signatureImage,true),signatureWidthMm:[35,45,55].includes(Number(source.signatureWidthMm))?Number(source.signatureWidthMm):45};
 }
 
+export const LETTERHEAD_LIMIT = 100;
 export function normalizeLetterheads(value = []) {
-  if(!Array.isArray(value) || value.length>100)throw new Error('Die Briefkopf-Vorlagen sind ungültig.');
+  if(!Array.isArray(value) || value.length>LETTERHEAD_LIMIT)throw new Error('Die Briefkopf-Vorlagen sind ungültig.');
   const result=value.map(item=>{if(!record(item)||typeof item.id!=='string'||typeof item.name!=='string'||!item.name.trim()||item.name.length>100)throw new Error('Eine Briefkopf-Vorlage ist ungültig.');return {id:item.id,name:item.name,letterhead:normalizeLetterhead(item.letterhead)};});
   if(new Set(result.map(item=>item.id)).size!==result.length)throw new Error('Die Briefkopf-Vorlagen enthalten doppelte Einträge.');
   return result;
+}
+
+// Gespeicherte Briefköpfe tolerant lesen: Gültige bleiben erhalten, der Rest wird zum Aufbewahren gemeldet.
+export function readStoredLetterheads(value) {
+  if(!Array.isArray(value))return {letterheads:[],rejected:value==null?[]:[value]};
+  const letterheads=[],rejected=[],ids=new Set();
+  for(const item of value){
+    try{const [entry]=normalizeLetterheads([item]);if(letterheads.length>=LETTERHEAD_LIMIT){rejected.push(item);continue;}if(ids.has(entry.id))entry.id=crypto.randomUUID();ids.add(entry.id);letterheads.push(entry);}
+    catch{rejected.push(item);}
+  }
+  return {letterheads,rejected};
 }
 
 export function letterAssetRefs(letter) {

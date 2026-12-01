@@ -20,7 +20,7 @@ export function createTemplatesPage({getData,getScope,getTarget,confirm,onUse,on
   function entries(){
     const data=getData();
     if(tab==='letters')return Object.entries(data.presentation).map(([id,[name,description]])=>({id,name,description,category:data.categories[id]}));
-    if(tab==='snippets')return [...data.snippets.map(item=>({...item,description:item.text.slice(0,100),group:'Eigene Textbausteine'})),...data.suggestions.map((item,index)=>({id:'suggestion:'+index,name:item[0],text:item[1],description:item[1].slice(0,100),suggested:true,group:'Passende Textvorschläge'}))];
+    if(tab==='snippets')return [...data.snippets.map(item=>({...item,text:String(item.text??''),description:String(item.text??'').slice(0,100),group:'Eigene Textbausteine'})),...data.suggestions.map((item,index)=>({id:'suggestion:'+index,name:item[0],text:item[1],description:item[1].slice(0,100),suggested:true,group:'Passende Textvorschläge'}))];
     return data.heads.map(item=>({...item,description:item.letterhead.title||item.letterhead.contact||'Eigener Briefkopf'}));
   }
   function renderList(){
